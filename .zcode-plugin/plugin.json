@@ -1,0 +1,26 @@
+{
+  "name": "build-goals",
+  "version": "5.1.0",
+  "description": "A focused toolkit for clarifying goals and delivering verifiable software artifacts.",
+  "author": {
+    "name": "koco-co",
+    "url": "https://github.com/koco-co"
+  },
+  "homepage": "https://github.com/koco-co/build-goals",
+  "repository": "https://github.com/koco-co/build-goals",
+  "keywords": [
+    "agent-skills",
+    "zcode",
+    "codex",
+    "claude-code",
+    "plugin-development",
+    "product-requirements",
+    "readme-generation",
+    "agents-md",
+    "vibe-coding",
+    "software-delivery",
+    "multi-agent-development",
+    "tdd"
+  ],
+  "skills": "./skills/"
+}
