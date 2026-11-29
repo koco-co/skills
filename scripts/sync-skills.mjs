@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 从一个或多个上游仓库同步 skill，并重建 DSH 镜像。
+// 从上游仓库同步 Skill，并重建 DSH 镜像。
 //
-// `sources.json` 登记需要自动跟踪的上游 skill；未登记的自建 skill
+// `sources.json` 登记需要自动跟踪的上游 Skill；未登记的自建 Skill
 // 直接放在 `skills/<name>/`，脚本只负责把它们镜像到 `.agents/skills/`。
 
 import {
@@ -62,7 +62,7 @@ async function fetchText(url) {
     }
   }
 
-  fail(`获取 ${url} 失败（已重试 3 次）：${lastError.message}`);
+  fail(`拉取 ${url} 失败（已重试 3 次）：${lastError.message}`);
 }
 
 function splitFrontmatter(text) {
@@ -219,7 +219,7 @@ async function listFiles(root) {
       } else if (entry.isFile()) {
         files.push(relative);
       } else {
-        fail(`镜像目录中不支持非普通文件：${join(directory, entry.name)}`);
+        fail(`镜像目录中存在不支持的文件类型：${join(directory, entry.name)}`);
       }
     }
   }
@@ -295,7 +295,7 @@ async function mirrorSkills() {
     await rm(mirror, { recursive: true, force: true });
     await mkdir(dirname(mirror), { recursive: true });
     await cp(source, mirror, { recursive: true });
-    console.log(`已镜像：${MIRROR_DIR}/${entry.name}`);
+    console.log(`已更新镜像：${MIRROR_DIR}/${entry.name}`);
   }
 
   let mirrors = [];
@@ -316,12 +316,12 @@ async function mirrorSkills() {
 
     dirty = true;
     if (check) {
-      console.log(`需要删除镜像：${MIRROR_DIR}/${entry.name}`);
+      console.log(`需要移除镜像：${MIRROR_DIR}/${entry.name}`);
       continue;
     }
 
     await rm(join(mirrorRoot, entry.name), { recursive: true, force: true });
-    console.log(`已删除镜像：${MIRROR_DIR}/${entry.name}`);
+    console.log(`已移除镜像：${MIRROR_DIR}/${entry.name}`);
   }
 }
 
@@ -330,7 +330,7 @@ await mirrorSkills();
 
 if (check && dirty) {
   console.error(
-    "\n生成文件已过期，请运行：node scripts/sync-skills.mjs",
+    "\n生成文件或镜像已过期，请运行：node scripts/sync-skills.mjs",
   );
   process.exit(1);
 }
