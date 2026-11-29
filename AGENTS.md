@@ -48,7 +48,7 @@ Skill 来源分为两类：
 
 ## Manifest 约定
 
-以下文件应保持 Plugin 名称 `agent-skills`；Plugin manifest 的 `version` 统一为 `0.4.0`，Plugin 的 `description` 使用同一段合集级文案：
+以下文件应保持 Plugin 名称 `agent-skills`；Plugin manifest 的 `version` 统一为 `0.4.1`，Plugin 的 `description` 使用同一段合集级文案：
 
 - `plugin.json`：Agent Plugins manifest，供 Codex 使用。
 - `.antigravity-plugin/plugin.json`：Antigravity manifest。

@@ -19,7 +19,7 @@
 
 `grill-me` 采用一对一访谈，每次只提出一个问题，逐步厘清任务与设计决策，适合需要深入对齐的场景。
 
-`grill-batch` 按设计树批量提出当前可推进的问题，覆盖更深层次的设计决策，适合快速展开和系统性打磨；该 Skill 仅支持手动调用。
+`grill-batch` 按设计树批量提出当前可推进的问题，覆盖更深层次的设计决策，适合快速展开和系统性打磨。
 
 `playwright-cli` 是 Microsoft 维护的浏览器自动化 CLI 配套 Skill，覆盖页面操作、测试运行、网络拦截、存储状态、trace 与视频录制，适合 coding agent 驱动浏览器并生成 Playwright 测试。使用前需安装 Node.js 20 或更高版本，并全局安装 `@playwright/cli`。
 
