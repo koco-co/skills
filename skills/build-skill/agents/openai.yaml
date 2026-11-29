@@ -1,7 +1,0 @@
-interface:
-  display_name: "Build Skill"
-  short_description: "创建或升级可验证的 Agent Skill"
-  default_prompt: "使用 $build-skill 创建或升级可验证的 Agent Skill。"
-
-policy:
-  allow_implicit_invocation: true

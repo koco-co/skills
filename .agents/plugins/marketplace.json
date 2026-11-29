@@ -1,11 +1,14 @@
 {
-  "name": "agent-build-kit",
+  "name": "skills",
   "interface": {
-    "displayName": "Agent Build Kit"
+    "displayName": "Skills"
+  },
+  "metadata": {
+    "description": "Agent skills by koco-co."
   },
   "plugins": [
     {
-      "name": "agent-build-kit",
+      "name": "grill-me",
       "source": {
         "source": "local",
         "path": "./"
@@ -14,7 +17,8 @@
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
-      "category": "Productivity"
+      "category": "Productivity",
+      "description": "A relentless interview to sharpen a plan or design."
     }
   ]
 }
