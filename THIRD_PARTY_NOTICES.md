@@ -1,16 +1,18 @@
-# Third-party notices
+# 第三方声明
 
 ## mattpocock/skills
 
-The `grill-me` skill is generated from these files:
+`grill-me` skill 由以下上游文件生成：
 
 - https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md
 - https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
 - https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/agents/openai.yaml
 
-The upstream documentation page is:
+上游文档页面：
 
 - https://github.com/mattpocock/skills/blob/main/docs/productivity/grill-me.md
+
+以下为上游 MIT License 原文（保持英文，以保留法律效力）：
 
 MIT License
 

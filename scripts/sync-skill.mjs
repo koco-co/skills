@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Regenerate the grill-me skill from mattpocock/skills.
+// 从 mattpocock/skills 重新生成 grill-me skill。
 //
-// The upstream grill-me skill is a thin wrapper that delegates to the
-// "grilling" skill. This repository ships one merged skill instead: the
-// grill-me frontmatter (manual invocation only) plus the grilling body.
+// 上游的 grill-me skill 只是一个转发到 “grilling” skill 的薄包装。
+// 本仓库改为分发一个合并后的 skill：grill-me 的 frontmatter
+// （仅手动调用）+ grilling 的正文。
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -47,13 +47,13 @@ async function fetchText(pathname) {
     }
   }
 
-  throw new Error(`Failed to fetch ${url}: ${lastError.message}`);
+  throw new Error(`获取 ${url} 失败（已重试 3 次）：${lastError.message}`);
 }
 
 function splitFrontmatter(text) {
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
   if (!match) {
-    throw new Error("missing YAML frontmatter");
+    throw new Error("缺少 YAML frontmatter");
   }
   return {
     frontmatter: match[1].replace(/\r\n/g, "\n"),
@@ -91,13 +91,13 @@ const frontmatter = setName(wrapper.frontmatter, "grill-me");
 const body = grilling.body.trim();
 
 if (!body) {
-  throw new Error("grilling body is empty");
+  throw new Error("上游 grilling 正文为空");
 }
 if (!/^description\s*:/m.test(frontmatter)) {
-  throw new Error("merged frontmatter has no description");
+  throw new Error("合并后的 frontmatter 缺少 description");
 }
 if (!openaiText.trim()) {
-  throw new Error("upstream openai.yaml is empty");
+  throw new Error("上游 openai.yaml 为空");
 }
 
 const skill = `---\n${frontmatter}\n---\n\n${body}\n`;
@@ -111,23 +111,23 @@ async function emit(pathname, content) {
   try {
     current = await readFile(path, "utf8");
   } catch {
-    // Missing output counts as out of date.
+    // 文件不存在也视为过期。
   }
 
   if (current === content) {
-    console.log(`up to date ${pathname}`);
+    console.log(`已是最新：${pathname}`);
     return;
   }
 
   dirty = true;
   if (check) {
-    console.log(`out of date ${pathname}`);
+    console.log(`需要更新：${pathname}`);
     return;
   }
 
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, content);
-  console.log(`wrote ${pathname}`);
+  console.log(`已写入：${pathname}`);
 }
 
 await emit(OUTPUTS.skill, skill);
@@ -136,7 +136,7 @@ await emit(OUTPUTS.openai, normalize(openaiText));
 
 if (check && dirty) {
   console.error(
-    "\nGenerated files are out of date. Run: node scripts/sync-skill.mjs",
+    "\n生成文件已过期，请运行：node scripts/sync-skill.mjs",
   );
   process.exit(1);
 }

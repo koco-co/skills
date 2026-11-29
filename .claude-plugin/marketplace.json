@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "skills",
-  "description": "Agent skills by koco-co.",
+  "description": "koco-co 的 agent skills。",
   "owner": {
     "name": "koco-co",
     "url": "https://github.com/koco-co"
@@ -10,7 +10,7 @@
     {
       "name": "grill-me",
       "source": "./",
-      "description": "A relentless interview to sharpen a plan or design.",
+      "description": "通过持续追问打磨计划或设计。",
       "category": "productivity"
     }
   ]

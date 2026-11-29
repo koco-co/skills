@@ -4,7 +4,7 @@
     "displayName": "Skills"
   },
   "metadata": {
-    "description": "Agent skills by koco-co."
+    "description": "koco-co 的 agent skills。"
   },
   "plugins": [
     {
@@ -18,7 +18,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "description": "A relentless interview to sharpen a plan or design."
+      "description": "通过持续追问打磨计划或设计。"
     }
   ]
 }
