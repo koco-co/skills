@@ -1,6 +1,6 @@
 # 第三方声明
 
-本文件列出本仓库收录的上游 Skill 及其许可信息；自建 Skill 不在此列出。新增上游 Skill 时，请在此补充来源、版权与许可证原文。
+本文件列出本仓库收录的上游 Skill 及其许可信息；自建 Skill 不在此列出。新增上游 Skill 时，请在此补充来源与版权信息；完整许可证原文统一保存在 `LICENSES/`。
 
 ## mattpocock/skills
 
@@ -37,3 +37,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## microsoft/playwright-cli
+
+`playwright-cli` Skill 由以下上游文件生成：
+
+- https://github.com/microsoft/playwright-cli/blob/main/skills/playwright-cli/SKILL.md
+- https://github.com/microsoft/playwright-cli/tree/main/skills/playwright-cli/references
+
+上游采用 Apache License 2.0，Copyright (c) Microsoft Corporation。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
