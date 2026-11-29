@@ -1,4 +1,4 @@
-name: 同步 skills
+name: 同步 Skills
 
 on:
   push:
@@ -23,20 +23,20 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出 main
+      - name: 检出 main 分支
         uses: actions/checkout@v7
         with:
           ref: main
 
-      - name: 配置 Node.js
+      - name: 配置 Node.js 环境
         uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      - name: 生成 skill 并更新镜像
+      - name: 生成 Skill 并更新镜像
         run: node scripts/sync-skills.mjs
 
-      - name: 提交变更
+      - name: 提交同步结果
         run: |
           if [ -z "$(git status --porcelain -- skills .agents/skills)" ]; then
             echo "没有需要同步的变更。"
@@ -46,6 +46,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add skills .agents/skills
-          git commit -m "chore: 同步 skill"
+          git commit -m "chore: 同步 Skill"
           git pull --rebase origin main
           git push origin main

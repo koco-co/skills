@@ -3,7 +3,7 @@
   "name": "agent-skills",
   "displayName": "Agent Skills",
   "version": "0.2.0",
-  "description": "个人维护的 agent skill 合集，收录好用的 skill 并跟踪上游更新。",
+  "description": "由个人维护的 Agent Skills 合集，收录实用 Skill 并持续跟踪上游更新。",
   "author": {
     "name": "koco-co",
     "url": "https://github.com/koco-co"

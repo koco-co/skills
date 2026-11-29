@@ -1,10 +1,10 @@
 # 第三方声明
 
-本仓库收录的上游 skill 来源如下；自建 skill 不在本文件中列出。新增上游 skill 时，请在此追加来源、版权与许可证原文。
+本文件列出本仓库收录的上游 Skill 及其许可信息；自建 Skill 不在此列出。新增上游 Skill 时，请在此补充来源、版权与许可证原文。
 
 ## mattpocock/skills
 
-`grill-me` skill 由以下上游文件生成：
+`grill-me` Skill 由以下上游文件生成：
 
 - https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md
 - https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
@@ -14,7 +14,7 @@
 
 - https://github.com/mattpocock/skills/blob/main/docs/productivity/grill-me.md
 
-以下为上游 MIT License 原文（保持英文，以保留法律效力）：
+以下为上游 MIT License 原文（保留英文，以维持法律效力）：
 
 MIT License
 

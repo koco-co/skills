@@ -2,33 +2,33 @@
 
 ## 仓库定位
 
-个人维护的 agent skill 合集，以一个 agent plugin 的形式分发。plugin 名为 `agent-skills`，可包含多个 skill；当前收录 `grill-me`。
+本仓库是由个人维护的 Agent Skills 合集，以单一 Agent Plugin 的形式分发。Plugin 名为 `agent-skills`，可包含多个 Skill；当前收录 `grill-me`。
 
-skill 有两种来源：
+Skill 来源分为两类：
 
-- **上游同步**：在 `sources.json` 登记，`scripts/sync-skills.mjs` 自动生成。
-- **自建**：直接写在 `skills/<name>/`，不登记到 `sources.json`。
+- **上游同步**：在 `sources.json` 中登记来源，由 `scripts/sync-skills.mjs` 生成。
+- **本地自建**：直接维护在 `skills/<name>/`，无需登记到 `sources.json`。
 
 ## 目录与事实来源
 
-- `skills/<name>/SKILL.md` 是所有 skill 的正式来源。
+- `skills/<name>/SKILL.md` 是所有 Skill 的正式来源。
 - `.agents/skills/` 是供 DeepSeek Harness 使用的完整镜像，由脚本生成。
-- `sources.json` 是上游 skill 的登记表；出现在其中的 skill 由脚本生成。
-- `scripts/sync-skills.mjs` 拉取上游、写入 `skills/`，再把所有 skill 镜像到 `.agents/skills/`。
+- `sources.json` 是上游 Skill 的登记表；登记在其中的 Skill 由脚本生成。
+- `scripts/sync-skills.mjs` 负责拉取上游、写入 `skills/`，并将所有 Skill 镜像到 `.agents/skills/`。
 
-生成文件不要手动编辑，包括：
+以下生成文件不应手动编辑：
 
 - `sources.json` 中列出的 `skills/<name>/SKILL.md`
-- `sources.json` 的 `files` 映射生成的文件
+- 由 `sources.json` 的 `files` 映射生成的文件
 - `.agents/skills/` 下的全部内容
 
-自建 skill 的 `skills/<name>/SKILL.md` 可以直接编辑；改完后运行同步脚本更新镜像。
+自建 Skill 的 `skills/<name>/SKILL.md` 可以直接编辑；修改后请运行同步脚本更新镜像。
 
-上游文件是只读输入，不要在本地 fork 或改写上游 skill 正文。生成内容保持英文原文，避免同步时产生额外 diff。
+上游文件应视为只读输入，请勿在本地改写上游 Skill 正文。生成内容保留英文原文，以减少同步时产生的额外差异。
 
 ## sources.json
 
-顶层对象以本地 skill 名称为键。每个条目支持：
+顶层对象以本地 Skill 名称为键。每个条目支持以下字段：
 
 - `repo`：`owner/repo`，必填。
 - `ref`：Git ref，必填。
@@ -36,31 +36,31 @@ skill 有两种来源：
 - `body`：上游正文文件路径，必填。
 - `files`：可选，上游文件路径到本地路径的映射；本地路径必须位于 `skills/<name>/` 下。
 
-生成时 `name` 会被强制改为键名，`description` 必须存在。路径必须是上游仓库内的相对路径。
+生成时，`name` 会被统一为键名，且 `description` 必须存在。所有路径均须为上游仓库内的相对路径。
 
-新增上游 skill 时：
+新增上游 Skill 的流程：
 
-1. 在 `sources.json` 增加条目。
+1. 在 `sources.json` 中增加条目。
 2. 运行 `node scripts/sync-skills.mjs`。
-3. 在 `THIRD_PARTY_NOTICES.md` 增加来源、许可证与版权信息。
-4. 在 `README.md` 的“已收录”表格增加一行。
-5. 按“校验”一节运行检查。
+3. 在 `THIRD_PARTY_NOTICES.md` 中补充来源、许可证与版权信息。
+4. 在 `README.md` 的「已收录」表格中增加一行。
+5. 按「校验」一节的说明运行检查。
 
-## Manifests
+## Manifest 约定
 
-以下文件保持 `name: agent-skills`、`version: 0.2.0`，并使用相同的合集级 `description`：
+以下文件应保持 `name: agent-skills`、`version: 0.2.0`；其中 Plugin 的 `description` 使用同一段合集级文案：
 
-- `plugin.json` —— Agent Plugins manifest，供 Codex 使用。
-- `.antigravity-plugin/plugin.json` —— Antigravity manifest。
-- `.claude-plugin/plugin.json` —— Claude Code plugin。
-- `.agents/plugins/marketplace.json` —— Codex 与 Antigravity marketplace；plugin 源为 `./`。
-- `.claude-plugin/marketplace.json` —— Claude Code marketplace；plugin 源为 `./`。
+- `plugin.json`：Agent Plugins manifest，供 Codex 使用。
+- `.antigravity-plugin/plugin.json`：Antigravity manifest。
+- `.claude-plugin/plugin.json`：Claude Code Plugin。
+- `.agents/plugins/marketplace.json`：Codex 与 Antigravity Marketplace；Plugin 源为 `./`。
+- `.claude-plugin/marketplace.json`：Claude Code Marketplace；Plugin 源为 `./`。
 
-manifest 描述整个合集，不为单个 skill 增加 manifest。不要为不同客户端复制 skill：`skills/` 是唯一的 plugin 源；`.agents/skills/` 仅因为 DSH 不读取 plugin marketplace 而存在。
+Manifest 描述整个合集，不为单个 Skill 单独添加 Manifest。请勿为不同客户端复制 Skill：`skills/` 是 Plugin 唯一的 Skill 源；`.agents/skills/` 仅用于 DSH 等不读取 Plugin Marketplace 的客户端。
 
 ## 校验
 
-提交前运行：
+提交前请运行：
 
 ```bash
 node --check scripts/sync-skills.mjs
@@ -72,24 +72,24 @@ claude plugin validate --strict .claude-plugin/marketplace.json
 claude plugin validate --strict skills
 ```
 
-`agy` 不一定已安装；安装后运行 `agy plugin validate --strict .`。
+若已安装 `agy`，请额外运行 `agy plugin validate --strict .`。
 
 ## 新增内容
 
-- 上游 skill：走 `sources.json`，不要直接把生成结果提交后再手改。
-- 自建 skill：创建 `skills/<name>/SKILL.md`，可附加 `agents/`、`assets/` 等文件；运行同步脚本生成镜像。
-- 不要新增与 skill 无关的 component，也不要把同一个 skill 复制到多个客户端目录。
+- 上游 Skill：通过 `sources.json` 登记，请勿直接修改生成结果。
+- 自建 Skill：创建 `skills/<name>/SKILL.md`，可附加 `agents/`、`assets/` 等文件；运行同步脚本生成镜像。
+- 请勿添加与 Skill 无关的组件，也请勿将同一个 Skill 复制到多个客户端目录。
 
 ## 同步工作流
 
 `.github/workflows/sync-skills.yml` 在以下情况运行：
 
 - 每天定时运行。
-- 手动 `workflow_dispatch`。
-- `sources.json` 或 `skills/` 变更推送到 `main` 时。
+- 手动触发 `workflow_dispatch`。
+- `sources.json` 或 `skills/` 的变更推送到 `main` 时。
 
-工作流重新生成文件，并在有变化时直接提交到 `main`，提交路径仅限 `skills` 和 `.agents/skills`；提交信息使用中文。
+工作流会重新生成文件，并在有变更时直接提交到 `main`。提交范围仅限 `skills` 与 `.agents/skills`，提交信息使用中文。
 
 ## License
 
-MIT。自建 skill 按 MIT 分发；上游 skill 的来源与许可证记录在 `THIRD_PARTY_NOTICES.md`。MIT 条款保持英文原文。
+本项目采用 MIT License。自建 Skill 按 MIT 分发；上游 Skill 的来源与许可证记录在 `THIRD_PARTY_NOTICES.md`。MIT 条款保留英文原文。
