@@ -9,11 +9,16 @@
 
 ## 已收录
 
+当前收录两个 Skill：
+
 | Skill | 来源 | 更新方式 |
 | --- | --- | --- |
-| [`grill-me`](skills/grill-me/SKILL.md) | [`mattpocock/skills`](https://github.com/mattpocock/skills/blob/main/docs/productivity/grill-me.md) | 上游同步 |
+| [`grill-me`](skills/grill-me/SKILL.md) | 本地自建 | 直接维护 |
+| [`grill-batch`](skills/grill-batch/SKILL.md) | [`mattpocock/skills`](https://github.com/mattpocock/skills/blob/main/docs/productivity/grill-me.md) | 上游同步 |
 
-`grill-me` 通过连续追问打磨计划、决策或想法。Agent 会构建设计树，每轮聚焦当前可推进的决策，并提供推荐答案。该 Skill 仅支持手动调用。
+`grill-me` 采用一对一访谈，每次只提出一个问题，逐步厘清任务与设计决策，适合需要深入对齐的场景。
+
+`grill-batch` 按设计树批量提出当前可推进的问题，覆盖更深层次的设计决策，适合快速展开和系统性打磨；该 Skill 仅支持手动调用。
 
 ## 安装
 
@@ -115,6 +120,7 @@ node scripts/sync-skills.mjs --check   # 生成文件或镜像过期时以非零
 │   └── skills/                       # 生成的 DSH 镜像
 ├── sources.json                      # 上游 Skill 登记表
 ├── skills/                           # Plugin 的正式 Skill 目录
+│   ├── grill-batch/
 │   └── grill-me/
 ├── scripts/sync-skills.mjs
 └── .github/workflows/sync-skills.yml
@@ -122,4 +128,4 @@ node scripts/sync-skills.mjs --check   # 生成文件或镜像过期时以非零
 
 ## License
 
-本项目采用 MIT License。`grill-me` 派生自 [`mattpocock/skills`](https://github.com/mattpocock/skills)，Copyright (c) 2026 Matt Pocock，依据 MIT License 使用。`LICENSE` 与 `THIRD_PARTY_NOTICES.md` 中的 MIT 条款保留英文原文，以保持法律效力。
+本项目采用 MIT License。`grill-batch` 派生自 [`mattpocock/skills`](https://github.com/mattpocock/skills)，Copyright (c) 2026 Matt Pocock，依据 MIT License 使用；`grill-me` 为本地自建 Skill，同样按 MIT License 分发。`LICENSE` 与 `THIRD_PARTY_NOTICES.md` 中的 MIT 条款保留英文原文，以保持法律效力。

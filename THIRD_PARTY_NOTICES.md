@@ -4,7 +4,7 @@
 
 ## mattpocock/skills
 
-`grill-me` Skill 由以下上游文件生成：
+`grill-batch` Skill 由以下上游文件生成（上游原名为 `grill-me`）：
 
 - https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md
 - https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md

@@ -1,11 +1,11 @@
 {
-  "grill-me": {
+  "grill-batch": {
     "repo": "mattpocock/skills",
     "ref": "main",
     "frontmatter": "skills/productivity/grill-me/SKILL.md",
     "body": "skills/productivity/grilling/SKILL.md",
     "files": {
-      "skills/productivity/grill-me/agents/openai.yaml": "skills/grill-me/agents/openai.yaml"
+      "skills/productivity/grill-me/agents/openai.yaml": "skills/grill-batch/agents/openai.yaml"
     }
   }
 }
