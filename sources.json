@@ -7,5 +7,22 @@
     "files": {
       "skills/productivity/grill-me/agents/openai.yaml": "skills/grill-batch/agents/openai.yaml"
     }
+  },
+  "playwright-cli": {
+    "repo": "microsoft/playwright-cli",
+    "ref": "main",
+    "body": "skills/playwright-cli/SKILL.md",
+    "files": {
+      "skills/playwright-cli/references/element-attributes.md": "skills/playwright-cli/references/element-attributes.md",
+      "skills/playwright-cli/references/playwright-tests.md": "skills/playwright-cli/references/playwright-tests.md",
+      "skills/playwright-cli/references/pr-attachments.md": "skills/playwright-cli/references/pr-attachments.md",
+      "skills/playwright-cli/references/request-mocking.md": "skills/playwright-cli/references/request-mocking.md",
+      "skills/playwright-cli/references/running-code.md": "skills/playwright-cli/references/running-code.md",
+      "skills/playwright-cli/references/session-management.md": "skills/playwright-cli/references/session-management.md",
+      "skills/playwright-cli/references/storage-state.md": "skills/playwright-cli/references/storage-state.md",
+      "skills/playwright-cli/references/test-generation.md": "skills/playwright-cli/references/test-generation.md",
+      "skills/playwright-cli/references/tracing.md": "skills/playwright-cli/references/tracing.md",
+      "skills/playwright-cli/references/video-recording.md": "skills/playwright-cli/references/video-recording.md"
+    }
   }
 }

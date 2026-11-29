@@ -2,7 +2,7 @@
 
 ## 仓库定位
 
-本仓库是由个人维护的 Agent Skills 合集，以单一 Agent Plugin 的形式分发。Plugin 名为 `agent-skills`，可包含多个 Skill；当前收录本地自建的 `grill-me` 与上游同步的 `grill-batch`。
+本仓库是由个人维护的 Agent Skills 合集，以单一 Agent Plugin 的形式分发。Plugin 名为 `agent-skills`，可包含多个 Skill；当前收录本地自建的 `grill-me`，以及上游同步的 `grill-batch`、`playwright-cli`。
 
 Skill 来源分为两类：
 
@@ -48,7 +48,7 @@ Skill 来源分为两类：
 
 ## Manifest 约定
 
-以下文件应保持 Plugin 名称 `agent-skills`；Plugin manifest 的 `version` 统一为 `0.3.0`，Plugin 的 `description` 使用同一段合集级文案：
+以下文件应保持 Plugin 名称 `agent-skills`；Plugin manifest 的 `version` 统一为 `0.4.0`，Plugin 的 `description` 使用同一段合集级文案：
 
 - `plugin.json`：Agent Plugins manifest，供 Codex 使用。
 - `.antigravity-plugin/plugin.json`：Antigravity manifest。
@@ -92,4 +92,4 @@ claude plugin validate --strict skills
 
 ## License
 
-本项目采用 MIT License。自建 Skill 按 MIT 分发；上游 Skill 的来源与许可证记录在 `THIRD_PARTY_NOTICES.md`。MIT 条款保留英文原文。
+本项目采用 MIT License。自建 Skill 按 MIT 分发；上游 Skill 的来源与许可证记录在 `THIRD_PARTY_NOTICES.md`，完整许可证原文保存在 `LICENSES/`。许可证条款保留英文原文。

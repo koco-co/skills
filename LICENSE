@@ -8,6 +8,11 @@ and is used under the MIT License. Third-party skills included in this
 repository are attributed in THIRD_PARTY_NOTICES.md. The `grill-me` skill
 is maintained locally and distributed under the MIT License.
 
+The `playwright-cli` skill is derived from `microsoft/playwright-cli`
+(https://github.com/microsoft/playwright-cli), Copyright (c) Microsoft
+Corporation, and is used under the Apache License 2.0. The full license
+text is in LICENSES/Apache-2.0.txt.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
