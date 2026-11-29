@@ -1,16 +1,16 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "skills",
-  "description": "koco-co 的 agent skills。",
+  "description": "koco-co 维护的 agent skill 合集。",
   "owner": {
     "name": "koco-co",
     "url": "https://github.com/koco-co"
   },
   "plugins": [
     {
-      "name": "grill-me",
+      "name": "agent-skills",
       "source": "./",
-      "description": "通过持续追问打磨计划或设计。",
+      "description": "个人维护的 agent skill 合集，收录好用的 skill 并跟踪上游更新。",
       "category": "productivity"
     }
   ]

@@ -1,14 +1,14 @@
 {
   "name": "skills",
   "interface": {
-    "displayName": "Skills"
+    "displayName": "Agent Skills"
   },
   "metadata": {
-    "description": "koco-co 的 agent skills。"
+    "description": "koco-co 维护的 agent skill 合集。"
   },
   "plugins": [
     {
-      "name": "grill-me",
+      "name": "agent-skills",
       "source": {
         "source": "local",
         "path": "./"
@@ -18,7 +18,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "description": "通过持续追问打磨计划或设计。"
+      "description": "个人维护的 agent skill 合集，收录好用的 skill 并跟踪上游更新。"
     }
   ]
 }
