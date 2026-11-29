@@ -33,6 +33,7 @@ async function fetchText(pathname) {
     try {
       const response = await fetch(url, {
         headers: { "user-agent": "koco-co/skills-sync" },
+        signal: AbortSignal.timeout(30_000),
       });
       if (!response.ok) {
         throw new Error(`${response.status} ${response.statusText}`);

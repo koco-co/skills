@@ -33,7 +33,9 @@ Before committing:
 node --check scripts/sync-skill.mjs
 node scripts/sync-skill.mjs --check
 claude plugin validate --strict .
+claude plugin validate --strict .claude-plugin/plugin.json
 claude plugin validate --strict .claude-plugin/marketplace.json
+claude plugin validate --strict skills
 ```
 
 Also parse every JSON file, for example:
