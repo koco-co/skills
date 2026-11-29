@@ -2,10 +2,11 @@ MIT License
 
 Copyright (c) 2026 koco-co
 
-The `grill-me` skill is derived from `mattpocock/skills`
+The `grill-batch` skill is derived from `mattpocock/skills`
 (https://github.com/mattpocock/skills), Copyright (c) 2026 Matt Pocock,
 and is used under the MIT License. Third-party skills included in this
-repository are attributed in THIRD_PARTY_NOTICES.md.
+repository are attributed in THIRD_PARTY_NOTICES.md. The `grill-me` skill
+is maintained locally and distributed under the MIT License.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
