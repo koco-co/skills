@@ -1,24 +1,17 @@
 {
-  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "agent-build-kit",
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "skills",
+  "description": "Agent skills by koco-co.",
   "owner": {
     "name": "koco-co",
     "url": "https://github.com/koco-co"
   },
-  "description": "Clarify ideas and build, audit, and maintain Agent Skills, plugins, README, project instructions, and developer documentation.",
   "plugins": [
     {
-      "name": "agent-build-kit",
+      "name": "grill-me",
       "source": "./",
-      "description": "Clarify ideas and build, audit, and maintain Agent Skills, plugins, README, project instructions, and developer documentation.",
-      "version": "4.1.2",
-      "author": {
-        "name": "koco-co",
-        "url": "https://github.com/koco-co"
-      },
-      "homepage": "https://github.com/koco-co/agent-build-kit",
-      "repository": "https://github.com/koco-co/agent-build-kit",
-      "license": "MIT"
+      "description": "A relentless interview to sharpen a plan or design.",
+      "category": "productivity"
     }
   ]
 }

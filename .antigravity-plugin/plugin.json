@@ -1,0 +1,15 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "grill-me",
+  "displayName": "Grill Me",
+  "version": "0.1.0",
+  "description": "A relentless interview to sharpen a plan or design.",
+  "author": {
+    "name": "koco-co",
+    "url": "https://github.com/koco-co"
+  },
+  "homepage": "https://github.com/koco-co/skills",
+  "repository": "https://github.com/koco-co/skills",
+  "license": "MIT",
+  "keywords": ["grill-me", "planning", "design-review"]
+}

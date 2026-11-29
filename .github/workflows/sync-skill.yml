@@ -1,0 +1,45 @@
+name: Sync grill-me skill
+
+on:
+  schedule:
+    # Daily at 03:17 UTC.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-grill-me
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Regenerate the skill
+        run: node scripts/sync-skill.mjs
+
+      - name: Commit upstream changes
+        run: |
+          if [ -z "$(git status --porcelain -- skills .agents/skills)" ]; then
+            echo "No upstream changes."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add skills .agents/skills
+          git commit -m "chore: sync grill-me from upstream"
+          git pull --rebase origin main
+          git push origin main

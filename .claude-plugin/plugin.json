@@ -1,25 +1,15 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
-  "name": "agent-build-kit",
-  "displayName": "Agent Build Kit",
-  "version": "4.1.2",
-  "description": "Clarify ideas and build, audit, and maintain Agent Skills, plugins, README, project instructions, and developer documentation.",
+  "name": "grill-me",
+  "version": "0.1.0",
+  "description": "A relentless interview to sharpen a plan or design.",
   "author": {
     "name": "koco-co",
     "url": "https://github.com/koco-co"
   },
-  "homepage": "https://github.com/koco-co/agent-build-kit",
-  "repository": "https://github.com/koco-co/agent-build-kit",
-  "keywords": [
-    "agent-skills",
-    "claude-code",
-    "codex",
-    "zcode",
-    "pi-agent",
-    "plugin-development",
-    "readme-generation",
-    "agents-md"
-  ],
-  "skills": "./skills/",
-  "license": "MIT"
+  "homepage": "https://github.com/koco-co/skills",
+  "repository": "https://github.com/koco-co/skills",
+  "license": "MIT",
+  "keywords": ["grill-me", "planning", "design-review"],
+  "skills": "./skills/"
 }
