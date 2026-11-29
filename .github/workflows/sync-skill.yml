@@ -1,8 +1,8 @@
-name: Sync grill-me skill
+name: 同步 grill-me skill
 
 on:
   schedule:
-    # Daily at 03:17 UTC.
+    # 每天 03:17 UTC 运行。
     - cron: "17 3 * * *"
   workflow_dispatch:
 
@@ -17,29 +17,29 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out main
+      - name: 检出 main
         uses: actions/checkout@v7
         with:
           ref: main
 
-      - name: Set up Node.js
+      - name: 配置 Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      - name: Regenerate the skill
+      - name: 重新生成 skill
         run: node scripts/sync-skill.mjs
 
-      - name: Commit upstream changes
+      - name: 提交上游变更
         run: |
           if [ -z "$(git status --porcelain -- skills .agents/skills)" ]; then
-            echo "No upstream changes."
+            echo "上游没有变更。"
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add skills .agents/skills
-          git commit -m "chore: sync grill-me from upstream"
+          git commit -m "chore: 从上游同步 grill-me"
           git pull --rebase origin main
           git push origin main
