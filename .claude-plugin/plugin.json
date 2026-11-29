@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
-  "name": "grill-me",
-  "version": "0.1.0",
-  "description": "通过持续追问打磨计划或设计。",
+  "name": "agent-skills",
+  "version": "0.2.0",
+  "description": "个人维护的 agent skill 合集，收录好用的 skill 并跟踪上游更新。",
   "author": {
     "name": "koco-co",
     "url": "https://github.com/koco-co"
@@ -10,6 +10,6 @@
   "homepage": "https://github.com/koco-co/skills",
   "repository": "https://github.com/koco-co/skills",
   "license": "MIT",
-  "keywords": ["grill-me", "planning", "design-review"],
+  "keywords": ["agent-skills", "grill-me", "curated"],
   "skills": "./skills/"
 }

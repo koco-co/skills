@@ -1,5 +1,7 @@
 # 第三方声明
 
+本仓库收录的上游 skill 来源如下；自建 skill 不在本文件中列出。新增上游 skill 时，请在此追加来源、版权与许可证原文。
+
 ## mattpocock/skills
 
 `grill-me` skill 由以下上游文件生成：

@@ -1,6 +1,12 @@
-name: 同步 grill-me skill
+name: 同步 skills
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - sources.json
+      - skills/**
   schedule:
     # 每天 03:17 UTC 运行。
     - cron: "17 3 * * *"
@@ -10,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sync-grill-me
+  group: sync-skills
   cancel-in-progress: false
 
 jobs:
@@ -27,19 +33,19 @@ jobs:
         with:
           node-version: 22
 
-      - name: 重新生成 skill
-        run: node scripts/sync-skill.mjs
+      - name: 生成 skill 并更新镜像
+        run: node scripts/sync-skills.mjs
 
-      - name: 提交上游变更
+      - name: 提交变更
         run: |
           if [ -z "$(git status --porcelain -- skills .agents/skills)" ]; then
-            echo "上游没有变更。"
+            echo "没有需要同步的变更。"
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add skills .agents/skills
-          git commit -m "chore: 从上游同步 grill-me"
+          git commit -m "chore: 同步 skill"
           git pull --rebase origin main
           git push origin main
