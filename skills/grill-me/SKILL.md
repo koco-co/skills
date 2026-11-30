@@ -1,6 +1,6 @@
 ---
 name: grill-me
-description: Interview the user one question at a time to reach a shared understanding of the task, resolving design decisions in dependency order. Use when the user wants to be interviewed before planning or implementation.
+description: Interview me one question at a time to align on a plan.
 ---
 
 The user has requested that you interview them about every aspect of their task until you've reach a shared understanding. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide your recommended answer.
