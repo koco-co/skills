@@ -9,15 +9,21 @@
 
 ## 已收录
 
-当前收录三个 Skill：
+当前收录五个 Skill：
 
 | Skill | 来源 | 更新方式 |
 | --- | --- | --- |
 | [`grill-me`](skills/grill-me/SKILL.md) | 本地自建 | 直接维护 |
+| [`git-dev-workflow`](skills/git-dev-workflow/SKILL.md) | 本地自建 | 直接维护 |
+| [`repo-health-check`](skills/repo-health-check/SKILL.md) | 本地自建 | 直接维护 |
 | [`grill-batch`](skills/grill-batch/SKILL.md) | [`mattpocock/skills`](https://github.com/mattpocock/skills/blob/main/docs/productivity/grill-me.md) | 上游同步 |
 | [`playwright-cli`](skills/playwright-cli/SKILL.md) | [`microsoft/playwright-cli`](https://github.com/microsoft/playwright-cli) | 上游同步 |
 
 `grill-me` 采用一对一访谈，每次只提出一个问题，逐步厘清任务与设计决策，适合需要深入对齐的场景。
+
+`git-dev-workflow` 覆盖 Issue 建单（查重、模板、大需求拆分）、遵循项目规范编码、真实本地验证、原子化提交推送与 Issue 回写关单的完整链路，内置 feature / bug / task 三套 Issue 模板，适合把一条代码变更需求端到端交付。
+
+`repo-health-check` 面向整个仓库的周期性治理：先按 P0/P1/P2 风险分级输出体检清单，经确认后按死代码清理、重复逻辑封装、异常捕获、注释与 TODO、文案润色、文档配置、安全卫生等类别分批执行，每批验证并提交，适合清理长期累积的技术债。
 
 `grill-batch` 按设计树批量提出当前可推进的问题，覆盖更深层次的设计决策，适合快速展开和系统性打磨。
 
@@ -123,6 +129,11 @@ node scripts/sync-skills.mjs --check   # 生成文件或镜像过期时以非零
 │   └── skills/                       # 生成的 DSH 镜像
 ├── sources.json                      # 上游 Skill 登记表
 ├── skills/                           # Plugin 的正式 Skill 目录
+│   ├── git-dev-workflow/
+│   │   └── templates/                # 内置 Issue 模板
+│   ├── repo-health-check/
+│   │   ├── references/               # 体检维度与报告模板
+│   │   └── scripts/                  # 只读粗筛脚本
 │   ├── grill-batch/
 │   ├── grill-me/
 │   └── playwright-cli/
@@ -133,4 +144,4 @@ node scripts/sync-skills.mjs --check   # 生成文件或镜像过期时以非零
 
 ## License
 
-本项目采用 MIT License。`grill-batch` 派生自 [`mattpocock/skills`](https://github.com/mattpocock/skills)，Copyright (c) 2026 Matt Pocock，依据 MIT License 使用；`grill-me` 为本地自建 Skill，同样按 MIT License 分发；`playwright-cli` 派生自 [`microsoft/playwright-cli`](https://github.com/microsoft/playwright-cli)，Copyright (c) Microsoft Corporation，依据 Apache License 2.0 使用。许可证原文保留在 `LICENSE`、`LICENSES/Apache-2.0.txt` 与 `THIRD_PARTY_NOTICES.md` 中，以保持法律效力。
+本项目采用 MIT License。`grill-batch` 派生自 [`mattpocock/skills`](https://github.com/mattpocock/skills)，Copyright (c) 2026 Matt Pocock，依据 MIT License 使用；`grill-me`、`git-dev-workflow` 与 `repo-health-check` 为本地自建 Skill，同样按 MIT License 分发；`playwright-cli` 派生自 [`microsoft/playwright-cli`](https://github.com/microsoft/playwright-cli)，Copyright (c) Microsoft Corporation，依据 Apache License 2.0 使用。许可证原文保留在 `LICENSE`、`LICENSES/Apache-2.0.txt` 与 `THIRD_PARTY_NOTICES.md` 中，以保持法律效力。

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "agent-skills",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "由个人维护的 Agent Skills 合集，收录实用 Skill 并持续跟踪上游更新。",
   "author": {
     "name": "koco-co",
@@ -10,6 +10,6 @@
   "homepage": "https://github.com/koco-co/skills",
   "repository": "https://github.com/koco-co/skills",
   "license": "MIT",
-  "keywords": ["agent-skills", "grill-me", "grill-batch", "playwright-cli", "curated"],
+  "keywords": ["agent-skills", "grill-me", "grill-batch", "playwright-cli", "git-dev-workflow", "repo-health-check", "curated"],
   "skills": "./skills/"
 }
