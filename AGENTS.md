@@ -2,7 +2,7 @@
 
 ## 仓库定位
 
-本仓库是由个人维护的 Agent Skills 合集，以单一 Agent Plugin 的形式分发。Plugin 名为 `agent-skills`，可包含多个 Skill；当前收录本地自建的 `grill-me`、`git-dev-workflow`、`repo-health-check`，以及上游同步的 `grill-batch`、`playwright-cli`。
+本仓库是由个人维护的 Agent Skills 合集，以单一 Agent Plugin 的形式分发。Plugin 名为 `agent-skills`，可包含多个 Skill；当前收录本地自建的 `grill-me`、`git-dev-workflow`、`repo-health-check`，以及上游同步的 `grill-batch`、`playwright-cli`、`skill-creator`。
 
 Skill 来源分为两类：
 
@@ -16,10 +16,9 @@ Skill 来源分为两类：
 - `sources.json` 是上游 Skill 的登记表；登记在其中的 Skill 由脚本生成。
 - `scripts/sync-skills.mjs` 负责拉取上游、写入 `skills/`，并将所有 Skill 镜像到 `.agents/skills/`。
 
-以下生成文件不应手动编辑：
+以下生成内容不应手动编辑：
 
-- `sources.json` 中列出的 `skills/<name>/SKILL.md`
-- 由 `sources.json` 的 `files` 映射生成的文件
+- `sources.json` 中列出的 `skills/<name>/` 整个目录（含 `SKILL.md` 与全部附属文件）
 - `.agents/skills/` 下的全部内容
 
 自建 Skill 的 `skills/<name>/SKILL.md` 可以直接编辑；修改后请运行同步脚本更新镜像。
@@ -28,15 +27,13 @@ Skill 来源分为两类：
 
 ## sources.json
 
-顶层对象以本地 Skill 名称为键。每个条目支持以下字段：
+顶层对象以本地 Skill 名称为键。每个条目仅支持以下字段：
 
 - `repo`：`owner/repo`，必填。
 - `ref`：Git ref，必填。
-- `frontmatter`：上游 frontmatter 文件路径；省略时与 `body` 相同。
-- `body`：上游正文文件路径，必填。
-- `files`：可选，上游文件路径到本地路径的映射；本地路径必须位于 `skills/<name>/` 下。
+- `path`：上游 Skill 目录在仓库内的相对路径，必填；该目录必须包含 `SKILL.md`。
 
-生成时，`name` 会被统一为键名，且 `description` 必须存在。所有路径均须为上游仓库内的相对路径。
+同步时会整目录镜像上游内容，并忽略 `.DS_Store`、`Thumbs.db`、`desktop.ini` 与 `__MACOSX` 等系统元数据。生成时仅将 `SKILL.md` frontmatter 的 `name` 统一为键名，其余内容与可执行位保持上游原样（普通文件权限归一为 0644，可执行文件为 0755）；上游 `SKILL.md` 的 `name` 与 `description` 必须存在。旧版 `frontmatter`、`body`、`files` 字段不再支持。
 
 新增上游 Skill 的流程：
 

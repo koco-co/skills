@@ -1,19 +1,22 @@
 #!/usr/bin/env node
-// 从上游仓库同步 Skill，并重建 DSH 镜像。
+// 从上游仓库同步 Skill 目录，并重建 DSH 镜像。
 //
-// `sources.json` 登记需要自动跟踪的上游 Skill；未登记的自建 Skill
+// `sources.json` 登记需要自动跟踪的上游 Skill 目录；未登记的自建 Skill
 // 直接放在 `skills/<name>/`，脚本只负责把它们镜像到 `.agents/skills/`。
 
 import {
-  cp,
+  chmod,
+  copyFile,
   mkdir,
   readFile,
   readdir,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES_FILE = "sources.json";
@@ -22,6 +25,8 @@ const MIRROR_DIR = ".agents/skills";
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REPO_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const REF_NAME = /^[A-Za-z0-9._/-]+$/;
+const SOURCE_FIELDS = new Set(["repo", "ref", "path"]);
+const IGNORED_METADATA = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
 
 const check = process.argv.includes("--check");
 let dirty = false;
@@ -35,25 +40,35 @@ function assertRelativePath(pathname, label) {
     typeof pathname !== "string" ||
     !pathname ||
     pathname.startsWith("/") ||
-    pathname.split("/").includes("..")
+    pathname.includes("\\") ||
+    pathname.includes("\0")
   ) {
-    fail(`${label} 必须是上游仓库内的相对路径：${String(pathname)}`);
+    fail(`${label} 必须是上游仓库内的相对目录路径：${String(pathname)}`);
+  }
+
+  const segments = pathname.split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === "..")) {
+    fail(`${label} 必须是上游仓库内的相对目录路径：${pathname}`);
   }
 }
 
-async function fetchText(url) {
+function normalizeMode(mode) {
+  return mode & 0o111 ? 0o755 : 0o644;
+}
+
+async function fetchBuffer(url) {
   let lastError;
 
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       const response = await fetch(url, {
         headers: { "user-agent": "koco-co/skills-sync" },
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(60_000),
       });
       if (!response.ok) {
         throw new Error(`${response.status} ${response.statusText}`);
       }
-      return await response.text();
+      return Buffer.from(await response.arrayBuffer());
     } catch (error) {
       lastError = error;
       if (attempt < 3) {
@@ -65,33 +80,280 @@ async function fetchText(url) {
   fail(`拉取 ${url} 失败（已重试 3 次）：${lastError.message}`);
 }
 
-function splitFrontmatter(text) {
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+function parseTarNumber(buffer, label) {
+  const text = buffer
+    .toString("ascii")
+    .replace(/\0.*$/, "")
+    .trim();
+  if (!text) {
+    return 0;
+  }
+  if (!/^[0-7]+$/.test(text)) {
+    fail(`GitHub 归档的 tar ${label} 字段不合法`);
+  }
+
+  const value = Number.parseInt(text, 8);
+  if (!Number.isSafeInteger(value)) {
+    fail(`GitHub 归档的 tar ${label} 字段过大`);
+  }
+  return value;
+}
+
+function decodeTarString(buffer) {
+  const end = buffer.indexOf(0);
+  return buffer.toString("utf8", 0, end === -1 ? buffer.length : end);
+}
+
+function normalizeArchivePath(pathname) {
+  if (
+    !pathname ||
+    pathname.startsWith("/") ||
+    pathname.includes("\\") ||
+    pathname.includes("\0")
+  ) {
+    fail(`GitHub 归档包含不安全的路径：${pathname}`);
+  }
+
+  const segments = pathname.split("/");
+  if (segments.includes("..")) {
+    fail(`GitHub 归档包含不安全的路径：${pathname}`);
+  }
+
+  const normalized = segments.filter((segment) => segment && segment !== ".").join("/");
+  if (!normalized) {
+    fail(`GitHub 归档包含空路径：${pathname}`);
+  }
+  return normalized;
+}
+
+function parsePax(data) {
+  const records = {};
+  let offset = 0;
+
+  while (offset < data.length) {
+    const space = data.indexOf(0x20, offset);
+    if (space === -1) {
+      fail("GitHub 归档的 PAX 扩展头格式错误");
+    }
+
+    const length = Number.parseInt(
+      data.toString("ascii", offset, space),
+      10,
+    );
+    if (
+      !Number.isSafeInteger(length) ||
+      length <= 0 ||
+      offset + length > data.length ||
+      data[offset + length - 1] !== 0x0a
+    ) {
+      fail("GitHub 归档的 PAX 扩展头长度非法");
+    }
+
+    const recordEnd = offset + length - 1;
+    const equals = data.indexOf(0x3d, space + 1);
+    if (equals === -1 || equals >= recordEnd) {
+      fail("GitHub 归档的 PAX 扩展头记录非法");
+    }
+
+    const key = data.toString("utf8", space + 1, equals);
+    records[key] = data.toString("utf8", equals + 1, recordEnd);
+    offset += length;
+  }
+
+  return records;
+}
+
+function parseArchive(buffer) {
+  let archive;
+  try {
+    archive = gunzipSync(buffer);
+  } catch (error) {
+    fail(`解压 GitHub 归档失败：${error.message}`);
+  }
+
+  const entries = new Map();
+  const roots = new Set();
+  let offset = 0;
+  let pax = {};
+  let longName;
+
+  while (offset + 512 <= archive.length) {
+    const header = archive.subarray(offset, offset + 512);
+    if (header.every((byte) => byte === 0)) {
+      break;
+    }
+
+    let checksum = 0;
+    for (let index = 0; index < 512; index += 1) {
+      checksum +=
+        index >= 148 && index < 156 ? 0x20 : header[index];
+    }
+    if (parseTarNumber(header.subarray(148, 156), "checksum") !== checksum) {
+      fail("GitHub 归档的 tar 头校验失败");
+    }
+
+    const size = parseTarNumber(header.subarray(124, 136), "size");
+    const type = String.fromCharCode(header[156]);
+    const dataStart = offset + 512;
+    const dataEnd = dataStart + size;
+    const nextOffset = dataStart + Math.ceil(size / 512) * 512;
+    if (dataEnd > archive.length || nextOffset > archive.length) {
+      fail("GitHub 归档数据不完整");
+    }
+    const data = archive.subarray(dataStart, dataEnd);
+
+    if (type === "x") {
+      pax = { ...pax, ...parsePax(data) };
+      offset = nextOffset;
+      continue;
+    }
+    if (type === "g") {
+      offset = nextOffset;
+      continue;
+    }
+    if (type === "L") {
+      longName = decodeTarString(data);
+      offset = nextOffset;
+      continue;
+    }
+
+    const headerPrefix = decodeTarString(header.subarray(345, 500));
+    const headerName = decodeTarString(header.subarray(0, 100));
+    const rawName =
+      pax.path ??
+      longName ??
+      (headerPrefix ? `${headerPrefix}/${headerName}` : headerName);
+    pax = {};
+    longName = undefined;
+
+    const pathname = normalizeArchivePath(rawName);
+    roots.add(pathname.split("/")[0]);
+    const mode = normalizeMode(
+      parseTarNumber(header.subarray(100, 108), "mode") & 0o777,
+    );
+
+    if (type === "0" || type === "\0" || type === "7") {
+      entries.set(pathname, { type: "file", data, mode });
+    } else if (type === "5") {
+      entries.set(pathname, { type: "directory" });
+    } else {
+      entries.set(pathname, { type: "unsupported" });
+    }
+
+    offset = nextOffset;
+  }
+
+  if (roots.size !== 1) {
+    fail(
+      `无法识别 GitHub 归档根目录（候选：${[...roots].join(", ") || "无"}）`,
+    );
+  }
+
+  return { root: [...roots][0], entries };
+}
+
+async function loadArchive(repo, ref) {
+  const url = `https://codeload.github.com/${repo}/tar.gz/${ref}`;
+  const buffer = await fetchBuffer(url);
+  try {
+    return parseArchive(buffer);
+  } catch (error) {
+    fail(`${repo}@${ref}：${error.message}`);
+  }
+}
+
+function rewriteSkillName(text, name) {
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/);
   if (!match) {
-    fail("缺少 YAML frontmatter");
-  }
-  return {
-    frontmatter: match[1].replace(/\r\n/g, "\n"),
-    body: text.slice(match[0].length).replace(/\r\n/g, "\n"),
-  };
-}
-
-function setName(frontmatter, name) {
-  const lines = frontmatter.split("\n");
-  const index = lines.findIndex((line) => /^name\s*:/.test(line));
-  const value = `name: ${name}`;
-
-  if (index === -1) {
-    lines.unshift(value);
-  } else {
-    lines[index] = value;
+    fail("SKILL.md 缺少 YAML frontmatter");
   }
 
-  return lines.join("\n");
+  const firstNewline = text.indexOf("\n") + 1;
+  const frontmatterEnd = match[0].length - 3;
+  const frontmatter = text.slice(firstNewline, frontmatterEnd);
+  if (!/^description\s*:/m.test(frontmatter)) {
+    fail("SKILL.md frontmatter 缺少 description");
+  }
+
+  const lines = frontmatter.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+  let found = false;
+  const updated = lines
+    .map((line) => {
+      const ending = line.endsWith("\r\n")
+        ? "\r\n"
+        : line.endsWith("\n")
+          ? "\n"
+          : "";
+      const content = line.slice(0, line.length - ending.length);
+      if (!/^name\s*:/.test(content)) {
+        return line;
+      }
+      if (found) {
+        fail("SKILL.md frontmatter 包含多个 name 字段");
+      }
+      found = true;
+      return `name: ${name}${ending}`;
+    })
+    .join("");
+
+  if (!found) {
+    fail("SKILL.md frontmatter 缺少 name");
+  }
+
+  return (
+    text.slice(0, firstNewline) +
+    updated +
+    text.slice(frontmatterEnd)
+  );
 }
 
-function normalize(text) {
-  return `${text.replace(/\r\n/g, "\n").trimEnd()}\n`;
+function extractSkillDirectory(archive, pathname, name) {
+  const sourceRoot = `${archive.root}/${pathname}`;
+  const prefix = `${sourceRoot}/`;
+  const files = new Map();
+
+  for (const [entryPath, entry] of archive.entries) {
+    if (!entryPath.startsWith(prefix)) {
+      continue;
+    }
+    const relative = entryPath.slice(prefix.length);
+    if (
+      relative
+        .split("/")
+        .some(
+          (segment) =>
+            IGNORED_METADATA.has(segment) || segment === "__MACOSX",
+        )
+    ) {
+      continue;
+    }
+    if (entry.type === "directory") {
+      continue;
+    }
+    if (entry.type !== "file") {
+      fail(`${name} 的上游目录包含不支持的文件类型：${relative}`);
+    }
+    files.set(relative, entry);
+  }
+
+  if (!files.has("SKILL.md")) {
+    fail(`${name} 的上游目录缺少 SKILL.md：${pathname}`);
+  }
+
+  const skillFile = files.get("SKILL.md");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let text;
+  try {
+    text = decoder.decode(skillFile.data);
+  } catch {
+    fail(`${name} 的 SKILL.md 不是合法的 UTF-8`);
+  }
+  files.set("SKILL.md", {
+    ...skillFile,
+    data: Buffer.from(rewriteSkillName(text, name), "utf8"),
+  });
+
+  return files;
 }
 
 async function loadSources() {
@@ -109,117 +371,53 @@ async function loadSources() {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
       fail(`${name} 的配置必须是对象`);
     }
+
+    const extraFields = Object.keys(entry).filter(
+      (key) => !SOURCE_FIELDS.has(key),
+    );
+    if (extraFields.length) {
+      fail(
+        `${name} 包含不支持的字段：${extraFields.join(", ")}；上游 Skill 仅支持 ${[...SOURCE_FIELDS].join(", ")}`,
+      );
+    }
     if (!REPO_NAME.test(entry.repo ?? "")) {
       fail(`${name}.repo 必须是 "owner/repo" 形式`);
     }
-    if (!REF_NAME.test(entry.ref ?? "")) {
+    if (
+      !REF_NAME.test(entry.ref ?? "") ||
+      entry.ref.includes("..") ||
+      entry.ref.startsWith("/")
+    ) {
       fail(`${name}.ref 必须是合法的 Git ref`);
     }
-    assertRelativePath(entry.body, `${name}.body`);
-    if (entry.frontmatter !== undefined) {
-      assertRelativePath(entry.frontmatter, `${name}.frontmatter`);
-    }
-
-    for (const [source, output] of Object.entries(entry.files ?? {})) {
-      assertRelativePath(source, `${name}.files 的源路径`);
-      assertRelativePath(output, `${name}.files 的输出路径`);
-      if (!output.startsWith(`${SKILLS_DIR}/${name}/`)) {
-        fail(`${name}.files 的输出必须位于 ${SKILLS_DIR}/${name}/ 下：${output}`);
-      }
-    }
+    assertRelativePath(entry.path, `${name}.path`);
   }
 
   return sources;
 }
 
-async function emit(pathname, content) {
-  const path = join(ROOT, pathname);
-  let current = "";
-
-  try {
-    current = await readFile(path, "utf8");
-  } catch {
-    // 文件不存在也视为过期。
-  }
-
-  if (current === content) {
-    console.log(`已是最新：${pathname}`);
-    return;
-  }
-
-  dirty = true;
-  if (check) {
-    console.log(`需要更新：${pathname}`);
-    return;
-  }
-
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, content);
-  console.log(`已写入：${pathname}`);
-}
-
-async function syncSources() {
-  const sources = await loadSources();
-  const cache = new Map();
-
-  const get = (base, pathname) => {
-    const url = `${base}/${pathname}`;
-    if (!cache.has(url)) {
-      cache.set(url, fetchText(url));
-    }
-    return cache.get(url);
-  };
-
-  for (const [name, entry] of Object.entries(sources)) {
-    const base = `https://raw.githubusercontent.com/${entry.repo}/${entry.ref}`;
-    const frontmatterPath = entry.frontmatter ?? entry.body;
-    const [frontmatterText, bodyText] = await Promise.all([
-      get(base, frontmatterPath),
-      get(base, entry.body),
-    ]);
-
-    const wrapper = splitFrontmatter(frontmatterText);
-    const bodySource = splitFrontmatter(bodyText);
-    const frontmatter = setName(wrapper.frontmatter, name);
-    const body = bodySource.body.trim();
-
-    if (!body) {
-      fail(`${name} 的上游正文为空`);
-    }
-    if (!/^description\s*:/m.test(frontmatter)) {
-      fail(`${name} 合并后的 frontmatter 缺少 description`);
-    }
-
-    await emit(
-      `${SKILLS_DIR}/${name}/SKILL.md`,
-      `---\n${frontmatter}\n---\n\n${body}\n`,
-    );
-
-    for (const [source, output] of Object.entries(entry.files ?? {})) {
-      const content = await get(base, source);
-      if (!content.trim()) {
-        fail(`${name} 的上游文件为空：${source}`);
-      }
-      await emit(output, normalize(content));
-    }
-  }
-}
-
-async function listFiles(root) {
-  const files = [];
+async function readTree(root) {
+  const files = new Map();
 
   async function walk(directory, prefix = "") {
     const entries = await readdir(directory, { withFileTypes: true });
     entries.sort((a, b) => a.name.localeCompare(b.name));
 
     for (const entry of entries) {
+      if (
+        IGNORED_METADATA.has(entry.name) ||
+        (entry.isDirectory() && entry.name === "__MACOSX")
+      ) {
+        continue;
+      }
       const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+      const absolute = join(directory, entry.name);
       if (entry.isDirectory()) {
-        await walk(join(directory, entry.name), relative);
+        await walk(absolute, relative);
       } else if (entry.isFile()) {
-        files.push(relative);
+        files.set(relative, (await stat(absolute)).mode & 0o777);
       } else {
-        fail(`镜像目录中存在不支持的文件类型：${join(directory, entry.name)}`);
+        fail(`Skill 目录中存在不支持的文件类型：${absolute}`);
       }
     }
   }
@@ -234,24 +432,23 @@ async function treesEqual(left, right) {
 
   try {
     [leftFiles, rightFiles] = await Promise.all([
-      listFiles(left),
-      listFiles(right),
+      readTree(left),
+      readTree(right),
     ]);
   } catch {
     return false;
   }
 
-  if (leftFiles.length !== rightFiles.length) {
+  if (leftFiles.size !== rightFiles.size) {
     return false;
   }
-  if (leftFiles.some((file, index) => file !== rightFiles[index])) {
-    return false;
-  }
-
-  for (const file of leftFiles) {
+  for (const [file, mode] of leftFiles) {
+    if (rightFiles.get(file) !== mode) {
+      return false;
+    }
     const [leftContent, rightContent] = await Promise.all([
-      readFile(join(left, file)),
-      readFile(join(right, file)),
+      readFile(join(left, ...file.split("/"))),
+      readFile(join(right, ...file.split("/"))),
     ]);
     if (!leftContent.equals(rightContent)) {
       return false;
@@ -259,6 +456,87 @@ async function treesEqual(left, right) {
   }
 
   return true;
+}
+
+async function treeMatches(root, expected) {
+  let actual;
+  try {
+    actual = await readTree(root);
+  } catch {
+    return false;
+  }
+
+  if (actual.size !== expected.size) {
+    return false;
+  }
+  for (const [file, entry] of expected) {
+    if (actual.get(file) !== entry.mode) {
+      return false;
+    }
+    const content = await readFile(join(root, ...file.split("/")));
+    if (!content.equals(entry.data)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+async function writeTree(root, expected) {
+  await rm(root, { recursive: true, force: true });
+  await mkdir(root, { recursive: true });
+
+  const entries = [...expected].sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
+  for (const [file, entry] of entries) {
+    const destination = join(root, ...file.split("/"));
+    await mkdir(dirname(destination), { recursive: true });
+    await writeFile(destination, entry.data);
+    await chmod(destination, entry.mode);
+  }
+}
+
+async function copyTree(source, destination, tree) {
+  await rm(destination, { recursive: true, force: true });
+  await mkdir(destination, { recursive: true });
+
+  for (const [file, mode] of tree) {
+    const from = join(source, ...file.split("/"));
+    const to = join(destination, ...file.split("/"));
+    await mkdir(dirname(to), { recursive: true });
+    await copyFile(from, to);
+    await chmod(to, mode);
+  }
+}
+
+async function syncSources() {
+  const sources = await loadSources();
+  const archiveCache = new Map();
+
+  for (const [name, entry] of Object.entries(sources)) {
+    const key = `${entry.repo}@${entry.ref}`;
+    if (!archiveCache.has(key)) {
+      archiveCache.set(key, loadArchive(entry.repo, entry.ref));
+    }
+    const archive = await archiveCache.get(key);
+    const files = extractSkillDirectory(archive, entry.path, name);
+    const relativePath = `${SKILLS_DIR}/${name}`;
+    const destination = join(ROOT, relativePath);
+
+    if (await treeMatches(destination, files)) {
+      console.log(`已是最新：${relativePath}`);
+      continue;
+    }
+
+    dirty = true;
+    if (check) {
+      console.log(`需要更新：${relativePath}`);
+      continue;
+    }
+
+    await writeTree(destination, files);
+    console.log(`已写入：${relativePath}（${files.size} 个文件）`);
+  }
 }
 
 async function mirrorSkills() {
@@ -273,9 +551,13 @@ async function mirrorSkills() {
     }
 
     const source = join(sourceRoot, entry.name);
+    let tree;
     try {
-      await readFile(join(source, "SKILL.md"));
-    } catch {
+      tree = await readTree(source);
+    } catch (error) {
+      fail(`读取 ${SKILLS_DIR}/${entry.name} 失败：${error.message}`);
+    }
+    if (!tree.has("SKILL.md")) {
       continue;
     }
     sourceNames.add(entry.name);
@@ -292,9 +574,7 @@ async function mirrorSkills() {
       continue;
     }
 
-    await rm(mirror, { recursive: true, force: true });
-    await mkdir(dirname(mirror), { recursive: true });
-    await cp(source, mirror, { recursive: true });
+    await copyTree(source, mirror, tree);
     console.log(`已更新镜像：${MIRROR_DIR}/${entry.name}`);
   }
 

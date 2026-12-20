@@ -9,7 +9,7 @@
 
 ## 已收录
 
-当前收录五个 Skill：
+当前收录六个 Skill：
 
 | Skill | 来源 | 更新方式 |
 | --- | --- | --- |
@@ -18,6 +18,7 @@
 | [`repo-health-check`](skills/repo-health-check/SKILL.md) | 本地自建 | 直接维护 |
 | [`grill-batch`](skills/grill-batch/SKILL.md) | [`mattpocock/skills`](https://github.com/mattpocock/skills/blob/main/docs/productivity/grill-me.md) | 上游同步 |
 | [`playwright-cli`](skills/playwright-cli/SKILL.md) | [`microsoft/playwright-cli`](https://github.com/microsoft/playwright-cli) | 上游同步 |
+| [`skill-creator`](skills/skill-creator/SKILL.md) | [`anthropics/skills`](https://github.com/anthropics/skills/tree/main/skills/skill-creator) | 上游同步 |
 
 `grill-me` 采用一对一访谈，每次只提出一个问题，逐步厘清任务与设计决策，适合需要深入对齐的场景。
 
@@ -28,6 +29,8 @@
 `grill-batch` 按设计树批量提出当前可推进的问题，覆盖更深层次的设计决策，适合快速展开和系统性打磨。
 
 `playwright-cli` 是 Microsoft 维护的浏览器自动化 CLI 配套 Skill，覆盖页面操作、测试运行、网络拦截、存储状态、trace 与视频录制，适合 coding agent 驱动浏览器并生成 Playwright 测试。使用前需安装 Node.js 20 或更高版本，并全局安装 `@playwright/cli`。
+
+`skill-creator` 是 Anthropic 维护的 Skill 创建与优化工具，覆盖需求访谈、Skill 编写与改进、评测运行、基准对比和描述调优，适合把可复用的工作流沉淀为规范 Skill。
 
 ## 安装
 
@@ -79,18 +82,15 @@ cp -R .agents/skills/. ~/.agents/skills/
   "<skill-name>": {
     "repo": "owner/repo",
     "ref": "main",
-    "frontmatter": "上游 frontmatter 文件路径",
-    "body": "上游正文文件路径",
-    "files": {
-      "上游文件路径": "skills/<skill-name>/本地路径"
-    }
+    "path": "上游 Skill 目录路径"
   }
 }
 ```
 
-- `frontmatter` 可省略；省略时与 `body` 指向同一个文件。
-- 生成后的 Skill 名称会统一为 `sources.json` 中的键名。
-- `files` 可省略，用于同步 `agents/openai.yaml` 等附属文件。
+- `path` 指向包含 `SKILL.md` 的上游 Skill 目录，该目录会完整同步到 `skills/<skill-name>/`。
+- 同步时仅将 `SKILL.md` frontmatter 的 `name` 统一为键名，其余内容、附属文件与可执行位保持上游原样（普通文件权限归一为 0644，可执行文件为 0755）。
+- `.DS_Store`、`Thumbs.db`、`desktop.ini` 与 `__MACOSX` 等系统元数据会被忽略，不参与同步或镜像。
+- 条目仅支持 `repo`、`ref`、`path` 三个字段，不再支持按文件映射。
 
 本地同步：
 
@@ -101,7 +101,7 @@ node scripts/sync-skills.mjs --check   # 生成文件或镜像过期时以非零
 
 脚本会执行两步：
 
-1. 根据 `sources.json` 拉取上游内容，写入 `skills/<name>/`。
+1. 根据 `sources.json` 拉取上游 Skill 目录，写入 `skills/<name>/`，并清理上游已移除的文件。
 2. 将 `skills/` 下的所有 Skill（包括自建 Skill）镜像至 `.agents/skills/`。
 
 自建 Skill 无需登记到 `sources.json`，直接创建 `skills/<name>/SKILL.md` 即可；同步脚本与 GitHub Actions 会自动补齐 DSH 镜像。
@@ -136,12 +136,13 @@ node scripts/sync-skills.mjs --check   # 生成文件或镜像过期时以非零
 │   │   └── scripts/                  # 只读粗筛脚本
 │   ├── grill-batch/
 │   ├── grill-me/
-│   └── playwright-cli/
-│       └── references/               # 按需加载的详细参考
+│   ├── playwright-cli/
+│   │   └── references/               # 按需加载的详细参考
+│   └── skill-creator/                 # 上游同步的完整 Skill 目录
 ├── scripts/sync-skills.mjs
 └── .github/workflows/sync-skills.yml
 ```
 
 ## License
 
-本项目采用 MIT License。`grill-batch` 派生自 [`mattpocock/skills`](https://github.com/mattpocock/skills)，Copyright (c) 2026 Matt Pocock，依据 MIT License 使用；`grill-me`、`git-dev-workflow` 与 `repo-health-check` 为本地自建 Skill，同样按 MIT License 分发；`playwright-cli` 派生自 [`microsoft/playwright-cli`](https://github.com/microsoft/playwright-cli)，Copyright (c) Microsoft Corporation，依据 Apache License 2.0 使用。许可证原文保留在 `LICENSE`、`LICENSES/Apache-2.0.txt` 与 `THIRD_PARTY_NOTICES.md` 中，以保持法律效力。
+本项目采用 MIT License。`grill-batch` 派生自 [`mattpocock/skills`](https://github.com/mattpocock/skills)，Copyright (c) 2026 Matt Pocock，依据 MIT License 使用；`grill-me`、`git-dev-workflow` 与 `repo-health-check` 为本地自建 Skill，同样按 MIT License 分发；`playwright-cli` 派生自 [`microsoft/playwright-cli`](https://github.com/microsoft/playwright-cli)，Copyright (c) Microsoft Corporation，依据 Apache License 2.0 使用；`skill-creator` 来自 [`anthropics/skills`](https://github.com/anthropics/skills/tree/main/skills/skill-creator)，由 Anthropic 维护，依据 Apache License 2.0 使用。许可证原文保留在 `LICENSE`、`LICENSES/Apache-2.0.txt` 与 `THIRD_PARTY_NOTICES.md` 中，以保持法律效力。

@@ -46,3 +46,11 @@ SOFTWARE.
 - https://github.com/microsoft/playwright-cli/tree/main/skills/playwright-cli/references
 
 上游采用 Apache License 2.0，Copyright (c) Microsoft Corporation。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
+
+## anthropics/skills
+
+`skill-creator` Skill 由以下上游目录生成：
+
+- https://github.com/anthropics/skills/tree/main/skills/skill-creator
+
+上游由 Anthropic 维护，采用 Apache License 2.0。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/skill-creator/LICENSE.txt`](skills/skill-creator/LICENSE.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
