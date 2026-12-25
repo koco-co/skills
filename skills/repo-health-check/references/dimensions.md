@@ -178,7 +178,7 @@
 - 冗余或冲突的工程配置：Lint、TypeScript（`tsconfig` 的 `extends`/`include`/`paths` 冲突）、构建脚本、CI 配置（引用已不存在的脚本、已废弃的 Node/Python 版本）
 
 **怎么查**
-- 文档中的命令：逐条核对是否真能运行、脚本名是否存在于 `package.json` / `Makefile`。
+- 文档中的命令：逐条核对是否真能运行、脚本名是否存在于 `package.json` / `Makefile`，以及 `AGENTS.md` / `CLAUDE.md` 中列出的校验命令是否仍有效。
 - 文档中的路径与文件名：`git ls-files` 核对是否存在；目录结构说明与实际目录对比。
 - `.env.example`：与代码中实际读取的环境变量（`process.env.X` / `os.environ`）双向对比，找缺失与多余项。
 - 链接：相对链接核对目标文件存在；外链只做可疑项的人工提示，不在体检里批量请求外网。
@@ -205,7 +205,9 @@
 - 被追踪的 `.env`、证书、私钥、IDE 个人配置
 
 **怎么查**
-- 粗筛脚本给出疑似位置（仅输出位置不输出内容）；系统装有 `gitleaks` / `trufflehog` 时可用其扫描工作区（注意加上不回显明文的选项）。
+- 粗筛脚本给出疑似位置（仅输出位置不输出内容）；系统装有 `gitleaks` / `trufflehog` 时可用其扫描工作区，**必须加脱敏参数**避免明文落入终端或日志：
+  - `gitleaks dir --redact .`（或 `gitleaks git --redact`）
+  - `trufflehog filesystem . --no-verification`（如输出包含片段，不得在清单中原文转贴）
 - 检索日志语句里是否打印了整个 `req`/`headers`/`config`/用户对象。
 - `.gitignore` 是否覆盖 `.env`、密钥文件、构建产物、IDE 配置、系统文件。
 
