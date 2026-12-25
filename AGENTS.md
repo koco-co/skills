@@ -40,7 +40,7 @@ Skill 来源分为两类：
 1. 在 `sources.json` 中增加条目。
 2. 运行 `node scripts/sync-skills.mjs`。
 3. 在 `THIRD_PARTY_NOTICES.md` 中补充来源、许可证与版权信息。
-4. 在 `README.md` 的「已收录」表格中增加一行。
+4. 更新本文件顶部「仓库定位」中的收录列表，以及各 Plugin Manifest 的 `keywords`。
 5. 按「校验」一节的说明运行检查。
 
 ## Manifest 约定
@@ -69,7 +69,7 @@ claude plugin validate --strict .claude-plugin/marketplace.json
 claude plugin validate --strict skills
 ```
 
-若已安装 `agy`，请额外运行 `agy plugin validate --strict .`。
+若已安装 `agy`，请额外运行 `agy plugin validate .`（`--strict` 模式会因根目录 `AGENTS.md`、多客户端共存的 `plugin.json` 以及上游 `skills/skill-creator/SKILL.md` 超过 24KB 而产生 3 条已知预期告警）。
 
 ## 新增内容
 

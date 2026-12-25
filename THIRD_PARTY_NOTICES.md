@@ -4,11 +4,9 @@
 
 ## mattpocock/skills
 
-`grill-batch` Skill 由以下上游文件生成（上游原名为 `grill-me`）：
+`grill-batch` Skill 由以下上游目录生成：
 
-- https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md
-- https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
-- https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/agents/openai.yaml
+- https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling
 
 上游文档页面：
 
