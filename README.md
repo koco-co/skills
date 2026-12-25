@@ -55,10 +55,10 @@
 - **`git-dev-workflow`（本地自建）**
   - 覆盖 Issue 查重与建单、规范编码、真实本地验证、原子化提交推送、Issue 回写关单的完整链路。
   - 内置 [`feature` / `bug` / `task` 三套 Issue 模板](skills/git-dev-workflow/templates/)，适合将一条代码变更需求闭环交付。
-  - 依赖 Git 仓库；完整的建单、推送与关单流程需配置 GitHub 远端及已认证的 `gh` CLI（缺失时自动降级为本地提交模式）。
+  - 依赖 Git 仓库；完整的建单与回写关单流程需配置 GitHub 远端及已认证的 `gh` CLI（非 GitHub 远端或 `gh` 不可用时自动跳过建单回写，仍支持正常编码、验证与提交推送；无远端时降级为本地提交）。
 
 - **`repo-health-check`（本地自建）**
-  - 面向整个仓库的系统性体检：先按 **P0 / P1 / P2** 风险分级输出清单，经确认后再按死代码清理、重复逻辑封装、异常捕获、注释与 TODO、文案润色、文档配置、安全卫生等维度分批治理。
+  - 面向代码仓库的系统性体检，支持**全量 8 维度体检**与**定向单维度排查**（大仓库/多包 monorepo 先出概览收敛范围）：先按 **P0 / P1 / P2** 风险分级输出清单，经确认后再分批治理。
   - 内置只读粗筛脚本与报告模板（见 [`references/`](skills/repo-health-check/references/) 与 [`scripts/`](skills/repo-health-check/scripts/)）。
 
 - **`grill-batch`（上游同步）**
