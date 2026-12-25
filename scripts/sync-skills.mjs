@@ -358,7 +358,12 @@ function extractSkillDirectory(archive, pathname, name) {
 
 async function loadSources() {
   const text = await readFile(join(ROOT, SOURCES_FILE), "utf8");
-  const sources = JSON.parse(text);
+  let sources;
+  try {
+    sources = JSON.parse(text);
+  } catch (error) {
+    fail(`${SOURCES_FILE} 不是合法的 JSON：${error.message}`);
+  }
 
   if (!sources || typeof sources !== "object" || Array.isArray(sources)) {
     fail(`${SOURCES_FILE} 必须是一个以 skill 名称为键的对象`);
@@ -436,6 +441,7 @@ async function treesEqual(left, right) {
       readTree(right),
     ]);
   } catch {
+    // 任一目录不存在或不可读时视为不一致，由后续镜像流程重建。
     return false;
   }
 
@@ -463,6 +469,7 @@ async function treeMatches(root, expected) {
   try {
     actual = await readTree(root);
   } catch {
+    // 目标目录尚未生成时视为未匹配，由后续同步流程写入。
     return false;
   }
 
@@ -582,6 +589,7 @@ async function mirrorSkills() {
   try {
     mirrors = await readdir(mirrorRoot, { withFileTypes: true });
   } catch {
+    // 镜像根目录尚未创建时无需清理多余镜像。
     return;
   }
 
