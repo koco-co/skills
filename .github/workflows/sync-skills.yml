@@ -7,21 +7,64 @@ on:
     paths:
       - sources.json
       - skills/**
+      - scripts/sync-skills.mjs
+      - plugin.json
+      - .antigravity-plugin/plugin.json
+      - .claude-plugin/*.json
+      - .agents/plugins/marketplace.json
+      - .github/workflows/sync-skills.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - sources.json
+      - skills/**
+      - scripts/sync-skills.mjs
+      - plugin.json
+      - .antigravity-plugin/plugin.json
+      - .claude-plugin/*.json
+      - .agents/plugins/marketplace.json
+      - .github/workflows/sync-skills.yml
   schedule:
     # 每天 03:17 UTC 运行。
     - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency:
-  group: sync-skills
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  sync:
+  validate:
     runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 配置 Node.js 环境
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: 校验脚本语法与 JSON 配置
+        run: |
+          node --check scripts/sync-skills.mjs
+          jq empty \
+            sources.json \
+            plugin.json \
+            .antigravity-plugin/plugin.json \
+            .claude-plugin/plugin.json \
+            .claude-plugin/marketplace.json \
+            .agents/plugins/marketplace.json
+
+  sync:
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: sync-skills
+      cancel-in-progress: false
     steps:
       - name: 检出 main 分支
         uses: actions/checkout@v7
