@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/icon.png" alt="Agent Skills" width="80" />
+
 # Agent Skills
 
 **Curated Agent Skills, distributed as a single plugin.**
