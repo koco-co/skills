@@ -1,8 +1,14 @@
 #!/usr/bin/env node
-// 从上游仓库同步 Skill 目录，并重建 DSH 镜像。
+// 从上游仓库同步 Skill 目录，并支持将本地 `skills/` 安装到 `~/.agents/skills/`。
 //
-// `sources.json` 登记需要自动跟踪的上游 Skill 目录；未登记的自建 Skill
-// 直接放在 `skills/<name>/`，脚本只负责把它们镜像到 `.agents/skills/`。
+// `sources.json` 登记需要自动跟踪的上游 Skill 目录；未登记的本地 Skill
+// 直接放在 `skills/<name>/`。
+//
+// 用法：
+//   node scripts/sync-skills.mjs                  # 拉取并同步上游 Skill 到 skills/
+//   node scripts/sync-skills.mjs --check          # 仅检查上游 Skill 是否过期（不碰 $HOME）
+//   node scripts/sync-skills.mjs --install        # 离线将本地 skills/ 全部复制同步到 ~/.agents/skills/
+//   node scripts/sync-skills.mjs --sync --install # 先同步上游，再安装到 ~/.agents/skills/
 
 import {
   chmod,
@@ -14,6 +20,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
@@ -21,14 +28,17 @@ import { gunzipSync } from "node:zlib";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES_FILE = "sources.json";
 const SKILLS_DIR = "skills";
-const MIRROR_DIR = ".agents/skills";
+const HOME_SKILLS_DIR = join(homedir(), ".agents", "skills");
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REPO_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const REF_NAME = /^[A-Za-z0-9._/-]+$/;
 const SOURCE_FIELDS = new Set(["repo", "ref", "path"]);
 const IGNORED_METADATA = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
 
-const check = process.argv.includes("--check");
+const args = new Set(process.argv.slice(2));
+const check = args.has("--check");
+const install = args.has("--install");
+const shouldSync = !install || args.has("--sync") || check;
 let dirty = false;
 
 function fail(message) {
@@ -546,11 +556,15 @@ async function syncSources() {
   }
 }
 
-async function mirrorSkills() {
+async function installSkillsToHome() {
   const sourceRoot = join(ROOT, SKILLS_DIR);
-  const mirrorRoot = join(ROOT, MIRROR_DIR);
-  const sourceNames = new Set();
+  const targetRoot = HOME_SKILLS_DIR;
   const entries = await readdir(sourceRoot, { withFileTypes: true });
+  entries.sort((a, b) => a.name.localeCompare(b.name));
+
+  if (!check) {
+    await mkdir(targetRoot, { recursive: true });
+  }
 
   for (const entry of entries) {
     if (!entry.isDirectory() || entry.name.startsWith(".")) {
@@ -567,58 +581,36 @@ async function mirrorSkills() {
     if (!tree.has("SKILL.md")) {
       continue;
     }
-    sourceNames.add(entry.name);
 
-    const mirror = join(mirrorRoot, entry.name);
-    if (await treesEqual(source, mirror)) {
-      console.log(`镜像已是最新：${MIRROR_DIR}/${entry.name}`);
+    const destination = join(targetRoot, entry.name);
+    if (await treesEqual(source, destination)) {
+      console.log(`已是最新：${destination}`);
       continue;
     }
 
     dirty = true;
     if (check) {
-      console.log(`需要更新镜像：${MIRROR_DIR}/${entry.name}`);
+      console.log(`需要更新：${destination}`);
       continue;
     }
 
-    await copyTree(source, mirror, tree);
-    console.log(`已更新镜像：${MIRROR_DIR}/${entry.name}`);
-  }
-
-  let mirrors = [];
-  try {
-    mirrors = await readdir(mirrorRoot, { withFileTypes: true });
-  } catch {
-    // 镜像根目录尚未创建时无需清理多余镜像。
-    return;
-  }
-
-  for (const entry of mirrors) {
-    if (
-      !entry.isDirectory() ||
-      entry.name.startsWith(".") ||
-      sourceNames.has(entry.name)
-    ) {
-      continue;
-    }
-
-    dirty = true;
-    if (check) {
-      console.log(`需要移除镜像：${MIRROR_DIR}/${entry.name}`);
-      continue;
-    }
-
-    await rm(join(mirrorRoot, entry.name), { recursive: true, force: true });
-    console.log(`已移除镜像：${MIRROR_DIR}/${entry.name}`);
+    await copyTree(source, destination, tree);
+    console.log(`已安装：${destination}（${tree.size} 个文件）`);
   }
 }
 
-await syncSources();
-await mirrorSkills();
+if (shouldSync) {
+  await syncSources();
+}
+if (install) {
+  await installSkillsToHome();
+}
 
 if (check && dirty) {
   console.error(
-    "\n生成文件或镜像已过期，请运行：node scripts/sync-skills.mjs",
+    install
+      ? "\n上游 Skill 或 ~/.agents/skills/ 已过期，请运行：node scripts/sync-skills.mjs --sync --install"
+      : "\n生成文件已过期，请运行：node scripts/sync-skills.mjs",
   );
   process.exit(1);
 }

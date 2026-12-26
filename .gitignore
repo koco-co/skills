@@ -5,4 +5,3 @@ node_modules/
 
 # 本地私有 Skill（不随仓库分发）
 skills/jav-code-info/
-.agents/skills/jav-code-info/

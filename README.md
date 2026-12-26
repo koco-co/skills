@@ -25,29 +25,23 @@
   /plugin marketplace add koco-co/skills
   /plugin install agent-skills@skills
 
-- Codex：
-  codex plugin marketplace add koco-co/skills
-  codex plugin add agent-skills@skills
-  然后在 ~/.codex/config.toml 或项目 .codex/config.toml 中启用 [plugins."agent-skills@skills"] enabled = true
-
-- Antigravity：
-  agy plugin install https://github.com/koco-co/skills
-
-- DeepSeek Harness：
-  克隆仓库，并将 .agents/skills/ 下的内容复制到 ~/.agents/skills/（用户级）或当前项目的 .agents/skills/（项目级）
+- 通用 / DeepSeek Harness（用户级）：
+  克隆仓库，运行 `node scripts/sync-skills.mjs --install`（或将 `skills/` 下内容复制到 `~/.agents/skills/`）
 
 完成后请告诉我安装位置和是否需要重启或重新加载会话。
 ```
 
 ## 自动同步与维护
 
-- `skills/` 是所有 Skill 的唯一正式来源，`.agents/skills/` 为自动生成的镜像目录。
+- `skills/` 是所有 Skill 的唯一正式来源。
 - 上游来源登记在 [`sources.json`](sources.json)，由 [`.github/workflows/sync-skills.yml`](.github/workflows/sync-skills.yml) 每日定时检查（`03:17 UTC`）并在有变更时自动提交。
 - 本地手动执行与检查：
 
 ```bash
-node scripts/sync-skills.mjs          # 同步上游并更新镜像
-node scripts/sync-skills.mjs --check  # 仅检查是否过期
+node scripts/sync-skills.mjs                  # 同步上游 Skill 到 skills/
+node scripts/sync-skills.mjs --check          # 仅检查上游 Skill 是否过期
+node scripts/sync-skills.mjs --install        # 离线同步本地 skills/ 到 ~/.agents/skills/
+node scripts/sync-skills.mjs --sync --install # 先同步上游，再安装到 ~/.agents/skills/
 ```
 
 维护规范与校验命令见 [`AGENTS.md`](AGENTS.md)。

@@ -11,19 +11,23 @@ Skill 来源分为两类：
 
 ## 目录与事实来源
 
-- `skills/<name>/SKILL.md` 是所有 Skill 的正式来源。
-- `.agents/skills/` 是供 DeepSeek Harness 使用的完整镜像，由脚本生成。
+- `skills/<name>/SKILL.md` 是所有 Skill 的唯一正式来源。
 - `sources.json` 是上游 Skill 的登记表；登记在其中的 Skill 由脚本生成。
-- `scripts/sync-skills.mjs` 负责拉取上游、写入 `skills/`，并将所有 Skill 镜像到 `.agents/skills/`。
+- `scripts/sync-skills.mjs` 负责拉取上游并写入 `skills/`；传入 `--install` 时可离线将本地 `skills/` 复制同步到 `~/.agents/skills/`（不删除 `~/.agents/skills/` 中的外部 Skill）。
 
 以下生成内容不应手动编辑：
 
 - `sources.json` 中列出的 `skills/<name>/` 整个目录（含 `SKILL.md` 与全部附属文件）
-- `.agents/skills/` 下的全部内容
 
-自建 Skill 的 `skills/<name>/SKILL.md` 可以直接编辑；修改后请运行同步脚本更新镜像。
+自建 Skill 的 `skills/<name>/SKILL.md` 可以直接编辑。
 
 上游文件应视为只读输入，请勿在本地改写上游 Skill 正文。生成内容保留英文原文，以减少同步时产生的额外差异。
+
+## 本机安装约定
+
+- 新增 Skill 或修改插件后，默认运行 `node scripts/sync-skills.mjs --install` 将本地 `skills/` 下全部含 `SKILL.md` 的目录（含本地私有 Skill）复制同步到 `~/.agents/skills/`。
+- **除非用户主动要求，不要修改 `~/.gemini/` 或 `~/.claude/` 目录中的内容。**
+- `--install` 默认不联网拉取上游；如需同时同步上游再安装，使用 `node scripts/sync-skills.mjs --sync --install`。CI 与默认 `--check` 不触碰 `$HOME`。
 
 ## sources.json
 
@@ -41,19 +45,17 @@ Skill 来源分为两类：
 2. 运行 `node scripts/sync-skills.mjs`。
 3. 在 `THIRD_PARTY_NOTICES.md` 中补充来源、许可证与版权信息。
 4. 更新本文件顶部「仓库定位」中的收录列表，以及各 Plugin Manifest 的 `keywords`。
-5. 按「校验」一节的说明运行检查。
+5. 按「校验」一节的说明运行检查，并按「本机安装约定」同步到 `~/.agents/skills/`。
 
 ## Manifest 约定
 
 以下文件应保持 Plugin 名称 `agent-skills`；Plugin manifest 的 `version` 统一为 `0.5.0`，Plugin 的 `description` 使用同一段合集级文案：
 
-- `plugin.json`：Agent Plugins manifest，供 Codex 使用。
-- `.antigravity-plugin/plugin.json`：Antigravity manifest。
+- `plugin.json`：Agent Plugins manifest。
 - `.claude-plugin/plugin.json`：Claude Code Plugin。
-- `.agents/plugins/marketplace.json`：Codex 与 Antigravity Marketplace；Plugin 源为 `./`。
 - `.claude-plugin/marketplace.json`：Claude Code Marketplace；Plugin 源为 `./`。
 
-Manifest 描述整个合集，不为单个 Skill 单独添加 Manifest。请勿为不同客户端复制 Skill：`skills/` 是 Plugin 唯一的 Skill 源；`.agents/skills/` 仅用于 DSH 等不读取 Plugin Marketplace 的客户端。
+Manifest 描述整个合集，不为单个 Skill 单独添加 Manifest。请勿为不同客户端复制 Skill：`skills/` 是仓库内唯一的 Skill 源。
 
 ## 校验
 
@@ -62,19 +64,19 @@ Manifest 描述整个合集，不为单个 Skill 单独添加 Manifest。请勿�
 ```bash
 node --check scripts/sync-skills.mjs
 node scripts/sync-skills.mjs --check
-jq empty sources.json plugin.json .antigravity-plugin/plugin.json .claude-plugin/plugin.json .claude-plugin/marketplace.json .agents/plugins/marketplace.json
+jq empty sources.json plugin.json .claude-plugin/plugin.json .claude-plugin/marketplace.json
 claude plugin validate --strict .
 claude plugin validate --strict .claude-plugin/plugin.json
 claude plugin validate --strict .claude-plugin/marketplace.json
 claude plugin validate --strict skills
 ```
 
-若已安装 `agy`，请额外运行 `agy plugin validate .`（`--strict` 模式会因根目录 `AGENTS.md`、多客户端共存的 `plugin.json` 以及上游 `skills/skill-creator/SKILL.md` 超过 24KB 而产生 3 条已知预期告警）。
+若已安装 `agy`，请额外运行 `agy plugin validate .`（`--strict` 模式会因根目录 `AGENTS.md` 以及上游 `skills/skill-creator/SKILL.md` 超过 24KB 而产生已知预期告警）。
 
 ## 新增内容
 
 - 上游 Skill：通过 `sources.json` 登记，请勿直接修改生成结果。
-- 自建 Skill：创建 `skills/<name>/SKILL.md`，可附加 `agents/`、`assets/` 等文件；运行同步脚本生成镜像。
+- 自建 Skill：创建 `skills/<name>/SKILL.md`，可附加 `agents/`、`assets/` 等文件；完成后运行 `node scripts/sync-skills.mjs --install` 同步到 `~/.agents/skills/`。
 - 请勿添加与 Skill 无关的组件，也请勿将同一个 Skill 复制到多个客户端目录。
 
 ## 同步工作流
@@ -85,7 +87,7 @@ claude plugin validate --strict skills
 - 手动触发 `workflow_dispatch`。
 - `sources.json` 或 `skills/` 的变更推送到 `main` 时。
 
-工作流会重新生成文件，并在有变更时直接提交到 `main`。提交范围仅限 `skills` 与 `.agents/skills`，提交信息使用中文。
+工作流会重新生成文件，并在有变更时直接提交到 `main`。提交范围仅限 `skills`，提交信息使用中文。
 
 ## License
 

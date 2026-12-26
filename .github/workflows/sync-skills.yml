@@ -9,9 +9,7 @@ on:
       - skills/**
       - scripts/sync-skills.mjs
       - plugin.json
-      - .antigravity-plugin/plugin.json
       - .claude-plugin/*.json
-      - .agents/plugins/marketplace.json
       - .github/workflows/sync-skills.yml
   pull_request:
     branches:
@@ -21,9 +19,7 @@ on:
       - skills/**
       - scripts/sync-skills.mjs
       - plugin.json
-      - .antigravity-plugin/plugin.json
       - .claude-plugin/*.json
-      - .agents/plugins/marketplace.json
       - .github/workflows/sync-skills.yml
   schedule:
     # 每天 03:17 UTC 运行。
@@ -51,10 +47,8 @@ jobs:
           jq empty \
             sources.json \
             plugin.json \
-            .antigravity-plugin/plugin.json \
             .claude-plugin/plugin.json \
-            .claude-plugin/marketplace.json \
-            .agents/plugins/marketplace.json
+            .claude-plugin/marketplace.json
           find skills -type f -name '*.sh' -exec bash -n {} +
           python3 - <<'PY'
           import pathlib, re, sys
@@ -91,19 +85,19 @@ jobs:
         with:
           node-version: 22
 
-      - name: 生成 Skill 并更新镜像
+      - name: 同步上游 Skill
         run: node scripts/sync-skills.mjs
 
       - name: 提交同步结果
         run: |
-          if [ -z "$(git status --porcelain -- skills .agents/skills)" ]; then
+          if [ -z "$(git status --porcelain -- skills)" ]; then
             echo "没有需要同步的变更。"
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add skills .agents/skills
+          git add skills
           git commit -m "chore: 同步 Skill"
           git pull --rebase origin main
           git push origin main
