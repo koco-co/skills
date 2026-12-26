@@ -10,6 +10,6 @@
   "homepage": "https://github.com/koco-co/skills",
   "repository": "https://github.com/koco-co/skills",
   "license": "MIT",
-  "keywords": ["agent-skills", "grill-me", "grill-batch", "playwright-cli", "skill-creator", "git-dev-workflow", "repo-health-check", "kaf-ebook", "curated"],
+  "keywords": ["agent-skills", "grill-me", "grill-batch", "playwright-cli", "skill-creator", "git-dev-workflow", "repo-health-check", "kaf-ebook", "gemini-app", "curated"],
   "skills": "./skills/"
 }
