@@ -55,6 +55,21 @@ jobs:
             .claude-plugin/plugin.json \
             .claude-plugin/marketplace.json \
             .agents/plugins/marketplace.json
+          find skills -type f -name '*.sh' -exec bash -n {} +
+          python3 - <<'PY'
+          import pathlib, re, sys
+          hits = []
+          for p in sorted(pathlib.Path("skills").rglob("*.sh")):
+              text = p.read_text("utf-8", errors="ignore")
+              for i, line in enumerate(text.splitlines(), 1):
+                  for m in re.finditer(r"\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7f]", line):
+                      hits.append(f"{p}:{i}: {m.group(0)!r} | {line.strip()}")
+          if hits:
+              print("发现未加花括号的变量紧跟非 ASCII 字符（请改为 ${VAR}）：", file=sys.stderr)
+              print("\n".join(hits), file=sys.stderr)
+              sys.exit(1)
+          print("Shell UTF-8 变量花括号检查通过。")
+          PY
 
   sync:
     needs: validate
