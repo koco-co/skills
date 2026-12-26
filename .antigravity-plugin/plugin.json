@@ -3,6 +3,7 @@
   "name": "agent-skills",
   "displayName": "Agent Skills",
   "version": "0.5.0",
+  "logo": "assets/icon.png",
   "description": "由个人维护的 Agent Skills 合集，收录实用 Skill 并持续跟踪上游更新。",
   "author": {
     "name": "koco-co",
