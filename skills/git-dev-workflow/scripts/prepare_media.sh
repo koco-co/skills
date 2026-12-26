@@ -47,7 +47,7 @@ case "$ext" in
   svg)                                     kind=svg ;;
   gif)                                     kind=gif ;;
   mp4|mov|webm|m4v|mkv|avi|flv|wmv|mpeg|mpg) kind=video ;;
-  *) log "不支持的类型 .$ext（--attach 仅支持 PNG/JPEG/GIF/WebP/SVG/MP4/MOV/WebM）。非媒体文件请改为在正文中贴关键片段。"; exit 3 ;;
+  *) log "不支持的类型 .${ext}（--attach 仅支持 PNG/JPEG/GIF/WebP/SVG/MP4/MOV/WebM）。非媒体文件请改为在正文中贴关键片段。"; exit 3 ;;
 esac
 
 # ---------------------------------------------------------------- 图片 / SVG

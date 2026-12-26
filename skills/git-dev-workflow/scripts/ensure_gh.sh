@@ -64,8 +64,8 @@ detect_manager() {
 
 attempt_upgrade() {
   local mgr="$1" installed="$2"
-  if [ -n "$installed" ]; then log "尝试通过 $mgr 升级 gh（$installed -> 目标 >= $MIN）"
-  else log "尝试通过 $mgr 安装 gh（目标 >= $MIN）"; fi
+  if [ -n "$installed" ]; then log "尝试通过 $mgr 升级 gh（$installed -> 目标 >= ${MIN}）"
+  else log "尝试通过 $mgr 安装 gh（目标 >= ${MIN}）"; fi
   case "$mgr" in
     brew)
       if [ -n "$installed" ]; then run brew upgrade gh || run brew install gh
@@ -107,12 +107,12 @@ emit_host() {
 old="$(gh_version)"
 
 if [ -n "$old" ] && ver_ge "$old" "$MIN"; then
-  log "gh $old 满足要求（>= $MIN）"
+  log "gh $old 满足要求（>= ${MIN}）"
   echo "GH_VERSION=$old"; echo "ATTACH_SUPPORTED=1"; emit_host
   exit 0
 fi
 
-if [ -z "$old" ]; then log "未检测到 gh"; else log "gh $old 低于 $MIN，尝试升级"; fi
+if [ -z "$old" ]; then log "未检测到 gh"; else log "gh $old 低于 ${MIN}，尝试升级"; fi
 
 mgr="$(detect_manager)"
 attempt_upgrade "$mgr" "$old"
@@ -140,5 +140,5 @@ fi
 
 echo "GH_VERSION=${new:-$old}"; echo "ATTACH_SUPPORTED=0"; emit_host
 if [ -z "${new:-$old}" ]; then log "gh 未安装且自动安装失败"; exit 2; fi
-log "自动升级未能达到 $MIN（当前 ${new:-$old}）。可能原因：需要 root 密码、包源版本偏旧。请调用方降级处理。"
+log "自动升级未能达到 ${MIN}（当前 ${new:-$old}）。可能原因：需要 root 密码、包源版本偏旧。请调用方降级处理。"
 exit 1
