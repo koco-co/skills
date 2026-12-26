@@ -2,7 +2,7 @@
 
 ## 仓库定位
 
-本仓库是由个人维护的 Agent Skills 合集，以单一 Agent Plugin 的形式分发。Plugin 名为 `agent-skills`，可包含多个 Skill；当前收录本地自建的 `grill-me`、`git-dev-workflow`、`repo-health-check`，以及上游同步的 `grill-batch`、`playwright-cli`、`skill-creator`。
+本仓库是由个人维护的 Agent Skills 合集，以单一 Agent Plugin 的形式分发。Plugin 名为 `agent-skills`，可包含多个 Skill；当前收录本地自建的 `grill-me`、`git-dev-workflow`、`repo-health-check`、`kaf-ebook`，以及上游同步的 `grill-batch`、`playwright-cli`、`skill-creator`。
 
 Skill 来源分为两类：
 
