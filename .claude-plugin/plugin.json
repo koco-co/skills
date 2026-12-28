@@ -20,11 +20,19 @@
     "repo-health-check",
     "kaf-ebook",
     "gemini-app",
+    "ui-ux-pro-max",
+    "design",
+    "design-system",
+    "ui-styling",
+    "banner-design",
+    "brand",
+    "slides",
     "curated"
   ],
   "skills": [
     "./skills/private",
     "./skills/develop",
-    "./skills/other"
+    "./skills/other",
+    "./skills/ui-ux-pro-max-skill"
   ]
 }

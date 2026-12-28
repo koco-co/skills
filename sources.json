@@ -1,4 +1,9 @@
 {
+  "ui-ux-pro-max-skill": {
+    "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+    "ref": "main",
+    "path": ".claude/skills"
+  },
   "grill-batch": {
     "repo": "mattpocock/skills",
     "ref": "main",

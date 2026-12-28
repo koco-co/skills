@@ -2,6 +2,28 @@
 
 本文件列出本仓库收录的上游 Skill 及其许可信息；自建 Skill 不在此列出。新增上游 Skill 时，请在此补充来源与版权信息；完整许可证原文统一保存在 `LICENSES/`。
 
+## nextlevelbuilder/ui-ux-pro-max-skill
+
+`ui-ux-pro-max-skill` 整包由以下上游目录同步（基线 commit `336a501bafa5d34c3d91f39b45d35636d410252b`）：
+
+- https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/336a501bafa5d34c3d91f39b45d35636d410252b/.claude/skills
+
+上游主项目采用 MIT License，Copyright (c) 2024 Next Level Builder。完整许可证原文见 [`LICENSES/MIT-ui-ux-pro-max-skill.txt`](LICENSES/MIT-ui-ux-pro-max-skill.txt)。
+
+各子 Skill 的许可信息按各自 `SKILL.md` frontmatter 如实记录：
+
+| Skill | frontmatter | 上游元数据 | 许可说明 |
+| --- | --- | --- | --- |
+| `banner-design` | `license: MIT` | `metadata.author: claudekit`，`version: 1.0.0` | 适用上游根 MIT License |
+| `brand` | 未声明 `license` | `metadata.author: claudekit`，`version: 1.0.0` | 无单独许可声明，按上游根 MIT License 收录 |
+| `design` | `license: MIT` | `metadata.author: claudekit`，`version: 2.1.0` | 适用上游根 MIT License |
+| `design-system` | `license: MIT` | `metadata.author: claudekit`，`version: 1.0.0` | 适用上游根 MIT License |
+| `slides` | 未声明 `license` | `metadata.author: claudekit`，`version: 1.0.0` | 无单独许可声明，按上游根 MIT License 收录 |
+| `ui-styling` | `license: MIT` | `metadata.author: claudekit`，`version: 1.0.0` | 适用上游根 MIT License；另随附 `ui-styling/LICENSE.txt`（Apache License 2.0，原文未标注版权人），完整原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) |
+| `ui-ux-pro-max` | 未声明 `license` | 无 `metadata` | 无单独许可声明，按上游根 MIT License 收录 |
+
+`ui-styling/canvas-fonts/` 随包分发 29 个字体家族、54 个 TTF 文件与 27 份 `*-OFL.txt`，均按 SIL Open Font License 1.1 授权；各 OFL 文件内的版权声明与字体文件原样保留，OFL 1.1 标准原文另存于 [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)。逐字体核对结果：27 个家族（48 个 TTF）在 `canvas-fonts/` 内有对应的 `*-OFL.txt` 与版权声明；**缺失 2 个家族（6 个 TTF）的 OFL 声明**——`IBMPlexSerif`（`IBMPlexSerif-Bold.ttf`、`IBMPlexSerif-BoldItalic.ttf`、`IBMPlexSerif-Italic.ttf`、`IBMPlexSerif-Regular.ttf`）与 `InstrumentSerif`（`InstrumentSerif-Italic.ttf`、`InstrumentSerif-Regular.ttf`）。缺失项已记录在验收报告中，未擅自补写上游许可文件。
+
 ## mattpocock/skills
 
 `grill-batch` Skill 由以下上游目录生成：
@@ -51,11 +73,11 @@ SOFTWARE.
 
 - https://github.com/anthropics/skills/tree/main/skills/skill-creator
 
-上游由 Anthropic 维护，采用 Apache License 2.0。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/skill-creator/LICENSE.txt`](skills/skill-creator/LICENSE.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
+上游由 Anthropic 维护，采用 Apache License 2.0。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/develop/skill-creator/LICENSE.txt`](skills/develop/skill-creator/LICENSE.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
 
 ## GeminiDock contributors
 
-`gemini-app` Skill 由外部提供的 `gemini-app.skill` 归档解压收录（归档未附上游 GitHub 仓库地址，暂未登记至 `sources.json` 自动同步）。完整许可证原文见 [`skills/gemini-app/LICENSE`](skills/gemini-app/LICENSE)。
+`gemini-app` Skill 由外部提供的 `gemini-app.skill` 归档解压收录（归档未附上游 GitHub 仓库地址，暂未登记至 `sources.json` 自动同步）。完整许可证原文见 [`skills/private/gemini-app/LICENSE`](skills/private/gemini-app/LICENSE)。
 
 以下为随包附带的 MIT License 原文（保留英文，以维持法律效力）：
 

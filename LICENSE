@@ -13,6 +13,15 @@ The `playwright-cli` skill is derived from `microsoft/playwright-cli`
 Corporation, and is used under the Apache License 2.0. The full license
 text is in LICENSES/Apache-2.0.txt.
 
+The `ui-ux-pro-max-skill` skills are derived from
+`nextlevelbuilder/ui-ux-pro-max-skill`
+(https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), Copyright (c) 2024
+Next Level Builder, and are used under the MIT License. The full license
+text is in LICENSES/MIT-ui-ux-pro-max-skill.txt. `ui-styling` also includes
+work under the Apache License 2.0 (LICENSES/Apache-2.0.txt); its bundled
+fonts are under the SIL Open Font License 1.1 (LICENSES/OFL-1.1.txt), with
+per-font license texts preserved in `skills/ui-ux-pro-max-skill/ui-styling/canvas-fonts/`.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

@@ -46,6 +46,12 @@ node scripts/sync-skills.mjs --sync --install # 先同步上游，再安装到 ~
 
 维护规范与校验命令见 [`AGENTS.md`](AGENTS.md)。
 
+## 收录说明与安全提示
+
+- 目录按分组组织：`skills/private/`（自建或随仓分发、偏个人用途，**不代表不公开**）、`skills/develop/`、`skills/other/`、`skills/ui-ux-pro-max-skill/`（上游整包）。完整 Skill 列表与安装方式见后续文档更新。
+- `ui-ux-pro-max-skill` 为上游整包镜像（来源与许可见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)）。其中 `design` 的部分脚本会读取 `~/.claude/.env`、`~/.claude/skills/.env` 或 Skill 目录内的 `.env` 中的 API Key，并调用 Gemini、Atlas Cloud、MuAPI、MartLLM、WorldRouter 等第三方生成服务；本仓库的同步、校验与 CI **不会执行这些联网脚本**。使用前请自行审查脚本并谨慎配置密钥。
+- 部分上游 Skill 依赖 Python 或 Node.js（如 `design`、`ui-ux-pro-max`、`ui-styling` 等）；本仓库及 CLI 只负责分发文件，不执行 Skill 脚本、不安装依赖。`ui-styling/canvas-fonts/` 随包附带字体及其许可文件，核对结果见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+
 ## 许可证
 
 本仓库以 [MIT License](LICENSE) 分发；第三方上游内容的来源、版权与许可证原文见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`LICENSES/`](LICENSES/)。
