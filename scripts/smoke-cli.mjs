@@ -179,8 +179,9 @@ function runNpm(args, options = {}) {
   return result;
 }
 
-function runTar(args) {
+function runTar(args, options = {}) {
   const result = spawnSync("tar", args, {
+    cwd: options.cwd ?? repoRoot,
     encoding: "utf8",
     windowsHide: true,
     maxBuffer: 64 * 1024 * 1024,
@@ -377,7 +378,8 @@ function main() {
     check(tarballs.length === 1, `应生成 1 个 tarball，实际 ${tarballs.length} 个: ${tarballs.join(", ")}`);
     tarball = path.join(tarballsDir, tarballs[0]);
 
-    const rawEntries = runTar(["-tzf", tarball])
+    // 在 tarball 所在目录以相对文件名调用 tar：Windows 上 GNU tar 会把 `C:\...` 里的盘符当成远程主机。
+    const rawEntries = runTar(["-tzf", path.basename(tarball)], { cwd: path.dirname(tarball) })
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean);
