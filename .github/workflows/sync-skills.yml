@@ -7,7 +7,7 @@ on:
     paths:
       - sources.json
       - skills/**
-      - scripts/sync-skills.mjs
+      - scripts/**
       - plugin.json
       - .claude-plugin/*.json
       - .github/workflows/sync-skills.yml
@@ -17,7 +17,7 @@ on:
     paths:
       - sources.json
       - skills/**
-      - scripts/sync-skills.mjs
+      - scripts/**
       - plugin.json
       - .claude-plugin/*.json
       - .github/workflows/sync-skills.yml
@@ -41,14 +41,21 @@ jobs:
         with:
           node-version: 22
 
-      - name: 校验脚本语法与 JSON 配置
+      - name: 校验脚本语法、JSON 配置与仓库结构
         run: |
           node --check scripts/sync-skills.mjs
+          node --check scripts/validate-repo.mjs
+          node --check scripts/build-flat.mjs
+          node --check scripts/validate-flat.mjs
+          for file in scripts/lib/*.mjs; do
+            node --check "$file"
+          done
           jq empty \
             sources.json \
             plugin.json \
             .claude-plugin/plugin.json \
             .claude-plugin/marketplace.json
+          node scripts/validate-repo.mjs
           find skills -type f -name '*.sh' -exec bash -n {} +
           python3 - <<'PY'
           import pathlib, re, sys
@@ -86,11 +93,23 @@ jobs:
           node-version: 22
 
       - name: 同步上游 Skill
+        id: sync
         run: node scripts/sync-skills.mjs
 
-      - name: 提交同步结果
+      - name: 校验同步后的仓库结构与插件清单
+        run: node scripts/validate-repo.mjs
+
+      - name: 生成并校验 CLI 快照
         run: |
-          if [ -z "$(git status --porcelain -- skills)" ]; then
+          node scripts/sync-skills.mjs --assets
+          node scripts/sync-skills.mjs --assets --check
+
+      - name: 提交同步结果
+        env:
+          SYNC_CHANGED: ${{ steps.sync.outputs.changed }}
+          SYNC_COMMIT_MESSAGE: ${{ steps.sync.outputs.commit_message }}
+        run: |
+          if [ "$SYNC_CHANGED" != "true" ] || [ -z "$(git status --porcelain -- skills)" ]; then
             echo "没有需要同步的变更。"
             exit 0
           fi
@@ -98,6 +117,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add skills
-          git commit -m "chore: 同步 Skill"
+          git commit -m "$SYNC_COMMIT_MESSAGE"
           git pull --rebase origin main
           git push origin main
+
+  # 默认 GITHUB_TOKEN 推送的提交不会触发其他工作流，
+  # 因此在同步工作流内一并重建扁平产物，保证 dist 分支不落后于 main。
+  publish-flat:
+    needs: sync
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-flat.yml

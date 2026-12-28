@@ -4,4 +4,8 @@ node_modules/
 *.skill
 
 # 本地私有 Skill（不随仓库分发）
-skills/jav-code-info/
+skills/private/jav-code-info/
+
+# CLI 构建产物（由同步脚本生成）
+cli/dist/
+cli/assets/

@@ -1,0 +1,60 @@
+name: 发布扁平插件产物
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - skills/**
+      - plugin.json
+      - README.md
+      - LICENSE
+      - THIRD_PARTY_NOTICES.md
+      - LICENSES/**
+      - assets/**
+      - scripts/build-flat.mjs
+      - scripts/validate-flat.mjs
+      - scripts/lib/**
+      - .github/workflows/publish-flat.yml
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-flat
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出 main 分支
+        uses: actions/checkout@v7
+
+      - name: 配置 Node.js 环境
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: 生成扁平插件产物
+        run: node scripts/build-flat.mjs --out "$RUNNER_TEMP/flat-plugin"
+
+      - name: 校验扁平插件产物
+        run: node scripts/validate-flat.mjs "$RUNNER_TEMP/flat-plugin"
+
+      - name: 发布到独立分支 dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/flat-plugin"
+          git init -q -b dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "chore: 由 main@${GITHUB_SHA::7} 生成扁平插件产物"
+          git push --force \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:refs/heads/dist

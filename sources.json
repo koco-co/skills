@@ -2,16 +2,19 @@
   "grill-batch": {
     "repo": "mattpocock/skills",
     "ref": "main",
-    "path": "skills/productivity/grilling"
+    "path": "skills/productivity/grilling",
+    "group": "other"
   },
   "playwright-cli": {
     "repo": "microsoft/playwright-cli",
     "ref": "main",
-    "path": "skills/playwright-cli"
+    "path": "skills/playwright-cli",
+    "group": "develop"
   },
   "skill-creator": {
     "repo": "anthropics/skills",
     "ref": "main",
-    "path": "skills/skill-creator"
+    "path": "skills/skill-creator",
+    "group": "develop"
   }
 }

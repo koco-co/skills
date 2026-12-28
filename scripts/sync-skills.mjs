@@ -1,70 +1,92 @@
 #!/usr/bin/env node
-// 从上游仓库同步 Skill 目录，并支持将本地 `skills/` 安装到 `~/.agents/skills/`。
+// 同步上游 Skill、生成 CLI 快照，或将本地 skills/ 展平安装到 ~/.agents/skills/。
 //
-// `sources.json` 登记需要自动跟踪的上游 Skill 目录；未登记的本地 Skill
-// 直接放在 `skills/<name>/`。
+// 目录结构：skills/<group>/<skill>/。
+// `sources.json` 中带 `group` 的条目是单 skill，落地 skills/<group>/<key>/；
+// 不带 `group` 的条目是整包，落地 skills/<key>/<skill>/。
 //
 // 用法：
 //   node scripts/sync-skills.mjs                  # 拉取并同步上游 Skill 到 skills/
-//   node scripts/sync-skills.mjs --check          # 仅检查上游 Skill 是否过期（不碰 $HOME）
-//   node scripts/sync-skills.mjs --install        # 离线将本地 skills/ 全部复制同步到 ~/.agents/skills/
+//   node scripts/sync-skills.mjs --check          # 仅检查上游是否过期（不写盘、不碰 $HOME）
+//   node scripts/sync-skills.mjs --assets         # 由 Git 跟踪的 skills/ 生成 cli/assets/ 快照
+//   node scripts/sync-skills.mjs --assets --check # 校验快照与 skills/ 一致（不写盘）
+//   node scripts/sync-skills.mjs --install        # 离线展平复制到 ~/.agents/skills/（不删外部 Skill）
 //   node scripts/sync-skills.mjs --sync --install # 先同步上游，再安装到 ~/.agents/skills/
 
-import {
-  chmod,
-  copyFile,
-  mkdir,
-  readFile,
-  readdir,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { checkAssets, writeAssets } from "./lib/assets.mjs";
+import { rewriteSkillName } from "./lib/frontmatter.mjs";
+import {
+  IGNORED_METADATA,
+  IGNORED_METADATA_DIRS,
+  isSkillName,
+  loadSources,
+} from "./lib/sources.mjs";
+import { scanLocalSkills } from "./lib/structure.mjs";
+import { copyTree, readTree, treeMatches, treesEqual, writeTree } from "./lib/tree.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SOURCES_FILE = "sources.json";
 const SKILLS_DIR = "skills";
-const HOME_SKILLS_DIR = join(homedir(), ".agents", "skills");
-const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const REPO_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const REF_NAME = /^[A-Za-z0-9._/-]+$/;
-const SOURCE_FIELDS = new Set(["repo", "ref", "path"]);
-const IGNORED_METADATA = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
 
-const args = new Set(process.argv.slice(2));
-const check = args.has("--check");
-const install = args.has("--install");
-const shouldSync = !install || args.has("--sync") || check;
-let dirty = false;
+const USAGE = `用法：
+  node scripts/sync-skills.mjs                  拉取上游并写入 skills/
+  node scripts/sync-skills.mjs --check          只检查上游是否过期，不写盘、不碰 $HOME
+  node scripts/sync-skills.mjs --assets         生成 cli/assets/ 快照
+  node scripts/sync-skills.mjs --assets --check 校验快照与 skills/ 一致
+  node scripts/sync-skills.mjs --install        展平复制到 ~/.agents/skills/
+  node scripts/sync-skills.mjs --sync --install 先同步上游，再安装`;
+
+class UsageError extends Error {}
 
 function fail(message) {
   throw new Error(message);
 }
 
-function assertRelativePath(pathname, label) {
-  if (
-    typeof pathname !== "string" ||
-    !pathname ||
-    pathname.startsWith("/") ||
-    pathname.includes("\\") ||
-    pathname.includes("\0")
-  ) {
-    fail(`${label} 必须是上游仓库内的相对目录路径：${String(pathname)}`);
+function parseMode(argv) {
+  const flags = [...new Set(argv)];
+
+  if (flags.includes("--help") || flags.includes("-h")) {
+    if (flags.length !== 1) {
+      throw new UsageError("--help 不能与其他参数同时使用");
+    }
+    return "help";
+  }
+  if (flags.some((flag) => !flag.startsWith("--"))) {
+    throw new UsageError(`不支持的参数：${argv.join(" ")}`);
   }
 
-  const segments = pathname.split("/");
-  if (segments.some((segment) => !segment || segment === "." || segment === "..")) {
-    fail(`${label} 必须是上游仓库内的相对目录路径：${pathname}`);
+  const has = (flag) => flags.includes(flag);
+  const count = flags.length;
+
+  if (count === 0 || (count === 1 && has("--sync"))) {
+    return "sync";
   }
+  if (count === 1 && has("--check")) {
+    return "check";
+  }
+  if (count === 1 && has("--install")) {
+    return "install";
+  }
+  if (count === 2 && has("--sync") && has("--install")) {
+    return "sync-install";
+  }
+  if (count === 1 && has("--assets")) {
+    return "assets";
+  }
+  if (count === 2 && has("--assets") && has("--check")) {
+    return "assets-check";
+  }
+
+  throw new UsageError(`不支持的参数组合：${argv.join(" ")}`);
 }
 
-function normalizeMode(mode) {
-  return mode & 0o111 ? 0o755 : 0o644;
-}
+// ---------------------------------------------------------------------------
+// GitHub 归档下载与解析
+// ---------------------------------------------------------------------------
 
 async function fetchBuffer(url) {
   let lastError;
@@ -146,10 +168,7 @@ function parsePax(data) {
       fail("GitHub 归档的 PAX 扩展头格式错误");
     }
 
-    const length = Number.parseInt(
-      data.toString("ascii", offset, space),
-      10,
-    );
+    const length = Number.parseInt(data.toString("ascii", offset, space), 10);
     if (
       !Number.isSafeInteger(length) ||
       length <= 0 ||
@@ -195,8 +214,7 @@ function parseArchive(buffer) {
 
     let checksum = 0;
     for (let index = 0; index < 512; index += 1) {
-      checksum +=
-        index >= 148 && index < 156 ? 0x20 : header[index];
+      checksum += index >= 148 && index < 156 ? 0x20 : header[index];
     }
     if (parseTarNumber(header.subarray(148, 156), "checksum") !== checksum) {
       fail("GitHub 归档的 tar 头校验失败");
@@ -238,9 +256,7 @@ function parseArchive(buffer) {
 
     const pathname = normalizeArchivePath(rawName);
     roots.add(pathname.split("/")[0]);
-    const mode = normalizeMode(
-      parseTarNumber(header.subarray(100, 108), "mode") & 0o777,
-    );
+    const mode = (parseTarNumber(header.subarray(100, 108), "mode") & 0o777) & 0o111 ? 0o755 : 0o644;
 
     if (type === "0" || type === "\0" || type === "7") {
       entries.set(pathname, { type: "file", data, mode });
@@ -254,9 +270,7 @@ function parseArchive(buffer) {
   }
 
   if (roots.size !== 1) {
-    fail(
-      `无法识别 GitHub 归档根目录（候选：${[...roots].join(", ") || "无"}）`,
-    );
+    fail(`无法识别 GitHub 归档根目录（候选：${[...roots].join(", ") || "无"}）`);
   }
 
   return { root: [...roots][0], entries };
@@ -272,49 +286,69 @@ async function loadArchive(repo, ref) {
   }
 }
 
-function rewriteSkillName(text, name) {
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/);
-  if (!match) {
-    fail("SKILL.md 缺少 YAML frontmatter");
-  }
+// ---------------------------------------------------------------------------
+// 上游目录提取
+// ---------------------------------------------------------------------------
 
-  const firstNewline = text.indexOf("\n") + 1;
-  const frontmatterEnd = match[0].length - 3;
-  const frontmatter = text.slice(firstNewline, frontmatterEnd);
-  if (!/^description\s*:/m.test(frontmatter)) {
-    fail("SKILL.md frontmatter 缺少 description");
-  }
+function isIgnoredArchiveSegment(segment) {
+  return IGNORED_METADATA.has(segment) || IGNORED_METADATA_DIRS.has(segment);
+}
 
-  const lines = frontmatter.match(/[^\n]*\n|[^\n]+$/g) ?? [];
-  let found = false;
-  const updated = lines
-    .map((line) => {
-      const ending = line.endsWith("\r\n")
-        ? "\r\n"
-        : line.endsWith("\n")
-          ? "\n"
-          : "";
-      const content = line.slice(0, line.length - ending.length);
-      if (!/^name\s*:/.test(content)) {
-        return line;
+/**
+ * 列出整包目录下带 SKILL.md 的一级子目录（按名称排序）。
+ */
+function listBundleSkillNames(archive, pathname, key) {
+  const prefix = `${archive.root}/${pathname}/`;
+  const candidates = new Set();
+
+  for (const [entryPath, entry] of archive.entries) {
+    if (!entryPath.startsWith(prefix)) {
+      continue;
+    }
+    const relative = entryPath.slice(prefix.length);
+    const segments = relative.split("/");
+    const first = segments[0];
+    if (!first || isIgnoredArchiveSegment(first)) {
+      continue;
+    }
+    if (segments.length === 1) {
+      if (entry.type === "unsupported") {
+        fail(`整包 ${key} 的 ${pathname} 下包含不支持的文件类型：${relative}`);
       }
-      if (found) {
-        fail("SKILL.md frontmatter 包含多个 name 字段");
+      if (entry.type === "directory") {
+        candidates.add(first);
       }
-      found = true;
-      return `name: ${name}${ending}`;
-    })
-    .join("");
-
-  if (!found) {
-    fail("SKILL.md frontmatter 缺少 name");
+      continue;
+    }
+    candidates.add(first);
   }
 
-  return (
-    text.slice(0, firstNewline) +
-    updated +
-    text.slice(frontmatterEnd)
-  );
+  const names = [];
+  for (const name of [...candidates].sort()) {
+    const skillEntry = archive.entries.get(`${prefix}${name}/SKILL.md`);
+    if (!skillEntry) {
+      continue;
+    }
+    if (skillEntry.type === "unsupported") {
+      fail(`整包 ${key} 的 ${name} 中包含不支持的文件类型：SKILL.md`);
+    }
+    if (skillEntry.type === "file") {
+      if (!isSkillName(name)) {
+        fail(
+          `整包 ${key} 中的 skill 名不合法：${name}（路径 ${pathname}/${name}）`,
+        );
+      }
+      names.push(name);
+    }
+  }
+
+  if (names.length === 0) {
+    fail(
+      `整包 ${key} 的上游目录 ${pathname} 下未找到任何含 SKILL.md 的一级子目录，是否漏写 group？`,
+    );
+  }
+
+  return names;
 }
 
 function extractSkillDirectory(archive, pathname, name) {
@@ -327,14 +361,7 @@ function extractSkillDirectory(archive, pathname, name) {
       continue;
     }
     const relative = entryPath.slice(prefix.length);
-    if (
-      relative
-        .split("/")
-        .some(
-          (segment) =>
-            IGNORED_METADATA.has(segment) || segment === "__MACOSX",
-        )
-    ) {
+    if (relative.split("/").some(isIgnoredArchiveSegment)) {
       continue;
     }
     if (entry.type === "directory") {
@@ -358,259 +385,408 @@ function extractSkillDirectory(archive, pathname, name) {
   } catch {
     fail(`${name} 的 SKILL.md 不是合法的 UTF-8`);
   }
+
+  let rewritten;
+  try {
+    rewritten = rewriteSkillName(text, name);
+  } catch (error) {
+    fail(`${name}：${error.message}`);
+  }
+
   files.set("SKILL.md", {
     ...skillFile,
-    data: Buffer.from(rewriteSkillName(text, name), "utf8"),
+    data: Buffer.from(rewritten, "utf8"),
   });
 
   return files;
 }
 
-async function loadSources() {
-  const text = await readFile(join(ROOT, SOURCES_FILE), "utf8");
-  let sources;
-  try {
-    sources = JSON.parse(text);
-  } catch (error) {
-    fail(`${SOURCES_FILE} 不是合法的 JSON：${error.message}`);
+// ---------------------------------------------------------------------------
+// 同步核心
+// ---------------------------------------------------------------------------
+
+function sourceLabel(entry, childName) {
+  return `${entry.repo}@${entry.ref}:${entry.path}${childName ? `/${childName}` : ""}`;
+}
+
+async function planSync(sources) {
+  const archives = new Map();
+
+  for (const entry of sources) {
+    const cacheKey = `${entry.repo}@${entry.ref}`;
+    if (!archives.has(cacheKey)) {
+      archives.set(cacheKey, await loadArchive(entry.repo, entry.ref));
+    }
   }
 
-  if (!sources || typeof sources !== "object" || Array.isArray(sources)) {
-    fail(`${SOURCES_FILE} 必须是一个以 skill 名称为键的对象`);
+  const planned = [];
+  const bundleExpected = new Map();
+
+  for (const entry of sources) {
+    const archive = archives.get(`${entry.repo}@${entry.ref}`);
+
+    if (entry.kind === "single") {
+      const files = extractSkillDirectory(archive, entry.path, entry.key);
+      planned.push({
+        skillName: entry.key,
+        group: entry.group,
+        target: entry.target,
+        files,
+        sourceLabel: sourceLabel(entry),
+      });
+      continue;
+    }
+
+    const children = listBundleSkillNames(archive, entry.path, entry.key);
+    bundleExpected.set(entry.key, new Set(children));
+    for (const child of children) {
+      const childPath = `${entry.path}/${child}`;
+      const files = extractSkillDirectory(archive, childPath, child);
+      planned.push({
+        skillName: child,
+        group: entry.key,
+        target: `skills/${entry.key}/${child}`,
+        files,
+        sourceLabel: sourceLabel(entry, child),
+      });
+    }
   }
 
-  for (const [name, entry] of Object.entries(sources)) {
-    if (!SKILL_NAME.test(name)) {
-      fail(`skill 名称不合法：${name}`);
-    }
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      fail(`${name} 的配置必须是对象`);
-    }
+  planned.sort((left, right) =>
+    left.target < right.target ? -1 : left.target > right.target ? 1 : 0,
+  );
 
-    const extraFields = Object.keys(entry).filter(
-      (key) => !SOURCE_FIELDS.has(key),
-    );
-    if (extraFields.length) {
+  const plannedByName = new Map();
+  const plannedByTarget = new Map();
+  for (const plan of planned) {
+    if (plannedByTarget.has(plan.target)) {
+      fail(`落地路径重复：${plan.target}`);
+    }
+    plannedByTarget.set(plan.target, plan);
+    if (plannedByName.has(plan.skillName)) {
+      const other = plannedByName.get(plan.skillName);
       fail(
-        `${name} 包含不支持的字段：${extraFields.join(", ")}；上游 Skill 仅支持 ${[...SOURCE_FIELDS].join(", ")}`,
+        `Skill 名重复：${plan.skillName} 同时来自 ${other.sourceLabel}（${other.target}）与 ${plan.sourceLabel}（${plan.target}）`,
       );
     }
-    if (!REPO_NAME.test(entry.repo ?? "")) {
-      fail(`${name}.repo 必须是 "owner/repo" 形式`);
-    }
-    if (
-      !REF_NAME.test(entry.ref ?? "") ||
-      entry.ref.includes("..") ||
-      entry.ref.startsWith("/")
-    ) {
-      fail(`${name}.ref 必须是合法的 Git ref`);
-    }
-    assertRelativePath(entry.path, `${name}.path`);
+    plannedByName.set(plan.skillName, plan);
   }
 
-  return sources;
-}
+  const local = await scanLocalSkills(ROOT);
+  if (local.errors.length) {
+    fail(`本地 skills/ 结构校验失败：\n${local.errors.map((error) => `- ${error}`).join("\n")}`);
+  }
 
-async function readTree(root) {
-  const files = new Map();
+  for (const localSkill of local.skills) {
+    if (plannedByTarget.has(localSkill.relPath)) {
+      // 该目录由 sources.json 管理，会被干净重建。
+      continue;
+    }
+    if (bundleExpected.has(localSkill.group)) {
+      // 整包 group 目录整体由同步器管理；上游已移除的会被清理。
+      continue;
+    }
+    const conflict = plannedByName.get(localSkill.name);
+    if (conflict) {
+      fail(
+        `Skill 名重复：${localSkill.name} 同时存在于本地 ${localSkill.relPath} 与上游 ${conflict.target}（来源 ${conflict.sourceLabel}）`,
+      );
+    }
+  }
 
-  async function walk(directory, prefix = "") {
-    const entries = await readdir(directory, { withFileTypes: true });
-    entries.sort((a, b) => a.name.localeCompare(b.name));
+  const localByPath = new Map(local.skills.map((skill) => [skill.relPath, skill]));
+  const statuses = [];
+  for (const plan of planned) {
+    if (!localByPath.has(plan.target)) {
+      statuses.push({ plan, status: "added" });
+    } else if (await treeMatches(join(ROOT, plan.target), plan.files)) {
+      statuses.push({ plan, status: "unchanged" });
+    } else {
+      statuses.push({ plan, status: "updated" });
+    }
+  }
 
-    for (const entry of entries) {
-      if (
-        IGNORED_METADATA.has(entry.name) ||
-        (entry.isDirectory() && entry.name === "__MACOSX")
-      ) {
-        continue;
+  const removed = [];
+  for (const [bundleKey, expected] of bundleExpected) {
+    for (const localSkill of local.skills) {
+      if (localSkill.group === bundleKey && !expected.has(localSkill.name)) {
+        removed.push({ target: localSkill.relPath, skillName: localSkill.name });
       }
-      const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
-      const absolute = join(directory, entry.name);
-      if (entry.isDirectory()) {
-        await walk(absolute, relative);
-      } else if (entry.isFile()) {
-        files.set(relative, (await stat(absolute)).mode & 0o777);
-      } else {
-        fail(`Skill 目录中存在不支持的文件类型：${absolute}`);
-      }
     }
   }
-
-  await walk(root);
-  return files;
-}
-
-async function treesEqual(left, right) {
-  let leftFiles;
-  let rightFiles;
-
-  try {
-    [leftFiles, rightFiles] = await Promise.all([
-      readTree(left),
-      readTree(right),
-    ]);
-  } catch {
-    // 任一目录不存在或不可读时视为不一致，由后续镜像流程重建。
-    return false;
-  }
-
-  if (leftFiles.size !== rightFiles.size) {
-    return false;
-  }
-  for (const [file, mode] of leftFiles) {
-    if (rightFiles.get(file) !== mode) {
-      return false;
-    }
-    const [leftContent, rightContent] = await Promise.all([
-      readFile(join(left, ...file.split("/"))),
-      readFile(join(right, ...file.split("/"))),
-    ]);
-    if (!leftContent.equals(rightContent)) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-async function treeMatches(root, expected) {
-  let actual;
-  try {
-    actual = await readTree(root);
-  } catch {
-    // 目标目录尚未生成时视为未匹配，由后续同步流程写入。
-    return false;
-  }
-
-  if (actual.size !== expected.size) {
-    return false;
-  }
-  for (const [file, entry] of expected) {
-    if (actual.get(file) !== entry.mode) {
-      return false;
-    }
-    const content = await readFile(join(root, ...file.split("/")));
-    if (!content.equals(entry.data)) {
-      return false;
-    }
-  }
-  return true;
-}
-
-async function writeTree(root, expected) {
-  await rm(root, { recursive: true, force: true });
-  await mkdir(root, { recursive: true });
-
-  const entries = [...expected].sort(([left], [right]) =>
-    left.localeCompare(right),
+  removed.sort((left, right) =>
+    left.target < right.target ? -1 : left.target > right.target ? 1 : 0,
   );
-  for (const [file, entry] of entries) {
-    const destination = join(root, ...file.split("/"));
-    await mkdir(dirname(destination), { recursive: true });
-    await writeFile(destination, entry.data);
-    await chmod(destination, entry.mode);
+
+  return { planned, statuses, removed, bundleExpected };
+}
+
+function buildCommitMessage({ added, removed, updated }) {
+  const lines = ["chore: 同步 Skill"];
+  if (!added.length && !removed.length && !updated.length) {
+    return lines[0];
+  }
+
+  const appendSection = (title, items) => {
+    if (!items.length) {
+      return;
+    }
+    lines.push("", `${title}：`);
+    for (const item of items) {
+      lines.push(`- ${item.target}（${item.sourceLabel}）`);
+    }
+  };
+
+  appendSection("新增", added);
+  appendSection("删除", removed.map((item) => ({ ...item, sourceLabel: "上游已移除" })));
+  appendSection("更新", updated);
+  return lines.join("\n");
+}
+
+function buildJobSummary({ added, removed, updated }) {
+  const lines = ["## Skill 同步结果", ""];
+  lines.push(
+    `- 新增：${added.length} 个；删除：${removed.length} 个；更新：${updated.length} 个`,
+  );
+
+  if (added.length) {
+    lines.push("", "### 新增 Skill（请复核许可与命名）", "");
+    for (const item of added) {
+      lines.push(`- \`${item.target}\`（来源 \`${item.sourceLabel}\`）`);
+    }
+  }
+  if (removed.length) {
+    lines.push("", "### 已删除 Skill（上游已移除）", "");
+    for (const item of removed) {
+      lines.push(`- \`${item.target}\``);
+    }
+  }
+  if (updated.length) {
+    lines.push("", "### 已更新 Skill", "");
+    for (const item of updated) {
+      lines.push(`- \`${item.target}\`（来源 \`${item.sourceLabel}\`）`);
+    }
+  }
+  if (!added.length && !removed.length && !updated.length) {
+    lines.push("", "无变更。");
+  }
+
+  return `${lines.join("\n")}\n`;
+}
+
+async function appendGithubOutput(pairs) {
+  const outputFile = process.env.GITHUB_OUTPUT;
+  if (!outputFile) {
+    return;
+  }
+  let text = "";
+  for (const [key, value] of Object.entries(pairs)) {
+    const stringValue = String(value);
+    if (stringValue.includes("\n")) {
+      text += `${key}<<__SKILLS_SYNC_EOF__\n${stringValue}\n__SKILLS_SYNC_EOF__\n`;
+    } else {
+      text += `${key}=${stringValue}\n`;
+    }
+  }
+  await appendFile(outputFile, text, "utf8");
+}
+
+async function appendGithubSummary(summary) {
+  const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+  if (!summaryFile) {
+    return;
+  }
+  await appendFile(summaryFile, summary, "utf8");
+}
+
+async function syncSources({ check, report }) {
+  const sources = await loadSources(ROOT);
+  const { statuses, removed, bundleExpected } = await planSync(sources);
+
+  const added = [];
+  const updated = [];
+  const unchanged = [];
+
+  for (const { plan, status } of statuses) {
+    if (status === "added") {
+      added.push(plan);
+      console.log(`需要新增：${plan.target}（来源 ${plan.sourceLabel}）`);
+    } else if (status === "updated") {
+      updated.push(plan);
+      console.log(`需要更新：${plan.target}`);
+    } else {
+      unchanged.push(plan);
+      console.log(`已是最新：${plan.target}`);
+    }
+  }
+  for (const item of removed) {
+    console.log(`需要删除：${item.target}（上游已移除）`);
+  }
+
+  const changes = { added, removed, updated };
+
+  if (check) {
+    if (added.length || removed.length || updated.length) {
+      fail("生成文件已过期，请运行：node scripts/sync-skills.mjs");
+    }
+    console.log(`检查通过：${unchanged.length} 个 Skill 均为最新`);
+    return;
+  }
+
+  if (added.length || removed.length || updated.length) {
+    // 整包目录按上游内容干净重建：先移除上游已不存在的 skill 目录。
+    for (const bundleKey of bundleExpected.keys()) {
+      const groupDir = join(ROOT, SKILLS_DIR, bundleKey);
+      let entries;
+      try {
+        entries = await readdir(groupDir, { withFileTypes: true });
+      } catch (error) {
+        if (error.code === "ENOENT") {
+          continue;
+        }
+        fail(`无法读取目录 ${groupDir}：${error.message}`);
+      }
+      for (const entry of entries) {
+        if (
+          IGNORED_METADATA.has(entry.name) ||
+          (entry.isDirectory() && IGNORED_METADATA_DIRS.has(entry.name))
+        ) {
+          continue;
+        }
+        if (!bundleExpected.get(bundleKey).has(entry.name)) {
+          await rm(join(groupDir, entry.name), { recursive: true, force: true });
+        }
+      }
+    }
+
+    for (const plan of [...added, ...updated]) {
+      await writeTree(join(ROOT, plan.target), plan.files);
+      if (added.includes(plan)) {
+        console.log(`已新增：${plan.target}（${plan.files.size} 个文件）`);
+      } else {
+        console.log(`已写入：${plan.target}（${plan.files.size} 个文件）`);
+      }
+    }
+    for (const item of removed) {
+      console.log(`已删除：${item.target}（上游已移除）`);
+    }
+
+    console.log("");
+    console.log("变更清单：");
+    for (const item of added) {
+      console.log(`  新增：${item.target}（来源 ${item.sourceLabel}）`);
+    }
+    for (const item of removed) {
+      console.log(`  删除：${item.target}（上游已移除）`);
+    }
+    for (const item of updated) {
+      console.log(`  更新：${item.target}`);
+    }
+  } else {
+    console.log("同步完成：无变更");
+  }
+
+  if (report) {
+    await appendGithubOutput({
+      changed: String(added.length + removed.length + updated.length > 0),
+      commit_message: buildCommitMessage(changes),
+    });
+    await appendGithubSummary(buildJobSummary(changes));
   }
 }
 
-async function copyTree(source, destination, tree) {
-  await rm(destination, { recursive: true, force: true });
-  await mkdir(destination, { recursive: true });
-
-  for (const [file, mode] of tree) {
-    const from = join(source, ...file.split("/"));
-    const to = join(destination, ...file.split("/"));
-    await mkdir(dirname(to), { recursive: true });
-    await copyFile(from, to);
-    await chmod(to, mode);
-  }
-}
-
-async function syncSources() {
-  const sources = await loadSources();
-  const archiveCache = new Map();
-
-  for (const [name, entry] of Object.entries(sources)) {
-    const key = `${entry.repo}@${entry.ref}`;
-    if (!archiveCache.has(key)) {
-      archiveCache.set(key, loadArchive(entry.repo, entry.ref));
-    }
-    const archive = await archiveCache.get(key);
-    const files = extractSkillDirectory(archive, entry.path, name);
-    const relativePath = `${SKILLS_DIR}/${name}`;
-    const destination = join(ROOT, relativePath);
-
-    if (await treeMatches(destination, files)) {
-      console.log(`已是最新：${relativePath}`);
-      continue;
-    }
-
-    dirty = true;
-    if (check) {
-      console.log(`需要更新：${relativePath}`);
-      continue;
-    }
-
-    await writeTree(destination, files);
-    console.log(`已写入：${relativePath}（${files.size} 个文件）`);
-  }
-}
+// ---------------------------------------------------------------------------
+// 安装
+// ---------------------------------------------------------------------------
 
 async function installSkillsToHome() {
-  const sourceRoot = join(ROOT, SKILLS_DIR);
-  const targetRoot = HOME_SKILLS_DIR;
-  const entries = await readdir(sourceRoot, { withFileTypes: true });
-  entries.sort((a, b) => a.name.localeCompare(b.name));
-
-  if (!check) {
-    await mkdir(targetRoot, { recursive: true });
+  const local = await scanLocalSkills(ROOT);
+  if (local.errors.length) {
+    fail(`本地 skills/ 结构校验失败：\n${local.errors.map((error) => `- ${error}`).join("\n")}`);
   }
 
-  for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name.startsWith(".")) {
-      continue;
-    }
+  const targetRoot = join(homedir(), ".agents", "skills");
+  await mkdir(targetRoot, { recursive: true });
 
-    const source = join(sourceRoot, entry.name);
+  let installed = 0;
+  let unchanged = 0;
+  for (const skill of local.skills) {
     let tree;
     try {
-      tree = await readTree(source);
+      tree = await readTree(skill.absPath);
     } catch (error) {
-      fail(`读取 ${SKILLS_DIR}/${entry.name} 失败：${error.message}`);
-    }
-    if (!tree.has("SKILL.md")) {
-      continue;
+      fail(`读取 ${skill.relPath} 失败：${error.message}`);
     }
 
-    const destination = join(targetRoot, entry.name);
-    if (await treesEqual(source, destination)) {
+    const destination = join(targetRoot, skill.name);
+    if (await treesEqual(skill.absPath, destination)) {
       console.log(`已是最新：${destination}`);
+      unchanged += 1;
       continue;
     }
 
-    dirty = true;
-    if (check) {
-      console.log(`需要更新：${destination}`);
-      continue;
-    }
-
-    await copyTree(source, destination, tree);
+    await copyTree(skill.absPath, destination, tree);
     console.log(`已安装：${destination}（${tree.size} 个文件）`);
+    installed += 1;
+  }
+
+  console.log(
+    `安装完成：更新 ${installed} 个，已是最新 ${unchanged} 个（共 ${local.skills.length} 个，目标 ${targetRoot}）`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 入口
+// ---------------------------------------------------------------------------
+
+async function main() {
+  const mode = parseMode(process.argv.slice(2));
+
+  switch (mode) {
+    case "help":
+      console.log(USAGE);
+      return;
+    case "assets": {
+      const manifest = await writeAssets(ROOT);
+      const fileCount = manifest.skills.length;
+      console.log(`已生成 CLI 快照：${fileCount} 个 Skill（commit ${manifest.commit}）`);
+      return;
+    }
+    case "assets-check": {
+      const result = await checkAssets(ROOT);
+      if (!result.ok) {
+        for (const error of result.errors) {
+          console.error(`- ${error}`);
+        }
+        fail("CLI 快照与 skills/ 不一致，请运行：node scripts/sync-skills.mjs --assets");
+      }
+      console.log("CLI 快照校验通过：与 skills/ 一致");
+      return;
+    }
+    case "install":
+      await installSkillsToHome();
+      return;
+    case "check":
+      await syncSources({ check: true, report: false });
+      return;
+    case "sync":
+      await syncSources({ check: false, report: true });
+      return;
+    case "sync-install":
+      await syncSources({ check: false, report: true });
+      await installSkillsToHome();
+      return;
+    default:
+      throw new UsageError(`未知模式：${mode}`);
   }
 }
 
-if (shouldSync) {
-  await syncSources();
-}
-if (install) {
-  await installSkillsToHome();
-}
-
-if (check && dirty) {
-  console.error(
-    install
-      ? "\n上游 Skill 或 ~/.agents/skills/ 已过期，请运行：node scripts/sync-skills.mjs --sync --install"
-      : "\n生成文件已过期，请运行：node scripts/sync-skills.mjs",
-  );
-  process.exit(1);
-}
+main().catch((error) => {
+  if (error instanceof UsageError) {
+    console.error(`用法错误：${error.message}\n\n${USAGE}`);
+    process.exitCode = 2;
+    return;
+  }
+  console.error(`错误：${error.message}`);
+  process.exitCode = 1;
+});
