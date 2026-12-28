@@ -15,7 +15,7 @@ import type {
 } from './types.js';
 
 /** Inspect one target directory and compare it against a snapshot skill manifest. */
-export function inspectTarget(skill: SnapshotSkill, manifest: SkillManifest, targetPath: string): TargetInspection {
+export function inspectTarget(_skill: SnapshotSkill, manifest: SkillManifest, targetPath: string): TargetInspection {
   let st;
   try {
     st = lstatSync(targetPath);

@@ -184,7 +184,7 @@ export async function promptHomeConfirm(): Promise<boolean> {
   );
 }
 
-export async function promptInstallConfirm(plan: Plan): Promise<boolean> {
+export async function promptInstallConfirm(_plan: Plan): Promise<boolean> {
   return promptConfirm('确认按以上计划继续安装吗？', false);
 }
 

@@ -51,7 +51,6 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
   const argv = ctx.argv ?? process.argv;
   const moduleDir = normalizedPath(ctx.moduleDir ?? defaultModuleDir());
   const npmExecPath = normalizedPath(env.npm_execpath ?? '');
-  const userAgent = (env.npm_config_user_agent ?? '').toLowerCase();
 
   const isNpx =
     env.npm_command === 'exec' ||

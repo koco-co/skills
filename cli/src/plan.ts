@@ -36,7 +36,7 @@ function makeItem(
   command: WriteCommand,
   skill: SnapshotSkill,
   kind: LocationKind,
-  env: ScopeEnv,
+  _env: ScopeEnv,
   inspection: TargetInspection,
   counts: DiffCounts | undefined,
   targetPath: string,

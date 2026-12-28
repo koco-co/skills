@@ -50,7 +50,6 @@ function defaultCheckExec(): boolean {
 }
 
 function toWalkEntry(
-  root: string,
   rel: string,
   abs: string,
   type: WalkEntryType,
@@ -83,14 +82,14 @@ export function walkTreeSync(root: string, options: WalkOptions = {}): WalkEntry
       const rel = relDir === '' ? name : `${relDir}/${name}`;
       const st = lstatSync(abs);
       if (st.isSymbolicLink()) {
-        out.push(toWalkEntry(root, rel, abs, 'symlink', st.mode, 0, checkExec));
+        out.push(toWalkEntry(rel, abs, 'symlink', st.mode, 0, checkExec));
       } else if (st.isDirectory()) {
-        out.push(toWalkEntry(root, rel, abs, 'dir', st.mode, 0, checkExec));
+        out.push(toWalkEntry(rel, abs, 'dir', st.mode, 0, checkExec));
         visit(abs, rel);
       } else if (st.isFile()) {
-        out.push(toWalkEntry(root, rel, abs, 'file', st.mode, st.size, checkExec));
+        out.push(toWalkEntry(rel, abs, 'file', st.mode, st.size, checkExec));
       } else {
-        out.push(toWalkEntry(root, rel, abs, 'other', st.mode, 0, checkExec));
+        out.push(toWalkEntry(rel, abs, 'other', st.mode, 0, checkExec));
       }
     }
   };

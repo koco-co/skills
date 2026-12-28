@@ -43,28 +43,32 @@ test('agent registry exposes the documented fields for every agent', () => {
   assert.equal(AGENT_MAP.get('claude').readsAgentsDir, false);
 });
 
-test('project and global directories resolve from the registry for every agent (POSIX)', () => {
+test('project and global directories resolve from the registry for every agent', () => {
   const cwd = '/work/project';
   const home = '/home/tester';
   const xdg = '/xdg-config';
   const projectEnv = { scope: 'project', cwd, home, xdgConfigHome: xdg };
   const globalEnv = { scope: 'global', cwd, home, xdgConfigHome: xdg };
+  // 生产代码按当前平台拼接路径；POSIX 形态的根目录在 Windows 上会得到 `\` 分隔符。
+  const p = (...parts) => path.join(cwd, ...parts);
+  const h = (...parts) => path.join(home, ...parts);
+  const x = (...parts) => path.join(xdg, ...parts);
 
   const expectedProject = {
-    universal: '/work/project/.agents/skills',
-    codex: '/work/project/.agents/skills',
-    cursor: '/work/project/.cursor/skills',
-    gemini: '/work/project/.gemini/skills',
-    opencode: '/work/project/.opencode/skills',
-    claude: '/work/project/.claude/skills',
+    universal: p('.agents', 'skills'),
+    codex: p('.agents', 'skills'),
+    cursor: p('.cursor', 'skills'),
+    gemini: p('.gemini', 'skills'),
+    opencode: p('.opencode', 'skills'),
+    claude: p('.claude', 'skills'),
   };
   const expectedGlobal = {
-    universal: '/home/tester/.agents/skills',
-    codex: '/home/tester/.agents/skills',
-    cursor: '/home/tester/.cursor/skills',
-    gemini: '/home/tester/.gemini/skills',
-    opencode: '/xdg-config/opencode/skills',
-    claude: '/home/tester/.claude/skills',
+    universal: h('.agents', 'skills'),
+    codex: h('.agents', 'skills'),
+    cursor: h('.cursor', 'skills'),
+    gemini: h('.gemini', 'skills'),
+    opencode: x('opencode', 'skills'),
+    claude: h('.claude', 'skills'),
   };
   for (const [id, expected] of Object.entries(expectedProject)) {
     assert.equal(resolveAgentDir(id, projectEnv), expected, `${id} project`);
@@ -74,25 +78,26 @@ test('project and global directories resolve from the registry for every agent (
   }
 
   // Location kinds map to the owning agent's registry entry.
-  assert.equal(resolveLocationDir('agents', projectEnv), '/work/project/.agents/skills');
-  assert.equal(resolveLocationDir('claude', projectEnv), '/work/project/.claude/skills');
-  assert.equal(resolveLocationDir('cursor', projectEnv), '/work/project/.cursor/skills');
-  assert.equal(resolveLocationDir('gemini', projectEnv), '/work/project/.gemini/skills');
-  assert.equal(resolveLocationDir('opencode', projectEnv), '/work/project/.opencode/skills');
-  assert.equal(locateSkill('claude', 'alpha', projectEnv), '/work/project/.claude/skills/alpha');
+  assert.equal(resolveLocationDir('agents', projectEnv), p('.agents', 'skills'));
+  assert.equal(resolveLocationDir('claude', projectEnv), p('.claude', 'skills'));
+  assert.equal(resolveLocationDir('cursor', projectEnv), p('.cursor', 'skills'));
+  assert.equal(resolveLocationDir('gemini', projectEnv), p('.gemini', 'skills'));
+  assert.equal(resolveLocationDir('opencode', projectEnv), p('.opencode', 'skills'));
+  assert.equal(locateSkill('claude', 'alpha', projectEnv), p('.claude', 'skills', 'alpha'));
 });
 
 test('OpenCode global directory honours XDG_CONFIG_HOME and falls back to ~/.config', () => {
   const cwd = '/work/project';
   const home = '/home/tester';
+  const join = (...parts) => path.join(...parts);
 
   assert.equal(
     resolveAgentDir('opencode', { scope: 'global', cwd, home, xdgConfigHome: '/custom/xdg' }),
-    '/custom/xdg/opencode/skills',
+    join('/custom/xdg', 'opencode', 'skills'),
   );
   assert.equal(
     resolveAgentDir('opencode', { scope: 'global', cwd, home, env: { XDG_CONFIG_HOME: '/env/xdg' } }),
-    '/env/xdg/opencode/skills',
+    join('/env/xdg', 'opencode', 'skills'),
   );
   // Explicit xdgConfigHome wins over the environment variable.
   assert.equal(
@@ -103,21 +108,21 @@ test('OpenCode global directory honours XDG_CONFIG_HOME and falls back to ~/.con
       xdgConfigHome: '/explicit/xdg',
       env: { XDG_CONFIG_HOME: '/env/xdg' },
     }),
-    '/explicit/xdg/opencode/skills',
+    join('/explicit/xdg', 'opencode', 'skills'),
   );
   // Unset or relative XDG_CONFIG_HOME falls back to ~/.config.
   assert.equal(
     resolveAgentDir('opencode', { scope: 'global', cwd, home, env: {} }),
-    '/home/tester/.config/opencode/skills',
+    join(home, '.config', 'opencode', 'skills'),
   );
   assert.equal(
     resolveAgentDir('opencode', { scope: 'global', cwd, home, xdgConfigHome: 'relative/xdg' }),
-    '/home/tester/.config/opencode/skills',
+    join(home, '.config', 'opencode', 'skills'),
   );
   // Project scope never uses XDG.
   assert.equal(
     resolveAgentDir('opencode', { scope: 'project', cwd, home, xdgConfigHome: '/custom/xdg' }),
-    '/work/project/.opencode/skills',
+    join(cwd, '.opencode', 'skills'),
   );
 });
 

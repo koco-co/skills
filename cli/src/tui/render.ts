@@ -15,7 +15,7 @@ import { summarizeResults } from '../executor.js';
 import { rootHelp } from '../help.js';
 import { formatErrorLine, scopeLabel } from '../output.js';
 import { summarizePlan } from '../plan.js';
-import { diffSummaryText, summarizeSkillStatus } from '../status.js';
+import { diffSummaryText } from '../status.js';
 import { theme } from '../style.js';
 import type { ExecutionReport } from '../executor.js';
 import type {
@@ -25,9 +25,7 @@ import type {
   LocationKind,
   Plan,
   PlanItem,
-  ResultItem,
   Scope,
-  SnapshotSkill,
 } from '../types.js';
 import {
   LOCATION_LABELS,

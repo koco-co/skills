@@ -715,7 +715,7 @@ export function updatePreviewFor(ctx: TuiContext, scope: Scope, skillNames: read
 // Scope entry screens
 // ---------------------------------------------------------------------------
 
-function activateMain(action: MainMenuAction, ctx: TuiContext): TuiTransition {
+function activateMain(action: MainMenuAction, _ctx: TuiContext): TuiTransition {
   switch (action) {
     case 'install':
       return { state: { kind: 'install-scope', cursor: 0 } };
