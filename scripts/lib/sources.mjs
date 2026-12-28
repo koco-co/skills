@@ -51,6 +51,7 @@ function validateSourceEntry(key, entry, errors) {
 
   if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
     fail("的配置必须是对象");
+    errors.push(...entryErrors);
     return { entryErrors, parsed: null };
   }
 

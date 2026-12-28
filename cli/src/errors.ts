@@ -1,0 +1,138 @@
+import type { ErrorInfo } from './types.js';
+
+export const EXIT = {
+  OK: 0,
+  FAILURE: 1,
+  /** Alias used for runtime failures. */
+  RUNTIME: 1,
+  USAGE: 2,
+  CONFLICT: 3,
+  INTERRUPTED: 130,
+} as const;
+
+export type AppErrorCode =
+  | 'E_USAGE'
+  | 'E_UNKNOWN_COMMAND'
+  | 'E_UNKNOWN_SKILL'
+  | 'E_UNKNOWN_AGENT'
+  | 'E_OPTION_CONFLICT'
+  | 'E_CONFIRM_REQUIRED'
+  | 'E_CONFLICT'
+  | 'E_INVALID_TARGET'
+  | 'E_SNAPSHOT'
+  | 'E_INTERRUPTED'
+  | 'E_CANCELLED'
+  | 'E_SELF_UPDATE'
+  | 'E_PREFLIGHT'
+  | 'E_DUPLICATE_SKILL'
+  | 'E_IO';
+
+export interface AppErrorOptions {
+  exitCode?: number;
+  skill?: string | null;
+  path?: string | null;
+  details?: string;
+  cause?: unknown;
+  /** Actionable hint printed after the error message. */
+  hint?: string;
+}
+
+export class AppError extends Error {
+  readonly code: string;
+  readonly exitCode: number;
+  readonly skill: string | null;
+  readonly path: string | null;
+  readonly details?: string;
+  readonly hint?: string;
+
+  constructor(code: AppErrorCode | string, message: string, options: AppErrorOptions = {}) {
+    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+    this.name = 'AppError';
+    this.code = code;
+    this.exitCode = options.exitCode ?? defaultExitCode(code);
+    this.skill = options.skill ?? null;
+    this.path = options.path ?? null;
+    this.details = options.details;
+    this.hint = options.hint;
+  }
+
+  toInfo(): ErrorInfo {
+    return { code: this.code, message: this.message, skill: this.skill, path: this.path };
+  }
+}
+
+export function defaultExitCode(code: string): number {
+  switch (code) {
+    case 'E_USAGE':
+    case 'E_UNKNOWN_COMMAND':
+    case 'E_UNKNOWN_SKILL':
+    case 'E_UNKNOWN_AGENT':
+    case 'E_OPTION_CONFLICT':
+    case 'E_CONFIRM_REQUIRED':
+    case 'E_DUPLICATE_SKILL':
+      return EXIT.USAGE;
+    case 'E_CONFLICT':
+    case 'E_INVALID_TARGET':
+      return EXIT.CONFLICT;
+    case 'E_INTERRUPTED':
+    case 'E_CANCELLED':
+      return EXIT.INTERRUPTED;
+    default:
+      return EXIT.FAILURE;
+  }
+}
+
+const FS_MESSAGES: Record<string, string> = {
+  EACCES: '无写入权限',
+  EPERM: '无写入权限',
+  EBUSY: '目标被占用',
+  EMFILE: '文件句柄耗尽',
+  ENFILE: '文件句柄耗尽',
+  ENOSPC: '磁盘空间不足',
+  EROFS: '只读文件系统',
+  ENOENT: '路径不存在',
+  ENOTDIR: '路径不是目录',
+  EEXIST: '目标已存在',
+  ENOTEMPTY: '目录非空',
+  EISDIR: '目标是目录',
+  EXDEV: '跨设备操作',
+  EIO: '磁盘 I/O 错误',
+  EINVAL: '参数无效',
+};
+
+export interface FsErrorDescription {
+  code: string;
+  message: string;
+}
+
+/**
+ * Turn a Node filesystem/exec error into a stable, path-free error description.
+ * Never includes stack traces or environment variables.
+ */
+export function describeFsError(err: unknown): FsErrorDescription {
+  const e = err as NodeJS.ErrnoException & { skAttempts?: number };
+  const rawCode = typeof e?.code === 'string' ? e.code : '';
+  const code = rawCode && /^E[A-Z0-9_]+$/.test(rawCode) ? rawCode : 'E_IO';
+  const human = FS_MESSAGES[code] ?? '操作失败';
+  const attempts = typeof e?.skAttempts === 'number' ? e.skAttempts : 0;
+  const message = attempts > 0 ? `${code}: ${human}，已重试 ${attempts} 次` : `${code}: ${human}`;
+  return { code, message };
+}
+
+export function errorInfoFromUnknown(
+  err: unknown,
+  fallback: { code?: string; message?: string; skill?: string | null; path?: string | null } = {},
+): ErrorInfo {
+  if (err instanceof AppError) {
+    return err.toInfo();
+  }
+  const fs = describeFsError(err);
+  const raw = err instanceof Error ? err.message : '';
+  const debug = process.env.SK_DEBUG === '1';
+  return {
+    code: fs.code === 'E_IO' && fallback.code ? fallback.code : fs.code,
+    message: debug && raw ? `${fs.message}（${raw}）` : fs.message,
+    skill: fallback.skill ?? null,
+    path: fallback.path ?? null,
+  };
+}

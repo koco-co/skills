@@ -1,0 +1,233 @@
+/**
+ * Interactive TUI application: wires the pure state machine to raw terminal
+ * input, renders frames into the alternate screen and executes plans through
+ * the shared core (buildPlan -> executePlan).
+ */
+
+import process from 'node:process';
+import { scopeEnvFor } from '../commands.js';
+import { EXIT, errorInfoFromUnknown } from '../errors.js';
+import { executePlan } from '../executor.js';
+import { InterruptedError, isInterrupted, markInterrupted } from '../interrupt.js';
+import { loadSnapshot } from '../snapshot.js';
+import { isColorEnabled } from '../style.js';
+import type { ExecutionReport } from '../executor.js';
+import type { Plan } from '../types.js';
+import type { Runtime } from '../runtime.js';
+import { CLI_VERSION } from '../version.js';
+import { renderTui } from './render.js';
+import {
+  buildProgressEntries,
+  initialTuiState,
+  reduceTui,
+  type ProgressEntry,
+  type TuiContext,
+  type TuiState,
+} from './state.js';
+import { NodeTerminal } from './terminal.js';
+
+function isInterruptedError(err: unknown): boolean {
+  if (err instanceof InterruptedError) return true;
+  if (err instanceof Error && err.name === 'InterruptedError') return true;
+  const code = (err as { code?: unknown } | null)?.code;
+  return code === 'E_INTERRUPTED';
+}
+
+function writeStderrLine(runtime: Runtime, text: string): void {
+  try {
+    runtime.stderr.write(`${text}\n`);
+  } catch {
+    // ignore closed stderr
+  }
+}
+
+/**
+ * Run the interactive TUI. Resolves with the process exit code once the user
+ * exits, the terminal is restored, or an execution is interrupted.
+ */
+export async function runTui(runtime: Runtime): Promise<number> {
+  let snapshot;
+  try {
+    snapshot = loadSnapshot(runtime.assetsDir);
+  } catch (err) {
+    const info = errorInfoFromUnknown(err, { code: 'E_SNAPSHOT' });
+    writeStderrLine(runtime, `[失败] ${info.code}: ${info.message}`);
+    return err instanceof Error && 'exitCode' in err ? ((err as { exitCode?: number }).exitCode ?? EXIT.RUNTIME) : EXIT.RUNTIME;
+  }
+
+  if (!runtime.isTTY) {
+    writeStderrLine(runtime, '当前终端不支持交互模式（标准输入/输出不是 TTY）。请使用 `sk help` 查看命令用法。');
+    return EXIT.USAGE;
+  }
+
+  const terminal = new NodeTerminal({ stdin: runtime.stdin, stdout: runtime.stdout });
+  const ctx: TuiContext = {
+    snapshot,
+    envProject: scopeEnvFor(runtime, 'project'),
+    envGlobal: scopeEnvFor(runtime, 'global'),
+    version: CLI_VERSION,
+    cliName: 'sk',
+    nodeVersion: process.versions.node,
+    platform: runtime.platform,
+    columns: terminal.columns,
+    rows: terminal.rows,
+  };
+
+  let state: TuiState = initialTuiState();
+  let finished = false;
+  let executing = false;
+  let pendingAbort = false;
+  let currentAbort: AbortController | null = null;
+  let resolveDone!: (code: number) => void;
+  const done = new Promise<number>((resolve) => {
+    resolveDone = resolve;
+  });
+
+  const draw = (): void => {
+    if (finished) return;
+    if (runningTerminal !== terminal) return;
+    try {
+      const lines = renderTui(state, ctx, { color: isColorEnabled() });
+      terminal.draw(lines);
+    } catch {
+      // Rendering must never crash the session; the next key or resize redraws.
+    }
+  };
+  const runningTerminal = terminal;
+
+  const finish = (code: number): void => {
+    if (finished) return;
+    finished = true;
+    executing = false;
+    currentAbort = null;
+    try {
+      terminal.restore();
+    } catch {
+      // ignore
+    }
+    resolveDone(code);
+  };
+
+  const runExecution = async (plan: Plan): Promise<void> => {
+    executing = true;
+    pendingAbort = false;
+    const controller = new AbortController();
+    currentAbort = controller;
+    const entries = buildProgressEntries(plan);
+    state = { kind: 'progress', plan, entries };
+    draw();
+
+    const env = plan.scope === 'project' ? ctx.envProject : ctx.envGlobal;
+    const findEntry = (item: Plan['items'][number]): ProgressEntry | undefined =>
+      entries.find((entry) => entry.item === item);
+
+    let report: ExecutionReport | null = null;
+    let unexpected: unknown = null;
+    try {
+      report = await executePlan(plan, {
+        snapshot: ctx.snapshot,
+        env,
+        dryRun: false,
+        signal: controller.signal,
+        onEvent: (event) => {
+          const entry = findEntry(event.item);
+          if (entry) {
+            if (event.type === 'item-start') {
+              entry.state = 'working';
+              entry.copyText = undefined;
+            } else if (event.type === 'copy') {
+              entry.state = 'working';
+              entry.copyText = `复制 ${event.index + 1}/${event.total}`;
+            } else if (event.type === 'item-finish') {
+              entry.result = event.result;
+              entry.copyText = undefined;
+              entry.state =
+                event.result.action === 'failed'
+                  ? 'failed'
+                  : event.result.action === 'skipped' || event.result.action === 'conflict'
+                    ? 'skipped'
+                    : 'done';
+            }
+          }
+          if (!finished && !pendingAbort) draw();
+        },
+      });
+    } catch (err) {
+      unexpected = err;
+    }
+
+    executing = false;
+    currentAbort = null;
+
+    if (pendingAbort || controller.signal.aborted || isInterrupted() || isInterruptedError(unexpected)) {
+      finish(EXIT.INTERRUPTED);
+      return;
+    }
+    if (unexpected || !report) {
+      const info = errorInfoFromUnknown(unexpected, { code: 'E_INTERNAL' });
+      state = {
+        kind: 'notice',
+        title: '执行失败',
+        lines: [`[失败] ${info.code}: ${info.message}`, '', '没有完成本次操作。请检查权限、磁盘空间或目标目录后重试。'],
+        cursor: 0,
+        exitCode: EXIT.RUNTIME,
+      };
+      draw();
+      return;
+    }
+    state = { kind: 'result', report, cursor: 0 };
+    draw();
+  };
+
+  terminal.onResizeEvent((columns, rows) => {
+    ctx.columns = columns;
+    ctx.rows = rows;
+    draw();
+  });
+
+  terminal.onEnd(() => {
+    if (executing) {
+      pendingAbort = true;
+      markInterrupted('EOF');
+      currentAbort?.abort();
+    }
+    finish(executing ? EXIT.INTERRUPTED : 0);
+  });
+
+  terminal.onKey((key) => {
+    if (finished) return;
+    if (executing) {
+      if (key.name === 'ctrl-c') {
+        pendingAbort = true;
+        markInterrupted('SIGINT');
+        currentAbort?.abort();
+        draw();
+      }
+      return;
+    }
+    const transition = reduceTui(state, key, ctx);
+    state = transition.state;
+    const intent = transition.intent;
+    if (intent) {
+      if (intent.type === 'exit') {
+        finish(intent.code);
+        return;
+      }
+      if (intent.type === 'execute') {
+        void runExecution(intent.plan);
+        return;
+      }
+      if (intent.type === 'abort') {
+        pendingAbort = true;
+        markInterrupted('SIGINT');
+        currentAbort?.abort();
+        return;
+      }
+    }
+    draw();
+  });
+
+  terminal.enter();
+  draw();
+  return done;
+}

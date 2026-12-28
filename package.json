@@ -1,0 +1,56 @@
+{
+  "name": "@koco-co/skills",
+  "version": "0.1.0",
+  "description": "离线可用的 Agent Skills 合集 CLI（sk / skill / skills）与内置快照",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "sk": "./cli/dist/cli.js",
+    "skill": "./cli/dist/cli.js",
+    "skills": "./cli/dist/cli.js"
+  },
+  "files": [
+    "cli/dist",
+    "cli/assets",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSES",
+    "README.md",
+    "package.json"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "agent-skills",
+    "skills",
+    "cli",
+    "tui",
+    "ai-agents"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/koco-co/skills.git"
+  },
+  "scripts": {
+    "build": "tsc -p cli/tsconfig.json && node -e \"require('node:fs').chmodSync('cli/dist/cli.js', 0o755)\"",
+    "typecheck": "tsc -p cli/tsconfig.json --noEmit",
+    "test": "npm run build && node scripts/sync-skills.mjs --assets && node --test \"cli/test/**/*.test.mjs\"",
+    "prepack": "npm run build && node scripts/sync-skills.mjs --assets && node scripts/sync-skills.mjs --assets --check"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^7.10.1",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  },
+  "homepage": "https://github.com/koco-co/skills#readme",
+  "bugs": {
+    "url": "https://github.com/koco-co/skills/issues"
+  }
+}
