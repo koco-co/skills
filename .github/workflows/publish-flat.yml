@@ -32,6 +32,8 @@ jobs:
     steps:
       - name: 检出 main 分支
         uses: actions/checkout@v7
+        with:
+          ref: main
 
       - name: 配置 Node.js 环境
         uses: actions/setup-node@v7
@@ -49,12 +51,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          MAIN_SHA=$(git -C "$GITHUB_WORKSPACE" rev-parse --short=7 HEAD)
           cd "$RUNNER_TEMP/flat-plugin"
           git init -q -b dist
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "chore: 由 main@${GITHUB_SHA::7} 生成扁平插件产物"
+          git commit -q -m "chore: 由 main@${MAIN_SHA} 生成扁平插件产物"
           git push --force \
             "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
             HEAD:refs/heads/dist

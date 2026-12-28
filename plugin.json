@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agent-skills",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "logo": "assets/icon.png",
   "description": "由个人维护的 Agent Skills 合集，收录实用 Skill 并持续跟踪上游更新。",
   "author": {
@@ -11,5 +11,25 @@
   "homepage": "https://github.com/koco-co/skills",
   "repository": "https://github.com/koco-co/skills",
   "license": "MIT",
-  "keywords": ["agent-skills", "grill-me", "grill-batch", "playwright-cli", "skill-creator", "git-dev-workflow", "repo-health-check", "kaf-ebook", "gemini-app", "ui-ux-pro-max", "design", "design-system", "ui-styling", "banner-design", "brand", "slides", "curated"]
+  "keywords": [
+    "agent-skills",
+    "grill-me",
+    "grill-batch",
+    "playwright-cli",
+    "skill-creator",
+    "git-dev-workflow",
+    "repo-health-check",
+    "kaf-ebook",
+    "gemini-app",
+    "ui-ux-pro-max",
+    "design",
+    "design-system",
+    "ui-styling",
+    "banner-design",
+    "brand",
+    "slides",
+    "curated",
+    "skills",
+    "cli"
+  ]
 }

@@ -47,6 +47,7 @@ jobs:
           node --check scripts/validate-repo.mjs
           node --check scripts/build-flat.mjs
           node --check scripts/validate-flat.mjs
+          node --check scripts/smoke-cli.mjs
           for file in scripts/lib/*.mjs; do
             node --check "$file"
           done
