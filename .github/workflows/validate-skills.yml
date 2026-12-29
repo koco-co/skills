@@ -74,5 +74,10 @@ jobs:
           print("Shell UTF-8 变量花括号检查通过。")
           PY
 
+      - name: 离线构建并校验扁平插件产物
+        run: |
+          node scripts/build-flat.mjs --out "$RUNNER_TEMP/flat-plugin"
+          node scripts/validate-flat.mjs "$RUNNER_TEMP/flat-plugin"
+
       - name: 校验上游锁定提交与已提交的 Skill 镜像一致
         run: node scripts/sync-skills.mjs --check

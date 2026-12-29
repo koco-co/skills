@@ -74,12 +74,6 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Build CLI
-        run: npm run build
-
-      - name: Generate snapshot
-        run: node scripts/sync-skills.mjs --assets
-
       - name: Check snapshot
         run: node scripts/sync-skills.mjs --assets --check
 
