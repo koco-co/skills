@@ -1,107 +1,37 @@
 import {
   chmodSync,
-  lstatSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
   readlinkSync,
-  rmdirSync,
   statSync,
-  unlinkSync,
 } from 'node:fs';
-import { chmod, copyFile, lstat, mkdir, readdir, readFile, rmdir, unlink } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import {
+  IGNORED_METADATA_NAMES,
+  defaultCheckExec,
+  isIgnoredMetadata,
+  normalizeMode,
+  removeTree,
+  removeTreeSync,
+  safeRemoveTreeSync,
+  walkTreeSync,
+  type WalkEntry,
+  type WalkEntryType,
+  type WalkOptions,
+} from './shared/tree.js';
 import type { DiffCounts, SnapshotEntry } from './types.js';
 
-/** File/directory names treated as OS/tooling metadata and ignored in comparisons. */
-export const IGNORED_METADATA_NAMES: ReadonlySet<string> = new Set([
-  '.DS_Store',
-  'Thumbs.db',
-  'desktop.ini',
-  '__MACOSX',
-  '__pycache__',
-]);
-
-const IGNORED_METADATA_SUFFIXES = ['.pyc', '.pyo'];
-
-export function isIgnoredMetadata(name: string): boolean {
-  if (IGNORED_METADATA_NAMES.has(name)) return true;
-  const lower = name.toLowerCase();
-  return IGNORED_METADATA_SUFFIXES.some((suffix) => lower.endsWith(suffix));
-}
-
-export type WalkEntryType = 'file' | 'dir' | 'symlink' | 'other';
-
-export interface WalkEntry {
-  rel: string;
-  abs: string;
-  type: WalkEntryType;
-  exec: boolean;
-  size: number;
-}
-
-export interface WalkOptions {
-  /** Compare executable bits (disabled on Windows). */
-  checkExec?: boolean;
-}
-
-function defaultCheckExec(): boolean {
-  return process.platform !== 'win32';
-}
-
-function toWalkEntry(
-  rel: string,
-  abs: string,
-  type: WalkEntryType,
-  mode: number,
-  size: number,
-  checkExec: boolean,
-): WalkEntry {
-  return { rel, abs, type, exec: type === 'file' && checkExec ? (mode & 0o111) !== 0 : false, size };
-}
-
-/**
- * Recursively walk a directory without following symlinks, ignoring OS/tool metadata.
- * Missing root returns an empty list. Entries are sorted by relative path.
- */
-export function walkTreeSync(root: string, options: WalkOptions = {}): WalkEntry[] {
-  const checkExec = options.checkExec ?? defaultCheckExec();
-  const out: WalkEntry[] = [];
-
-  const visit = (absDir: string, relDir: string): void => {
-    let names: string[];
-    try {
-      names = readdirSync(absDir).sort();
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return;
-      throw err;
-    }
-    for (const name of names) {
-      if (isIgnoredMetadata(name)) continue;
-      const abs = path.join(absDir, name);
-      const rel = relDir === '' ? name : `${relDir}/${name}`;
-      const st = lstatSync(abs);
-      if (st.isSymbolicLink()) {
-        out.push(toWalkEntry(rel, abs, 'symlink', st.mode, 0, checkExec));
-      } else if (st.isDirectory()) {
-        out.push(toWalkEntry(rel, abs, 'dir', st.mode, 0, checkExec));
-        visit(abs, rel);
-      } else if (st.isFile()) {
-        out.push(toWalkEntry(rel, abs, 'file', st.mode, st.size, checkExec));
-      } else {
-        out.push(toWalkEntry(rel, abs, 'other', st.mode, 0, checkExec));
-      }
-    }
-  };
-
-  const rootStat = lstatSync(root);
-  if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
-    throw Object.assign(new Error(`Not a directory: ${root}`), { code: 'ENOTDIR' });
-  }
-  visit(root, '');
-  out.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
-  return out;
-}
+export {
+  IGNORED_METADATA_NAMES,
+  isIgnoredMetadata,
+  normalizeMode,
+  removeTree,
+  removeTreeSync,
+  safeRemoveTreeSync,
+  walkTreeSync,
+};
+export type { WalkEntry, WalkEntryType, WalkOptions };
 
 export function snapshotEntriesFromWalk(entries: WalkEntry[]): SnapshotEntry[] {
   return entries.map((entry) => ({
@@ -208,7 +138,6 @@ export async function copySnapshotEntries(
   destRoot: string,
   options: CopyTreeOptions = {},
 ): Promise<void> {
-  const checkExec = options.checkExec ?? defaultCheckExec();
   await mkdir(destRoot, { recursive: true });
   const files: SnapshotEntry[] = [];
   for (const entry of sourceEntries) {
@@ -230,63 +159,6 @@ export async function copySnapshotEntries(
     await copyFile(entry.abs, target);
     await chmod(target, entry.exec ? 0o755 : 0o644);
     await options.onFile?.(entry.rel, index, files.length);
-  }
-}
-
-/** Remove a file, symlink or directory tree without following symlinks. Missing paths are ignored. */
-export function removeTreeSync(target: string): void {
-  let st;
-  try {
-    st = lstatSync(target);
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return;
-    throw err;
-  }
-  if (st.isDirectory()) {
-    let names: string[];
-    try {
-      names = readdirSync(target);
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return;
-      throw err;
-    }
-    for (const name of names) removeTreeSync(path.join(target, name));
-    rmdirSync(target);
-  } else {
-    unlinkSync(target);
-  }
-}
-
-/** Best-effort sync cleanup used by interrupt handlers; never throws. */
-export function safeRemoveTreeSync(target: string): void {
-  try {
-    removeTreeSync(target);
-  } catch {
-    // Ignore cleanup failures during interrupt handling.
-  }
-}
-
-/** Async recursive remove without following symlinks. Missing paths are ignored. */
-export async function removeTree(target: string): Promise<void> {
-  let st;
-  try {
-    st = await lstat(target);
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return;
-    throw err;
-  }
-  if (st.isDirectory()) {
-    let names: string[];
-    try {
-      names = await readdir(target);
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return;
-      throw err;
-    }
-    for (const name of names) await removeTree(path.join(target, name));
-    await rmdir(target);
-  } else {
-    await unlink(target);
   }
 }
 

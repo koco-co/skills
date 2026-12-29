@@ -8,6 +8,7 @@ on:
       - sources.json
       - skills/**
       - scripts/**
+      - cli/src/shared/**
       - plugin.json
       - .claude-plugin/*.json
       - .github/workflows/validate-skills.yml
@@ -18,6 +19,7 @@ on:
       - sources.json
       - skills/**
       - scripts/**
+      - cli/src/shared/**
       - plugin.json
       - .claude-plugin/*.json
       - .github/workflows/validate-skills.yml
@@ -45,7 +47,7 @@ jobs:
           node --check scripts/build-flat.mjs
           node --check scripts/validate-flat.mjs
           node --check scripts/smoke-cli.mjs
-          for file in scripts/lib/*.mjs; do
+          for file in scripts/lib/*.mjs cli/src/shared/*.js; do
             node --check "$file"
           done
           jq empty \

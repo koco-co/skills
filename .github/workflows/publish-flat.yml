@@ -15,6 +15,7 @@ on:
       - scripts/build-flat.mjs
       - scripts/validate-flat.mjs
       - scripts/lib/**
+      - cli/src/shared/**
       - .github/workflows/publish-flat.yml
   workflow_dispatch:
 

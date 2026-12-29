@@ -1,103 +1,52 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { parseFrontmatter as parseScriptFrontmatter } from '../../scripts/lib/frontmatter.mjs';
+import { isIgnoredMetadata as scriptIsIgnored, readTree } from '../../scripts/lib/tree.mjs';
+import { parseFrontmatter as parseCliFrontmatter } from '../dist/frontmatter.js';
+import { isIgnoredMetadata as cliIsIgnored, walkTreeSync } from '../dist/fs-tree.js';
 import { REPO_ROOT, tempDir } from './helpers/cli.mjs';
 
 const SCRIPT = path.join(REPO_ROOT, 'scripts', 'sync-skills.mjs');
-const SKILL_NAME = 'repo-health-check';
 
-function runInstall(home, args) {
-  return spawnSync(process.execPath, [SCRIPT, ...args], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      HOME: home,
-      USERPROFILE: home,
-      NO_COLOR: '1',
-    },
-  });
-}
-
-function backupDirs(home) {
-  const root = path.join(home, '.agents', 'skill-backups');
-  if (!existsSync(root)) {
-    return [];
+test('sync-skills rejects removed --install, --sync and --force flags', () => {
+  for (const args of [['--install'], ['--force'], ['--install', '--force'], ['--sync'], ['--sync', '--install']]) {
+    const result = spawnSync(process.execPath, [SCRIPT, ...args], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 2, `args=${args.join(' ')} stderr=${result.stderr}`);
+    assert.match(result.stderr, /已移除/);
+    assert.match(result.stderr, /sk install --global/);
   }
-  return readdirSync(root)
-    .filter((name) => name.startsWith(`${SKILL_NAME}-`))
-    .filter((name) => statSync(path.join(root, name)).isDirectory())
-    .map((name) => path.join(root, name));
-}
-
-test('sync-skills --install protects modified local skills and leaves unrelated skills untouched', (t) => {
-  const home = tempDir(t, 'sync-install-home-');
-  const external = path.join(home, '.agents', 'skills', 'unrelated-external');
-  mkdirSync(external, { recursive: true });
-  writeFileSync(path.join(external, 'SKILL.md'), 'external content');
-
-  const first = runInstall(home, ['--install']);
-  assert.equal(first.status, 0, first.stderr);
-  const installed = path.join(home, '.agents', 'skills', SKILL_NAME);
-  const sourceFile = path.join(REPO_ROOT, 'skills', 'develop', SKILL_NAME, 'SKILL.md');
-  assert.equal(readFileSync(path.join(installed, 'SKILL.md'), 'utf8'), readFileSync(sourceFile, 'utf8'));
-  assert.equal(readFileSync(path.join(external, 'SKILL.md'), 'utf8'), 'external content');
-
-  const again = runInstall(home, ['--install']);
-  assert.equal(again.status, 0, again.stderr);
-  assert.match(again.stdout, /已是最新/);
-  assert.deepEqual(backupDirs(home), []);
-
-  writeFileSync(path.join(installed, 'SKILL.md'), 'local edit\n');
-  const refused = runInstall(home, ['--install']);
-  assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /内容与仓库源不同/);
-  assert.match(refused.stderr, /--force/);
-  assert.equal(readFileSync(path.join(installed, 'SKILL.md'), 'utf8'), 'local edit\n');
-  assert.equal(readFileSync(path.join(external, 'SKILL.md'), 'utf8'), 'external content');
-  assert.deepEqual(backupDirs(home), []);
-
-  const invalid = runInstall(home, ['--force']);
-  assert.equal(invalid.status, 2);
-  assert.match(invalid.stderr, /--force 仅能与 --install/);
 });
 
-test('sync-skills --install --force replaces with a recoverable backup and stays idempotent', (t) => {
-  const home = tempDir(t, 'sync-install-force-home-');
-  const external = path.join(home, '.agents', 'skills', 'unrelated-external');
-  mkdirSync(external, { recursive: true });
-  writeFileSync(path.join(external, 'SKILL.md'), 'external content');
+test('CLI and scripts share identical frontmatter parsing and tree metadata rules', async (t) => {
+  const sample = '---\nname: shared-demo\ndescription: |\n  line 1\n  line 2\ncompatibility: macOS\n---\n# body\n';
+  const cliFm = parseCliFrontmatter(sample);
+  const scriptFm = parseScriptFrontmatter(sample);
+  assert.ok(cliFm);
+  assert.deepEqual(scriptFm, cliFm.attributes);
+  assert.throws(() => parseScriptFrontmatter('# no frontmatter\n'), /缺少 YAML frontmatter/);
 
-  const first = runInstall(home, ['--install']);
-  assert.equal(first.status, 0, first.stderr);
-  const installed = path.join(home, '.agents', 'skills', SKILL_NAME);
-  writeFileSync(path.join(installed, 'SKILL.md'), 'local edit before force\n');
-  writeFileSync(path.join(installed, 'extra.txt'), 'local only file\n');
+  for (const name of ['.DS_Store', 'Thumbs.db', 'desktop.ini', '__MACOSX', '__pycache__', 'a.pyc', 'b.pyo', 'SKILL.md']) {
+    assert.equal(scriptIsIgnored(name), cliIsIgnored(name), `metadata rule mismatch for ${name}`);
+  }
 
-  const forced = runInstall(home, ['--install', '--force']);
-  assert.equal(forced.status, 0, forced.stderr);
-  assert.match(forced.stdout, /已覆盖/);
-  const sourceFile = path.join(REPO_ROOT, 'skills', 'develop', SKILL_NAME, 'SKILL.md');
-  assert.equal(readFileSync(path.join(installed, 'SKILL.md'), 'utf8'), readFileSync(sourceFile, 'utf8'));
-  assert.equal(existsSync(path.join(installed, 'extra.txt')), false);
-  assert.equal(readFileSync(path.join(external, 'SKILL.md'), 'utf8'), 'external content');
+  const root = tempDir(t, 'shared-tree-');
+  mkdirSync(path.join(root, 'sub'));
+  writeFileSync(path.join(root, 'SKILL.md'), sample);
+  writeFileSync(path.join(root, 'sub', 'a.pyc'), 'ignored');
+  writeFileSync(path.join(root, '.DS_Store'), 'ignored');
+  const walked = walkTreeSync(root).filter((entry) => entry.type === 'file').map((entry) => entry.rel);
+  const read = [...(await readTree(root)).keys()];
+  assert.deepEqual(read, walked);
+  assert.deepEqual(read, ['SKILL.md']);
 
-  const backups = backupDirs(home);
-  assert.equal(backups.length, 1);
-  assert.equal(readFileSync(path.join(backups[0], 'SKILL.md'), 'utf8'), 'local edit before force\n');
-  assert.equal(readFileSync(path.join(backups[0], 'extra.txt'), 'utf8'), 'local only file\n');
-
-  const repeated = runInstall(home, ['--install', '--force']);
-  assert.equal(repeated.status, 0, repeated.stderr);
-  assert.match(repeated.stdout, /已是最新/);
-  assert.deepEqual(backupDirs(home), backups);
+  if (process.platform !== 'win32') {
+    symlinkSync(path.join(root, 'SKILL.md'), path.join(root, 'link.md'));
+    await assert.rejects(() => readTree(root), /不支持的文件类型/);
+  }
 });

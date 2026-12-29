@@ -8,6 +8,8 @@
     "rootDir": "src",
     "outDir": "dist",
     "strict": true,
+    "allowJs": true,
+    "checkJs": false,
     "noUncheckedIndexedAccess": false,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
@@ -18,5 +20,5 @@
     "declaration": false,
     "removeComments": false
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "src/shared/**/*.js"]
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 同步上游 Skill、生成 CLI 快照，或将本地 skills/ 展平安装到 ~/.agents/skills/。
+// 同步上游 Skill 或生成 CLI 快照。
 //
 // 目录结构：skills/<group>/<skill>/。
 // `sources.json` 中带 `group` 的条目是单 skill，落地 skills/<group>/<key>/；
@@ -10,20 +10,11 @@
 //   node scripts/sync-skills.mjs --check          # 仅检查上游是否过期（不写盘、不碰 $HOME）
 //   node scripts/sync-skills.mjs --assets         # 由 Git 跟踪的 skills/ 生成 cli/assets/ 快照
 //   node scripts/sync-skills.mjs --assets --check # 校验快照与 skills/ 一致（不写盘）
-//   node scripts/sync-skills.mjs --install        # 离线展平复制到 ~/.agents/skills/（拒绝覆盖有差异的同名 Skill）
-//   node scripts/sync-skills.mjs --install --force # 覆盖同名差异目录，原目录先移入 ~/.agents/skill-backups/
-//   node scripts/sync-skills.mjs --sync --install # 先同步上游，再安装到 ~/.agents/skills/
 
 import {
-  lstat,
-  mkdir,
-  mkdtemp,
-  readFile,
   readdir,
-  rename,
   rm,
 } from "node:fs/promises";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
@@ -36,7 +27,7 @@ import {
   loadSources,
 } from "./lib/sources.mjs";
 import { scanLocalSkills } from "./lib/structure.mjs";
-import { copyTree, readTree, treeMatches, treesEqual, writeTree } from "./lib/tree.mjs";
+import { treeMatches, writeTree } from "./lib/tree.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS_DIR = "skills";
@@ -46,10 +37,8 @@ const USAGE = `用法：
   node scripts/sync-skills.mjs --check          只检查上游是否过期，不写盘、不碰 $HOME
   node scripts/sync-skills.mjs --assets         生成 cli/assets/ 快照
   node scripts/sync-skills.mjs --assets --check 校验快照与 skills/ 一致
-  node scripts/sync-skills.mjs --install        展平复制到 ~/.agents/skills/
-  node scripts/sync-skills.mjs --install --force 覆盖同名差异目录并保留备份
-  node scripts/sync-skills.mjs --sync --install 先同步上游，再安装
-  node scripts/sync-skills.mjs --sync --install --force 同步后覆盖并备份`;
+
+提示：本机安装已统一收口到 CLI，请使用 \`sk install --global\`。`;
 
 class UsageError extends Error {}
 
@@ -64,37 +53,32 @@ function parseMode(argv) {
     if (flags.length !== 1) {
       throw new UsageError("--help 不能与其他参数同时使用");
     }
-    return { mode: "help", force: false };
+    return "help";
   }
   if (flags.some((flag) => !flag.startsWith("--"))) {
     throw new UsageError(`不支持的参数：${argv.join(" ")}`);
   }
 
-  const force = flags.includes("--force");
-  if (force && !flags.includes("--install")) {
-    throw new UsageError("--force 仅能与 --install 或 --sync --install 一起使用");
+  if (flags.includes("--install") || flags.includes("--force") || flags.includes("--sync")) {
+    throw new UsageError(
+      `已移除 ${flags.filter((flag) => flag === "--install" || flag === "--force" || flag === "--sync").join(" ")} 参数；本机安装请改用 \`sk install --global\``,
+    );
   }
-  const baseFlags = flags.filter((flag) => flag !== "--force");
-  const has = (flag) => baseFlags.includes(flag);
-  const count = baseFlags.length;
 
-  if (count === 0 || (count === 1 && has("--sync"))) {
-    return { mode: "sync", force: false };
+  const has = (flag) => flags.includes(flag);
+  const count = flags.length;
+
+  if (count === 0) {
+    return "sync";
   }
   if (count === 1 && has("--check")) {
-    return { mode: "check", force: false };
-  }
-  if (count === 1 && has("--install")) {
-    return { mode: "install", force };
-  }
-  if (count === 2 && has("--sync") && has("--install")) {
-    return { mode: "sync-install", force };
+    return "check";
   }
   if (count === 1 && has("--assets")) {
-    return { mode: "assets", force: false };
+    return "assets";
   }
   if (count === 2 && has("--assets") && has("--check")) {
-    return { mode: "assets-check", force: false };
+    return "assets-check";
   }
 
   throw new UsageError(`不支持的参数组合：${argv.join(" ")}`);
@@ -625,132 +609,11 @@ async function syncSources({ check }) {
 }
 
 // ---------------------------------------------------------------------------
-// 安装
-// ---------------------------------------------------------------------------
-
-async function pathExists(pathname) {
-  try {
-    await lstat(pathname);
-    return true;
-  } catch (error) {
-    if (error.code === "ENOENT") {
-      return false;
-    }
-    throw error;
-  }
-}
-
-async function nextBackupPath(backupRoot, skillName) {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-  for (let suffix = 0; suffix < 1000; suffix += 1) {
-    const candidate = join(
-      backupRoot,
-      suffix === 0 ? `${skillName}-${stamp}` : `${skillName}-${stamp}-${suffix}`,
-    );
-    if (!(await pathExists(candidate))) {
-      return candidate;
-    }
-  }
-  throw new Error(`无法为 ${skillName} 分配唯一的备份目录（${backupRoot}）`);
-}
-
-async function installSkillsToHome({ force = false } = {}) {
-  const local = await scanLocalSkills(ROOT);
-  if (local.errors.length) {
-    fail(`本地 skills/ 结构校验失败：\n${local.errors.map((error) => `- ${error}`).join("\n")}`);
-  }
-
-  const targetRoot = join(homedir(), ".agents", "skills");
-  const backupRoot = join(dirname(targetRoot), "skill-backups");
-  const items = [];
-  const conflicts = [];
-
-  for (const skill of local.skills) {
-    let tree;
-    try {
-      tree = await readTree(skill.absPath);
-    } catch (error) {
-      fail(`读取 ${skill.relPath} 失败：${error.message}`);
-    }
-
-    const destination = join(targetRoot, skill.name);
-    const exists = await pathExists(destination);
-    if (exists && (await treesEqual(skill.absPath, destination))) {
-      items.push({ skill, tree, destination, action: "unchanged" });
-      continue;
-    }
-    if (exists && !force) {
-      conflicts.push({ skill, destination });
-      continue;
-    }
-    items.push({ skill, tree, destination, action: exists ? "replace" : "install" });
-  }
-
-  if (conflicts.length > 0) {
-    fail(
-      `以下目标 Skill 目录已存在且内容与仓库源不同：\n${conflicts
-        .map((item) => `- ${item.destination}（源：${item.skill.relPath}）`)
-        .join(
-          "\n",
-        )}\n为保护本地修改，默认不覆盖。确认后请使用 --force；覆盖前原目录会备份到 ${backupRoot}。`,
-    );
-  }
-
-  await mkdir(targetRoot, { recursive: true });
-
-  let installed = 0;
-  let replaced = 0;
-  let unchanged = 0;
-  for (const { skill, tree, destination, action } of items) {
-    if (action === "unchanged") {
-      console.log(`已是最新：${destination}`);
-      unchanged += 1;
-      continue;
-    }
-
-    const stagingRoot = await mkdtemp(join(dirname(targetRoot), ".skill-install-"));
-    try {
-      const staged = join(stagingRoot, skill.name);
-      await copyTree(skill.absPath, staged, tree);
-      if (action === "replace") {
-        await mkdir(backupRoot, { recursive: true });
-        const backup = await nextBackupPath(backupRoot, skill.name);
-        await rename(destination, backup);
-        try {
-          await rename(staged, destination);
-        } catch (error) {
-          try {
-            await rename(backup, destination);
-          } catch {
-            throw new Error(
-              `替换 ${destination} 失败，且无法恢复原目录；原目录备份位于 ${backup}（${error.message}）`,
-            );
-          }
-          throw error;
-        }
-        console.log(`已覆盖：${destination}（原目录已备份到 ${backup}）`);
-        replaced += 1;
-      } else {
-        await rename(staged, destination);
-        console.log(`已安装：${destination}（${tree.size} 个文件）`);
-      }
-      installed += 1;
-    } finally {
-      await rm(stagingRoot, { recursive: true, force: true });
-    }
-  }
-
-  console.log(
-    `安装完成：新增或覆盖 ${installed} 个（其中覆盖 ${replaced} 个），已是最新 ${unchanged} 个（共 ${local.skills.length} 个，目标 ${targetRoot}）`,
-  );
-}
-
-// ---------------------------------------------------------------------------
 // 入口
 // ---------------------------------------------------------------------------
 
 async function main() {
-  const { mode, force } = parseMode(process.argv.slice(2));
+  const mode = parseMode(process.argv.slice(2));
 
   switch (mode) {
     case "help":
@@ -773,18 +636,11 @@ async function main() {
       console.log("CLI 快照校验通过：与 skills/ 一致");
       return;
     }
-    case "install":
-      await installSkillsToHome({ force });
-      return;
     case "check":
       await syncSources({ check: true });
       return;
     case "sync":
       await syncSources({ check: false });
-      return;
-    case "sync-install":
-      await syncSources({ check: false });
-      await installSkillsToHome({ force });
       return;
     default:
       throw new UsageError(`未知模式：${mode}`);

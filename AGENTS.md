@@ -85,4 +85,4 @@ npm test               # 构建、生成快照并运行测试
 | 扁平产物 | `node scripts/build-flat.mjs --out <仓库外目录>`，再运行 `node scripts/validate-flat.mjs <同一目录>` |
 | Plugin 清单 | `claude plugin validate --strict .`；装有 `agy` 时运行 `agy plugin validate .` |
 
-改动 `skills/` 后运行 `node scripts/sync-skills.mjs --install`，同步到 `~/.agents/skills/`；目标内容不同时默认拒绝，确认覆盖才加 `--force`（会先备份原目标）。
+改动 `skills/` 后，如需同步本机全局目录，请重新生成快照（`node scripts/sync-skills.mjs --assets`）后运行 CLI `sk install --global`（仅安装公开受跟踪 Skill；覆盖内容不同的同名目录须加 `--force`）。

@@ -1,76 +1,19 @@
-// SKILL.md frontmatter 的最小解析与 name 规范化。
-// 只读取顶层键，够同步脚本与快照生成使用；CLI 运行时的 frontmatter 解析在 cli/ 内独立实现。
+// SKILL.md frontmatter 解析与 name 规范化。
+// 解析核心复用 cli/src/shared/frontmatter.js，避免 CLI 与脚本维护两套实现。
+
+import { parseFrontmatter as parseSharedFrontmatter } from "../../cli/src/shared/frontmatter.js";
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/;
-const TOP_LEVEL_KEY_PATTERN = /^([A-Za-z0-9_-]+):(?:[ \t]*(.*))?$/;
-
-function parseScalar(raw) {
-  if (raw === "") {
-    return "";
-  }
-  if (raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2) {
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return raw.slice(1, -1);
-    }
-  }
-  if (raw.startsWith("'") && raw.endsWith("'") && raw.length >= 2) {
-    return raw.slice(1, -1).replace(/''/g, "'");
-  }
-  return raw;
-}
 
 /**
- * 解析 SKILL.md 的 frontmatter，返回顶层键值。
- * 支持单行标量、单双引号与简单的 `|` / `>` 块标量。
+ * 解析 SKILL.md 的 frontmatter，返回顶层键值；缺失 frontmatter 时抛错。
  */
 export function parseFrontmatter(text) {
-  const normalized = text.replace(/^\uFEFF/, "");
-  const match = normalized.match(FRONTMATTER_PATTERN);
-  if (!match) {
+  const fm = parseSharedFrontmatter(text);
+  if (!fm) {
     throw new Error("SKILL.md 缺少 YAML frontmatter");
   }
-
-  const lines = match[1].split(/\r?\n/);
-  const data = {};
-  let index = 0;
-
-  while (index < lines.length) {
-    const line = lines[index];
-    const keyMatch = line.match(TOP_LEVEL_KEY_PATTERN);
-    if (!keyMatch) {
-      index += 1;
-      continue;
-    }
-
-    const key = keyMatch[1];
-    const raw = (keyMatch[2] ?? "").trim();
-    if (/^[|>][+-]?$/.test(raw)) {
-      const style = raw[0];
-      const block = [];
-      index += 1;
-      while (
-        index < lines.length &&
-        (lines[index].startsWith(" ") ||
-          lines[index].startsWith("\t") ||
-          lines[index].trim() === "")
-      ) {
-        block.push(lines[index].replace(/^[ \t]+/, ""));
-        index += 1;
-      }
-      while (block.length && block[block.length - 1] === "") {
-        block.pop();
-      }
-      data[key] = style === ">" ? block.join(" ").trim() : block.join("\n");
-      continue;
-    }
-
-    data[key] = parseScalar(raw);
-    index += 1;
-  }
-
-  return data;
+  return fm.attributes;
 }
 
 /**

@@ -20,7 +20,7 @@
 | `skills/ui-ux-pro-max-skill/` | 上游整包，保持不动 | `ui-ux-pro-max`、`design`、`design-system`、`ui-styling`、`banner-design`、`brand`、`slides` | 上游整包同步（`nextlevelbuilder/ui-ux-pro-max-skill`） |
 
 - 分组索引与目录说明见 [`skills/README.md`](skills/README.md)。
-- `skills/private/` 仅本机使用：目录通过 `skills/private/.gitkeep` 纳入版本控制，其中其他内容全部被 Git 忽略；私有 Skill 不计入 17 个受跟踪 Skill，不进入 CLI 快照、npm 包、`dist` 或 Plugin，但源码方式运行 `--install` 时仍会同步到本机 `~/.agents/skills/`。
+- `skills/private/` 仅本机使用：目录通过 `skills/private/.gitkeep` 纳入版本控制，其中其他内容全部被 Git 忽略；私有 Skill 不计入受跟踪 Skill，不进入 CLI 快照、npm 包、`dist` 或 Plugin。
 
 ### 使用前须知
 
@@ -121,22 +121,18 @@ echo "$PATH"
 
 仅识别扁平 `skills/<name>/SKILL.md` 的客户端请直接安装自动构建的 [`dist`](https://github.com/koco-co/skills/tree/dist) 分支。`main` 分支保留两级源码目录；相关文件经人工审查合并后，CI 自动重建并发布 `dist`。
 
-### 方式四：源码本机同步
+### 方式四：从源码构建并用 CLI 安装
 
 ```bash
 git clone https://github.com/koco-co/skills.git
 cd skills
-node scripts/sync-skills.mjs --install          # 离线展平复制到 ~/.agents/skills/
-node scripts/sync-skills.mjs --install --force  # 覆盖同名差异目录（原目录先备份）
-node scripts/sync-skills.mjs --sync --install   # 先联网同步上游，再安装
+npm ci
+npm run build
+node scripts/sync-skills.mjs --assets
+node cli/dist/cli.js install --global --yes
 ```
 
-`--install` 只写入 `~/.agents/skills/`，不会修改 `~/.claude/` 或 `~/.gemini/`；它会同步本机 `skills/private/` 中有效的私有 Skill，而快照、打包与扁平产物始终排除整个 `private/` 内容。同名目标按内容处理：
-
-- 内容完全相同：跳过。
-- 内容不同：默认在修改任何目标前退出并列出冲突，已有内容保持不动；确认覆盖后才使用 `--force`（例如 `--install --force`）。脚本会先把原目标移入 `~/.agents/skill-backups/<名称>-<时间>` 再替换，备份不会自动清理，可手动恢复或删除。
-- 不同名的外部 Skill：无论是否使用 `--force` 都不会被删除或修改。
-- `--force` 必须与 `--install` 同用；单独传入 `--force` 会被参数校验拒绝。
+本机安装统一由 CLI 完成（不会再由 `sync-skills.mjs --install` 复制 `skills/private/`），目标冲突保护与 `--force` 规则与方式一一致。
 
 ## 交互界面（TUI）
 
