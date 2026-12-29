@@ -45,8 +45,8 @@ node scripts/sync-skills.mjs           # 拉取并生成
 git diff --stat && git diff -- skills/
 ```
 
-- 仓库的定时工作流可能自动提交上游改动。用 `git log -p -- skills/<分组>/<name>` 复查。
-- 发现风险时把 `ref` 固定到已审查的 commit SHA。
+- 上游同步由人工触发并审查，CI 仅做只读校验、不会自动提交或推送到 `main`。
+- `sources.json` 的 `ref` 必须始终锁定为已审查的完整 40 位小写 commit SHA，禁止分支名与标签。
 - 上游删库或改路径：更新 `repo`/`path`，下架，或移出 `sources.json` 转本地维护（保留许可证与署名）。
 - 需要改正文时给上游提 PR，或另建不同名的自建 Skill。直接改生成目录会被下次同步覆盖。
 

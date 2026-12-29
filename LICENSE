@@ -2,16 +2,34 @@ MIT License
 
 Copyright (c) 2026 koco-co
 
+Third-party skills included in this repository are attributed with full
+source and copyright notices in THIRD_PARTY_NOTICES.md, and full license
+texts are preserved in LICENSES/ and within each mirrored skill directory.
+
 The `grill-batch` skill is derived from `mattpocock/skills`
 (https://github.com/mattpocock/skills), Copyright (c) 2026 Matt Pocock,
-and is used under the MIT License. Third-party skills included in this
-repository are attributed in THIRD_PARTY_NOTICES.md. The `grill-me` skill
-is maintained locally and distributed under the MIT License.
+and is used under the MIT License. The `grill-me` skill is maintained
+locally and distributed under the MIT License.
 
 The `playwright-cli` skill is derived from `microsoft/playwright-cli`
 (https://github.com/microsoft/playwright-cli), Copyright (c) Microsoft
 Corporation, and is used under the Apache License 2.0. The full license
 text is in LICENSES/Apache-2.0.txt.
+
+The `archify` skill is derived from `tt-a1i/archify`
+(https://github.com/tt-a1i/archify), maintained by tt-a1i, and is used
+under the Apache License 2.0 (LICENSES/Apache-2.0.txt), with bundled
+LICENSE, LICENSE-MIT, NOTICE, and THIRD_PARTY_NOTICES.md preserved in
+`skills/docs/archify/`.
+
+The `skill-creator` skill is derived from `anthropics/skills`
+(https://github.com/anthropics/skills), maintained by Anthropic, and is
+used under the Apache License 2.0 (LICENSES/Apache-2.0.txt), with its
+LICENSE.txt preserved in `skills/agent/skill-creator/`.
+
+The `gemini-app` skill is Copyright (c) 2026 GeminiDock contributors and
+is used under the MIT License, with its LICENSE preserved in
+`skills/agent/gemini-app/`.
 
 The `ui-ux-pro-max-skill` skills are derived from
 `nextlevelbuilder/ui-ux-pro-max-skill`

@@ -83,6 +83,6 @@ npm test               # 构建、生成快照并运行测试
 | `cli/`、`skills/` | `npm run typecheck`、`npm test` |
 | 快照、打包 | `node scripts/sync-skills.mjs --assets`，再加 `--check` 复验；提交后运行 `node scripts/smoke-cli.mjs` |
 | 扁平产物 | `node scripts/build-flat.mjs --out <仓库外目录>`，再运行 `node scripts/validate-flat.mjs <同一目录>` |
-| Plugin 清单 | `claude plugin validate --strict .`；装有 `agy` 时运行 `agy plugin validate .` |
+| Plugin 清单 | `claude plugin validate --strict .`；装有 `agy` 时运行 `agy plugin validate .`（根 `AGENTS.md` 被提示 `never loaded` 属预期，它是仓库协作规范而非插件规则，勿移至 `rules/`） |
 
 改动 `skills/` 后，如需同步本机全局目录，请重新生成快照（`node scripts/sync-skills.mjs --assets`）后运行 CLI `sk install --global`（仅安装公开受跟踪 Skill；覆盖内容不同的同名目录须加 `--force`）。

@@ -2,7 +2,7 @@
 
 本目录采用 `skills/<分组或整包>/<skill>/` 两级结构。根目录仅保留分组/整包目录与本索引文件；每个 Skill 的唯一正式来源为其目录下的 `SKILL.md`。
 
-> `private/` 仅本机使用：目录本身通过 `private/.gitkeep` 纳入版本控制，其他内容全部被 `.gitignore` 忽略；私有 Skill 不计入受跟踪 Skill，不进入 CLI 快照、npm 包、`dist` 或 Plugin，但源码方式运行 `--install` 时仍会复制到本机。
+> `private/` 仅本机使用：目录本身通过 `private/.gitkeep` 纳入版本控制，其他内容全部被 `.gitignore` 忽略；私有 Skill 不计入受跟踪 Skill，不进入 CLI 快照、npm 包、`dist` 或 Plugin。本机安装统一由 CLI 完成，不会自动复制 `skills/private/`。
 
 ## 分组与收录（17 个受跟踪 Skill）
 
