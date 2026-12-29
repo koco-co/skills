@@ -127,10 +127,11 @@ echo "$PATH"
 git clone https://github.com/koco-co/skills.git
 cd skills
 node scripts/sync-skills.mjs --install          # 离线展平复制到 ~/.agents/skills/
+node scripts/sync-skills.mjs --install --force  # 覆盖同名差异目录（原目录先备份）
 node scripts/sync-skills.mjs --sync --install   # 先联网同步上游，再安装
 ```
 
-`--install` 只写入 `~/.agents/skills/`，不会删除其中已有的外部 Skill，也不会修改 `~/.claude/` 或 `~/.gemini/`；它会同步本机 `skills/private/` 中有效的私有 Skill，而快照、打包与扁平产物始终排除整个 `private/` 内容。
+`--install` 只写入 `~/.agents/skills/`，不会删除其中不同名的外部 Skill，也不会修改 `~/.claude/` 或 `~/.gemini/`；它会同步本机 `skills/private/` 中有效的私有 Skill，而快照、打包与扁平产物始终排除整个 `private/` 内容。若目标位置已有同名 Skill 且内容与仓库源不同，脚本默认拒绝覆盖并列出冲突，已有内容保持不动；确认后使用 `--force` 才会替换，替换前会把原目录移入 `~/.agents/skill-backups/<名称>-<时间>` 供恢复，内容完全相同的目录始终跳过。
 
 ## 交互界面（TUI）
 
