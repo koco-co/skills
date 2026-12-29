@@ -19,8 +19,7 @@ import {
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { buildAssets } from "./assets.mjs";
-import { IGNORED_METADATA } from "./sources.mjs";
-import { normalizeMode, readTree, writeTree } from "./tree.mjs";
+import { isIgnoredMetadata, normalizeMode, readTree, writeTree } from "./tree.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -89,8 +88,8 @@ export async function planFlatArtifact(root) {
   }
 
   const trackedTop = (await listTrackedTopLevelFiles(root)).sort();
-  if (trackedTop.some((path) => path.split("/").some((part) => IGNORED_METADATA.has(part)))) {
-    throw new Error("仓库不应跟踪系统元数据文件（如 .DS_Store / Thumbs.db / desktop.ini）");
+  if (trackedTop.some((path) => path.split("/").some((part) => isIgnoredMetadata(part)))) {
+    throw new Error("仓库不应跟踪系统/缓存元数据文件（如 .DS_Store / Thumbs.db / desktop.ini / __pycache__）");
   }
 
   for (const path of trackedTop) {
@@ -272,8 +271,8 @@ function forbiddenReason(path) {
   if (base === ".gitkeep") {
     return "包含不应分发的占位文件";
   }
-  if (IGNORED_METADATA.has(base)) {
-    return "包含系统元数据文件";
+  if (isIgnoredMetadata(base)) {
+    return "包含系统或缓存元数据文件";
   }
   return null;
 }

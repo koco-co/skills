@@ -9,18 +9,13 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  IGNORED_METADATA,
-  IGNORED_METADATA_DIRS,
   PRIVATE_GROUP,
   PRIVATE_PLACEHOLDER,
   SKILL_NAME_MAX_LENGTH,
   isGroupName,
   isSkillName,
 } from "./sources.mjs";
-
-function isIgnored(name, isDirectory) {
-  return IGNORED_METADATA.has(name) || (isDirectory && IGNORED_METADATA_DIRS.has(name));
-}
+import { isIgnoredMetadata } from "./tree.mjs";
 
 function byName(left, right) {
   return left.name < right.name ? -1 : left.name > right.name ? 1 : 0;
@@ -52,7 +47,7 @@ export async function scanLocalSkills(root) {
   rootEntries.sort(byName);
 
   for (const entry of rootEntries) {
-    if (isIgnored(entry.name, entry.isDirectory())) {
+    if (isIgnoredMetadata(entry.name)) {
       continue;
     }
     if (entry.isSymbolicLink()) {
@@ -87,7 +82,7 @@ export async function scanLocalSkills(root) {
     childEntries.sort(byName);
 
     for (const child of childEntries) {
-      if (isIgnored(child.name, child.isDirectory())) {
+      if (isIgnoredMetadata(child.name)) {
         continue;
       }
       const groupRel = `skills/${group}/${child.name}`;
@@ -129,7 +124,7 @@ export async function scanLocalSkills(root) {
         entries.sort(byName);
 
         for (const item of entries) {
-          if (isIgnored(item.name, item.isDirectory())) {
+          if (isIgnoredMetadata(item.name)) {
             continue;
           }
           const relative = `${relativeDirectory}/${item.name}`;

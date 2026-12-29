@@ -12,8 +12,6 @@ export const SKILL_NAME_MAX_LENGTH = 64;
 export const REPO_NAME_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 export const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/;
 export const SOURCE_FIELDS = new Set(["repo", "ref", "path", "group"]);
-export const IGNORED_METADATA = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
-export const IGNORED_METADATA_DIRS = new Set(["__MACOSX"]);
 export const PRIVATE_GROUP = "private";
 export const PRIVATE_PLACEHOLDER = ".gitkeep";
 
