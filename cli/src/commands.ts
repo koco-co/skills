@@ -44,7 +44,7 @@ import {
   buildUpdatePlan,
   resolveSkillSelection,
 } from './plan.js';
-import { createRuntime, type Runtime } from './runtime.js';
+import { createRuntime, scopeEnvFor, type Runtime } from './runtime.js';
 import { buildSelfReport, detectSelfUpdate, type SelfUpdatePlan } from './self-update.js';
 import { loadSnapshot } from './snapshot.js';
 import { buildListRows } from './status.js';
@@ -59,16 +59,6 @@ import type {
   WriteCommand,
 } from './types.js';
 import { CLI_NAME, CLI_VERSION } from './version.js';
-
-export function scopeEnvFor(runtime: Runtime, scope: Scope): ScopeEnv {
-  return {
-    scope,
-    cwd: runtime.cwd,
-    home: runtime.home,
-    xdgConfigHome: runtime.env.XDG_CONFIG_HOME,
-    env: runtime.env,
-  };
-}
 
 function toAppError(err: unknown, fallbackCode: AppErrorCode | string = 'E_INTERNAL'): AppError {
   if (err instanceof AppError) return err;

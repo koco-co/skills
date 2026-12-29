@@ -5,7 +5,6 @@
  */
 
 import process from 'node:process';
-import { scopeEnvFor } from '../commands.js';
 import { EXIT, errorInfoFromUnknown } from '../errors.js';
 import { executePlan } from '../executor.js';
 import { InterruptedError, isInterrupted, markInterrupted } from '../interrupt.js';
@@ -13,7 +12,7 @@ import { loadSnapshot } from '../snapshot.js';
 import { isColorEnabled } from '../style.js';
 import type { ExecutionReport } from '../executor.js';
 import type { Plan, Snapshot } from '../types.js';
-import type { Runtime } from '../runtime.js';
+import { scopeEnvFor, type Runtime } from '../runtime.js';
 import { CLI_VERSION } from '../version.js';
 import { renderTui } from './render.js';
 import {

@@ -1,5 +1,7 @@
 import os from 'node:os';
 import process from 'node:process';
+import type { ScopeEnv } from './agents.js';
+import type { Scope } from './types.js';
 
 /** Everything a command needs from the outside world. Injected for tests. */
 export interface Runtime {
@@ -35,5 +37,15 @@ export function createRuntime(overrides: Partial<Runtime> = {}): Runtime {
     assetsDir: overrides.assetsDir,
     isTTY: overrides.isTTY ?? Boolean(stdin.isTTY && stdout.isTTY),
     debug: overrides.debug ?? env.SK_DEBUG === '1',
+  };
+}
+
+export function scopeEnvFor(runtime: Runtime, scope: Scope): ScopeEnv {
+  return {
+    scope,
+    cwd: runtime.cwd,
+    home: runtime.home,
+    xdgConfigHome: runtime.env.XDG_CONFIG_HOME,
+    env: runtime.env,
   };
 }
