@@ -10,6 +10,10 @@ function readWorkflow(name) {
   return readFileSync(path.join(WORKFLOWS, name), 'utf8');
 }
 
+function actionUseLines(text) {
+  return text.replace(/\r\n?/g, '\n').split('\n').filter((line) => /^\s*uses:/.test(line));
+}
+
 const PINNED_ACTIONS = new Map([
   ['actions/checkout', { sha: '3d3c42e5aac5ba805825da76410c181273ba90b1', version: 'v7.0.1' }],
   ['actions/setup-node', { sha: '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', version: 'v7.2.0' }],
@@ -34,8 +38,10 @@ test('workflow actions are pinned to reviewed full SHAs with readable version co
 
   for (const name of names) {
     const text = readWorkflow(name);
-    const useLines = text.split('\n').filter((line) => /^\s*uses:/.test(line));
+    const useLines = actionUseLines(text);
+    const crlfText = text.replace(/\r\n?/g, '\n').replace(/\n/g, '\r\n');
     assert.ok(useLines.length > 0, `${name} should use at least one action`);
+    assert.deepEqual(actionUseLines(crlfText), useLines, `${name}: CRLF checkouts must parse identically`);
 
     for (const line of useLines) {
       const match = line.match(/^\s*uses:\s*([^#\s]+)\s+#\s+(\S.*)$/);
