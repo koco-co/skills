@@ -5,8 +5,18 @@
 // 不把产物提交进 main。
 
 import { execFile } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
-import { resolve, sep } from "node:path";
+import { randomBytes } from "node:crypto";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+} from "node:fs/promises";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { buildAssets } from "./assets.mjs";
 import { IGNORED_METADATA } from "./sources.mjs";
@@ -109,10 +119,137 @@ export async function planFlatArtifact(root) {
   return { files, skills: manifest.skills };
 }
 
-export async function buildFlatArtifact(root, out) {
+async function outputKind(out) {
+  let info;
+  try {
+    info = await lstat(out);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return "absent";
+    }
+    return "unknown";
+  }
+
+  if (info.isSymbolicLink() || !info.isDirectory()) {
+    return "unknown";
+  }
+
+  try {
+    const entries = await readdir(out, { withFileTypes: true });
+    if (entries.length === 0) {
+      return "empty";
+    }
+
+    const allowed = new Set([...FLAT_TOP_LEVEL_PATHS, "skills"]);
+    for (const entry of entries) {
+      if (
+        !allowed.has(entry.name) ||
+        (!entry.isFile() && !entry.isDirectory())
+      ) {
+        return "unknown";
+      }
+    }
+    for (const required of FLAT_REQUIRED_FILES) {
+      const entry = entries.find((item) => item.name === required);
+      if (!entry?.isFile()) {
+        return "unknown";
+      }
+    }
+
+    const skillsEntry = entries.find((item) => item.name === "skills");
+    if (!skillsEntry?.isDirectory()) {
+      return "unknown";
+    }
+    const skillEntries = await readdir(join(out, "skills"), { withFileTypes: true });
+    if (
+      skillEntries.length === 0 ||
+      skillEntries.some((entry) => !entry.isDirectory()) ||
+      !(await Promise.all(
+        skillEntries.map(async (entry) => {
+          try {
+            return (await lstat(join(out, "skills", entry.name, "SKILL.md"))).isFile();
+          } catch {
+            return false;
+          }
+        }),
+      )).every(Boolean)
+    ) {
+      return "unknown";
+    }
+
+    const readme = await readFile(join(out, "README.md"), "utf8");
+    if (!readme.startsWith(FLAT_README_NOTICE)) {
+      return "unknown";
+    }
+    const plugin = JSON.parse(await readFile(join(out, "plugin.json"), "utf8"));
+    if (
+      !plugin ||
+      typeof plugin !== "object" ||
+      Array.isArray(plugin) ||
+      plugin.name !== "agent-skills" ||
+      Object.hasOwn(plugin, "skills")
+    ) {
+      return "unknown";
+    }
+    return "artifact";
+  } catch {
+    return "unknown";
+  }
+}
+
+export async function buildFlatArtifact(root, out, options = {}) {
+  const { force = false, writeTreeImpl = writeTree } = options;
   const outResolved = assertSafeOutput(root, out);
   const plan = await planFlatArtifact(root);
-  await writeTree(outResolved, plan.files);
+
+  const kind = await outputKind(outResolved);
+  if (kind === "unknown" && !force) {
+    throw new Error(
+      `拒绝覆盖已有路径：${outResolved} 非空且不是本工具生成的扁平插件产物。确认内容后可使用 --force 显式覆盖，或改用其他输出目录`,
+    );
+  }
+
+  const parent = dirname(outResolved);
+  await mkdir(parent, { recursive: true });
+  const staging = await mkdtemp(join(parent, `.${basename(outResolved)}.tmp-`));
+  const backup = join(
+    parent,
+    `.${basename(outResolved)}.backup-${process.pid}-${randomBytes(6).toString("hex")}`,
+  );
+  let movedOriginal = false;
+  let installed = false;
+
+  try {
+    await writeTreeImpl(staging, plan.files);
+    if (kind !== "absent") {
+      await rename(outResolved, backup);
+      movedOriginal = true;
+      try {
+        await rename(staging, outResolved);
+      } catch (error) {
+        await rename(backup, outResolved);
+        movedOriginal = false;
+        throw error;
+      }
+    } else {
+      await rename(staging, outResolved);
+    }
+    installed = true;
+  } finally {
+    if (!installed && movedOriginal) {
+      try {
+        await rename(backup, outResolved);
+        movedOriginal = false;
+      } catch {
+        // Keep the backup in place rather than deleting the only remaining copy.
+      }
+    }
+    await rm(staging, { recursive: true, force: true });
+  }
+
+  if (movedOriginal) {
+    await rm(backup, { recursive: true, force: true });
+  }
   return { out: outResolved, skillCount: plan.skills.length, fileCount: plan.files.size };
 }
 

@@ -155,6 +155,7 @@ node scripts/smoke-cli.mjs                     # npm pack 后验证 tarball 与�
 
 - 上游条目登记在 `sources.json`，每日由 `.github/workflows/sync-skills.yml` 自动同步并触发 `publish-flat.yml` 更新 `dist`。上游同步内容请勿手动修改。
 - CLI 快照（`cli/assets/`）和编译产物（`cli/dist/`）均由脚本生成且不提交 Git；发布新版 npm 包前需先提交 `skills/` 变更并提升版本号。
+- `build-flat --out` 只允许写入仓库外目录：空目录或本工具生成的旧扁平产物会直接重建；已有非空且无法识别的目录默认拒绝覆盖，确认内容后可加 `--force`。构建与校验在当前产物同级临时目录完成后才替换目标，写入失败会保留原目录并清理临时文件。
 - 完整维护约定见 [`AGENTS.md`](AGENTS.md)。
 
 ## 许可证
