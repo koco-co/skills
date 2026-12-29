@@ -146,36 +146,21 @@ export async function runWriteCommand(options: ParsedOptions, runtime: Runtime):
 
   let plan: Plan;
   try {
+    const planOptions = {
+      snapshot,
+      env,
+      force: options.force,
+      interactive: false,
+      agentIds,
+      skillNames: options.skillNames.length > 0 ? options.skillNames : null,
+      groups: options.groups.length > 0 ? options.groups : null,
+    };
     if (command === 'install') {
-      plan = buildInstallPlan({
-        snapshot,
-        env,
-        force: options.force,
-        interactive: false,
-        agentIds,
-        skillNames: options.skillNames.length > 0 ? options.skillNames : null,
-        groups: options.groups.length > 0 ? options.groups : null,
-      });
+      plan = buildInstallPlan(planOptions);
     } else if (command === 'uninstall') {
-      plan = buildUninstallPlan({
-        snapshot,
-        env,
-        force: options.force,
-        interactive: false,
-        agentIds,
-        skillNames: options.skillNames.length > 0 ? options.skillNames : null,
-        groups: options.groups.length > 0 ? options.groups : null,
-      });
+      plan = buildUninstallPlan(planOptions);
     } else {
-      plan = buildUpdatePlan({
-        snapshot,
-        env,
-        force: options.force,
-        interactive: false,
-        agentIds,
-        skillNames: options.skillNames.length > 0 ? options.skillNames : null,
-        groups: options.groups.length > 0 ? options.groups : null,
-      });
+      plan = buildUpdatePlan(planOptions);
     }
   } catch (err) {
     return fail(toAppError(err));

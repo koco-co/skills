@@ -313,20 +313,6 @@ export function equivalentCommand(
   return parts.join(' ');
 }
 
-/** Build an equivalent command for a single skill. */
-export function equivalentSkillCommand(
-  command: 'install' | 'uninstall' | 'update',
-  agents: readonly string[],
-  options: { global?: boolean; skillName: string; force?: boolean; yes?: boolean },
-): string {
-  return equivalentCommand(command, agents, {
-    global: options.global,
-    skillNames: [options.skillName],
-    force: options.force,
-    yes: options.yes,
-  });
-}
-
 /** Validate agent ids; throws E_UNKNOWN_AGENT (exit 2) listing valid ids. */
 export function validateAgentIds(
   agents: readonly string[],
@@ -348,17 +334,4 @@ export function validateAgentIds(
     }
   }
   return result;
-}
-
-/** Deduplicate skill names preserving order. */
-export function dedupe(values: readonly string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const value of values) {
-    if (!seen.has(value)) {
-      seen.add(value);
-      out.push(value);
-    }
-  }
-  return out;
 }

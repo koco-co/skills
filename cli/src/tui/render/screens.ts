@@ -1,7 +1,7 @@
 import { displayPath, resolveLocationDir, xdgConfigHomeOf } from '../../agents.js';
 import { summarizeResults } from '../../executor.js';
 import { BANNER_LINES, MENU_ITEMS, rootHelp } from '../../help.js';
-import { formatErrorLine, scopeLabel } from '../../output.js';
+import { formatErrorLine, isConflictError, scopeLabel } from '../../output.js';
 import { theme } from '../../style.js';
 import type { ExecutionReport } from '../../executor.js';
 import type { ErrorInfo, PlanItem } from '../../types.js';
@@ -322,7 +322,7 @@ export function resultBody(report: ExecutionReport, colorEnabled: boolean, width
   }
   for (const error of report.errors) {
     if (seen.has(errorKey(error))) continue;
-    const kind = error.code === 'E_CONFLICT' || error.code === 'E_INVALID_TARGET' ? 'conflict' : 'error';
+    const kind = isConflictError(error) ? 'conflict' : 'error';
     lines.push(styled(formatErrorLine(error, kind), kind === 'conflict' ? 'warning' : 'danger', colorEnabled));
   }
   if (lines.length === 0) {

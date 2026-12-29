@@ -209,7 +209,7 @@ export function formatSelfText(plan: SelfUpdatePlan, report: SelfUpdateReport): 
   return lines.join('\n');
 }
 
-export function describeKind(kind: SelfUpdateKind): string {
+function describeKind(kind: SelfUpdateKind): string {
   switch (kind) {
     case 'npx':
       return 'npx (ephemeral)';

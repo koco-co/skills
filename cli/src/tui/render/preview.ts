@@ -261,11 +261,9 @@ export function planPreviewScreen(
     ? `  (q ${backLabel})`
     : `  (v compact/detailed, q ${backLabel})`;
   const bottom = [...summaryLines, '', `${INDENT}${theme.title(confirmText)}${theme.muted(confirmHint)}`];
-  const footerParts = isInstall
-    ? ['↑↓/k/j scroll', 'y confirm', `n/q/Esc ${backLabel}`, 'v toggle view']
-    : isUpdate
-      ? ['↑↓/k/j scroll', 'y confirm', `n/q/Esc ${backLabel}`, 'v toggle view']
-      : ['↑↓/k/j scroll', 'y confirm', `n/q/Esc ${backLabel}`];
+  const footerParts = isUninstall
+    ? ['↑↓/k/j scroll', 'y confirm', `n/q/Esc ${backLabel}`]
+    : ['↑↓/k/j scroll', 'y confirm', `n/q/Esc ${backLabel}`, 'v toggle view'];
   const offset = Math.min(Math.max(0, state.cursor), Math.max(0, bodyItems.length - 1));
   return renderLayout({ header, items: bodyItems, offset, bottom, footerParts }, ctx);
 }

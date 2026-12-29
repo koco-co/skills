@@ -146,11 +146,3 @@ export function summarizeSkillStatus(rows: readonly ListRow[]): SkillStatusSumma
   if (anyInvalid) parts.push('invalid');
   return { installed: true, label: parts.join(' / '), kind: anyDiffers ? 'differs' : 'invalid' };
 }
-
-export function isEligibleForUninstall(inspection: TargetInspection, skillName: string): boolean {
-  if (inspection.status !== 'same' && inspection.status !== 'differs') return false;
-  return inspection.skillName === skillName;
-}
-
-export { allLocationKinds };
-const allLocationKinds = ALL_LOCATION_KINDS;

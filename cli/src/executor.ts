@@ -15,7 +15,7 @@ import {
   unregisterBackup,
   unregisterTempDir,
 } from './interrupt.js';
-import { inspectTarget } from './status.js';
+import { inspectTarget, invalidReasonText } from './status.js';
 import type {
   DiffCounts,
   ErrorInfo,
@@ -248,7 +248,7 @@ export async function precheckPlan(
         if (fresh.status === 'invalid') {
           failures.set(item, {
             code: 'E_INVALID_TARGET',
-            message: `Invalid target: ${invalidReason(fresh.reason)}; --force will not overwrite it`,
+            message: `Invalid target: ${invalidReasonText(fresh.reason)}; --force will not overwrite it`,
             skill: item.skill,
             path: item.displayPath,
           });
@@ -265,7 +265,7 @@ export async function precheckPlan(
         if (fresh.status === 'invalid') {
           failures.set(item, {
             code: 'E_INVALID_TARGET',
-            message: `Invalid target: ${invalidReason(fresh.reason)}; refusing to write`,
+            message: `Invalid target: ${invalidReasonText(fresh.reason)}; refusing to write`,
             skill: item.skill,
             path: item.displayPath,
           });
@@ -319,23 +319,6 @@ export async function precheckPlan(
     }
   }
   return { ok: failures.size === 0, failures, manifests };
-}
-
-function invalidReason(reason: string | undefined): string {
-  switch (reason) {
-    case 'symlink':
-      return 'target is a symlink';
-    case 'not-directory':
-      return 'target is not a directory';
-    case 'missing-skill-md':
-      return 'missing SKILL.md';
-    case 'invalid-skill-md':
-      return 'SKILL.md is missing a parseable name';
-    case 'unreadable':
-      return 'target is unreadable';
-    default:
-      return 'invalid target';
-  }
 }
 
 export type ExecEvent =

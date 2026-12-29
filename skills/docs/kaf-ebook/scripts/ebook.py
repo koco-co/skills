@@ -185,9 +185,6 @@ OPENERS, CLOSERS, STRAIGHT = '“「『', '”」』', '"'
 QUOTES = OPENERS + CLOSERS + STRAIGHT
 MATCH = {'”': '“', '」': '「', '』': '『', '"': '"'}
 
-def first_quote(t):
-    return next((c for c in t if c in QUOTES), None)
-
 def quote_spans(text, carry):
     n, i, spans, stack, start = len(text), 0, [], [], None
     j = next((k for k, c in enumerate(text) if c in QUOTES), None)

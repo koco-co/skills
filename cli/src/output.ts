@@ -250,7 +250,7 @@ export function formatReportText(report: ExecutionReport): string {
       parts.push(`ok ${summary.removed}`, `skipped ${summary.skipped}`, `failed ${summary.failed}`, `conflict ${summary.conflict}`);
     }
     lines.push(`${title} ${report.ok ? 'complete' : 'finished'}: ${parts.join('  ')}`);
-    if (report.errors.some((e) => e.code === 'E_CONFLICT' || e.code === 'E_INVALID_TARGET')) {
+    if (report.errors.some(isConflictError)) {
       lines.push('Unresolved conflicts found; see stderr for details.');
     }
   }

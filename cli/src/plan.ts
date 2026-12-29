@@ -438,8 +438,3 @@ export function summarizePlan(plan: Plan): PlanSummary {
     skillCount: skills.size,
   };
 }
-
-/** Map agents for update/uninstall from CLI positional args. */
-export function parseAgentArgs(raw: readonly string[]): AgentId[] {
-  return raw as AgentId[];
-}
