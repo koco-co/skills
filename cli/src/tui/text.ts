@@ -157,6 +157,84 @@ export function wrapText(text: string, width: number): string[] {
   return lines;
 }
 
+/**
+ * Word-aware display-width wrapper for prose containing English and/or CJK text.
+ * Prefers breaking on whitespace for Latin words while allowing CJK/wide characters
+ * to wrap cleanly at column boundaries.
+ */
+export function wrapDisplayText(text: string, width: number): string[] {
+  if (width <= 0) return [text];
+  const lines: string[] = [];
+  for (const rawParagraph of text.split('\n')) {
+    const paragraph = rawParagraph.trim();
+    if (paragraph === '') {
+      lines.push('');
+      continue;
+    }
+    let line = '';
+    let used = 0;
+    const chars = [...paragraph];
+    let i = 0;
+    while (i < chars.length) {
+      const ch = chars[i] as string;
+      // Collect contiguous ASCII/Latin non-space run as a word token so English words don't split mid-word.
+      if (ch !== ' ' && charWidth(ch) === 1 && !/\s/.test(ch)) {
+        let j = i;
+        let word = '';
+        let wordW = 0;
+        while (j < chars.length) {
+          const c = chars[j] as string;
+          if (c === ' ' || /\s/.test(c) || charWidth(c) !== 1) break;
+          word += c;
+          wordW += 1;
+          j += 1;
+        }
+        if (used > 0 && used + wordW > width) {
+          lines.push(line.trimEnd());
+          line = '';
+          used = 0;
+        }
+        if (wordW <= width) {
+          line += word;
+          used += wordW;
+        } else {
+          // Single token wider than `width`: hard-break it.
+          for (const c of word) {
+            if (used + 1 > width && line !== '') {
+              lines.push(line);
+              line = '';
+              used = 0;
+            }
+            line += c;
+            used += 1;
+          }
+        }
+        i = j;
+        continue;
+      }
+      const w = charWidth(ch);
+      if (ch === ' ' && used === 0) {
+        i += 1;
+        continue;
+      }
+      if (used + w > width && line !== '') {
+        lines.push(line.trimEnd());
+        line = '';
+        used = 0;
+        if (ch === ' ') {
+          i += 1;
+          continue;
+        }
+      }
+      line += ch;
+      used += w;
+      i += 1;
+    }
+    if (line.trimEnd() !== '') lines.push(line.trimEnd());
+  }
+  return lines.length > 0 ? lines : [''];
+}
+
 /** Compute a prompt-friendly ellipsis for command examples and paths. */
 export function shortHash(hash: string, length = 12): string {
   return hash.length > length ? hash.slice(0, length) : hash;

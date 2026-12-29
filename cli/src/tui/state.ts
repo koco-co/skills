@@ -102,6 +102,7 @@ export type TuiState =
       selected: string[];
       filterText: string;
       filterActive: boolean;
+      detailOpen?: boolean;
       hint?: string;
       agentCursor: number;
       claudeSelected: boolean;
@@ -196,6 +197,7 @@ export type TuiState =
       cursor: number;
       filterText: string;
       filterActive: boolean;
+      detailOpen?: boolean;
     }
   | { kind: 'help'; cursor: number }
   | { kind: 'version' }
@@ -757,7 +759,7 @@ function activateMain(action: MainMenuAction, _ctx: TuiContext): TuiTransition {
       return { state: { kind: 'update-scope', cursor: 0 } };
     case 'list':
       return {
-        state: { kind: 'list', scope: 'project', cursor: 0, filterText: '', filterActive: false },
+        state: { kind: 'list', scope: 'project', cursor: 0, filterText: '', filterActive: false, detailOpen: false },
       };
     case 'help':
       return { state: { kind: 'help', cursor: 0 } };
@@ -789,6 +791,7 @@ function enterInstallScope(state: Extract<TuiState, { kind: 'install-scope' }>, 
       selected,
       filterText: '',
       filterActive: false,
+      detailOpen: false,
       agentCursor: 0,
       claudeSelected,
       agentFilterText: '',
@@ -905,7 +908,13 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
       if (key.name === 'char' && key.ch === '/') {
         return { state: { ...base, filterActive: true, cursor: 0 } };
       }
+      if (key.name === 'char' && (key.ch === 'd' || key.ch === 'D')) {
+        return { state: { ...base, detailOpen: !state.detailOpen } };
+      }
       if (key.name === 'escape' || (key.name === 'char' && (key.ch === 'q' || key.ch === 'Q'))) {
+        if (key.name === 'escape' && state.detailOpen) {
+          return { state: { ...base, detailOpen: false } };
+        }
         if (key.name === 'escape' && state.filterText !== '') {
           return { state: { ...base, filterText: '', cursor: 0 } };
         }
@@ -1495,7 +1504,11 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
       if (key.name === 'char' && key.ch === '/') {
         return { state: { ...state, filterActive: true, cursor: 0 } };
       }
+      if (key.name === 'char' && (key.ch === 'd' || key.ch === 'D')) {
+        return { state: { ...state, detailOpen: !state.detailOpen } };
+      }
       if (key.name === 'escape') {
+        if (state.detailOpen) return { state: { ...state, detailOpen: false } };
         if (state.filterText !== '') return { state: { ...state, filterText: '', cursor: 0 } };
         return enterMain();
       }

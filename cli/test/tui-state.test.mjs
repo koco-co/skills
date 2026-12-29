@@ -10,7 +10,7 @@ import path from 'node:path';
 import { createFixtureSnapshot } from './helpers/cli.mjs';
 
 const { KeyDecoder } = await import('../dist/tui/keys.js');
-const { displayWidth } = await import('../dist/tui/text.js');
+const { displayWidth, wrapDisplayText } = await import('../dist/tui/text.js');
 const { renderTui, renderPlain, helpBody, versionBody } = await import('../dist/tui/render.js');
 const {
   MAIN_MENU_ACTIONS,
@@ -865,5 +865,127 @@ test('singleFlow entry screens show Cancel instead of Back in the footer', (t) =
       entryKind: 'install-skills',
     }).join('\n');
     assert.match(nestedText, item.normal);
+  }
+});
+
+test('install-skills aligns Skill/Description columns with fixed max width and toggles detail drawer with d', (t) => {
+  const longDescA =
+    'A very long English description that definitely exceeds fifty-two display columns and should be truncated in the table but shown in full inside the detail drawer.';
+  const longDescB =
+    '这是一段超过五十二显示列宽度的中文描述，用来验证表格中按固定宽度截断并在按 d 展开底部详情面板时完整自动换行展示。';
+  const { ctx } = makeCtx(t, {
+    skills: [
+      { name: 'short', group: 'alpha', description: longDescA },
+      { name: 'much-longer-skill', group: 'alpha', description: longDescB },
+    ],
+    columns: 160,
+    rows: 36,
+  });
+
+  // Navigate main -> install-scope -> install-skills
+  let state = press(initialTuiState(), ch('1'), ctx).state;
+  state = press(state, KEY.enter, ctx).state;
+  assert.equal(state.kind, 'install-skills');
+  assert.equal(state.detailOpen, false);
+
+  // Move cursor to first skill ('short')
+  state = press(state, KEY.down, ctx).state;
+  const closedLines = renderPlain(state, ctx);
+  const headerIdx = closedLines.findIndex((line) => line.includes('Skill') && line.includes('Description'));
+  assert.ok(headerIdx >= 0, 'table header row shows Skill and Description');
+  const descColStart = closedLines[headerIdx].indexOf('Description');
+  const shortLine = closedLines.find((line) => line.includes('[x] short'));
+  const longLine = closedLines.find((line) => line.includes('[x] much-longer-skill'));
+  assert.ok(shortLine && longLine);
+  // Both descriptions align at the exact same column as the 'Description' header.
+  assert.equal(shortLine.indexOf('A very long'), descColStart);
+  assert.equal(longLine.indexOf('这是一段'), descColStart);
+  // Wide terminal does NOT stretch description past 52 display cols.
+  assert.ok(displayWidth(shortLine) <= descColStart + 52, `shortLine width ${displayWidth(shortLine)} <= ${descColStart + 52}`);
+  // Closed state does not render the full end of longDescA in the bottom preview.
+  assert.ok(!closedLines.join('\n').includes('inside the detail drawer.'), 'full description hidden when drawer is closed');
+
+  // Press 'd' to open detail drawer -> full description of 'much-longer-skill' (alphabetically first) appears.
+  state = press(state, ch('d'), ctx).state;
+  assert.equal(state.detailOpen, true);
+  const openLinesA = renderPlain(state, ctx).join('\n');
+  assert.match(openLinesA, /\[alpha\] much-longer-skill/);
+  assert.match(openLinesA, /完整自动换行展示。/);
+  assert.match(openLinesA, /d\/Esc close/);
+
+  // Move cursor down to 'short' -> drawer updates live to full English description.
+  state = press(state, KEY.down, ctx).state;
+  const openLinesB = renderPlain(state, ctx).join('\n');
+  assert.match(openLinesB, /\[alpha\] short/);
+  assert.match(openLinesB, /detail drawer\./);
+
+  // While filter is active, typing 'd' filters rather than toggling detailOpen.
+  state = press(state, ch('/'), ctx).state;
+  state = press(state, ch('d'), ctx).state;
+  assert.equal(state.filterActive, true);
+  assert.equal(state.filterText, 'd');
+  assert.equal(state.detailOpen, true);
+  // Exit filter input mode (Enter), then Esc closes drawer first before clearing filter.
+  state = press(state, KEY.enter, ctx).state;
+  assert.equal(state.filterActive, false);
+  state = press(state, KEY.esc, ctx).state;
+  assert.equal(state.kind, 'install-skills');
+  assert.equal(state.detailOpen, false, 'first Esc closes detail drawer');
+  assert.equal(state.filterText, 'd', 'filter remains until next Esc');
+  state = press(state, KEY.esc, ctx).state;
+  assert.equal(state.filterText, '', 'second Esc clears filter');
+  state = press(state, KEY.esc, ctx).state;
+  assert.equal(state.kind, 'install-scope', 'third Esc navigates back');
+});
+
+test('list screen caps Skill column width on wide terminals and toggles detail drawer with d', (t) => {
+  const fullDesc = 'Complete description text that should only appear in full when the detail drawer is toggled open.';
+  const { ctx } = makeCtx(t, {
+    skills: [
+      { name: 'alpha-skill', group: 'develop', description: fullDesc },
+      { name: 'beta-skill', group: 'other', description: 'Second skill description.' },
+    ],
+    columns: 160,
+    rows: 32,
+  });
+
+  let state = press(initialTuiState(), ch('4'), ctx).state;
+  assert.equal(state.kind, 'list');
+  // Move cursor from group header to first skill entry.
+  state = press(state, KEY.down, ctx).state;
+
+  const closedLines = renderPlain(state, ctx);
+  const headerLine = closedLines.find((line) => line.includes('Skill') && line.includes('.agents'));
+  assert.ok(headerLine, 'list table header rendered');
+  // Skill column should NOT stretch across a 160-col terminal.
+  assert.ok(displayWidth(headerLine) < 110, `list header width ${displayWidth(headerLine)} should stay compact on 160-col terminal`);
+  // Closed list does not show the 1-line truncated description at the bottom.
+  assert.ok(!closedLines.join('\n').includes('Complete description text'), 'description hidden when drawer is closed');
+
+  // Press 'd' to open drawer -> full description appears (wrapped cleanly across lines).
+  state = press(state, ch('d'), ctx).state;
+  assert.equal(state.detailOpen, true);
+  const openText = renderPlain(state, ctx).join('\n');
+  assert.match(openText, /\[develop\] alpha-skill/);
+  assert.match(openText, /when the detail drawer[\s\S]*is toggled open\./);
+
+  // Esc closes drawer without leaving list screen.
+  state = press(state, KEY.esc, ctx).state;
+  assert.equal(state.kind, 'list');
+  assert.equal(state.detailOpen, false);
+});
+
+test('wrapDisplayText wraps English on word boundaries and respects CJK double-width columns', () => {
+  const enLines = wrapDisplayText('Create new skills and measure skill performance cleanly', 24);
+  assert.ok(enLines.length >= 2);
+  for (const line of enLines) {
+    assert.ok(displayWidth(line) <= 24, `line "${line}" exceeds 24 cols`);
+  }
+  assert.equal(enLines[0], 'Create new skills and');
+
+  const cjkLines = wrapDisplayText('适用于所有 Git 项目的通用端到端研发工作流与自动验证', 20);
+  assert.ok(cjkLines.length >= 2);
+  for (const line of cjkLines) {
+    assert.ok(displayWidth(line) <= 20, `line "${line}" exceeds 20 cols`);
   }
 });

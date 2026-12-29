@@ -53,9 +53,10 @@ import {
   type TuiContext,
   type TuiState,
 } from './state.js';
-import { displayWidth, padRight, truncateAnsi, truncateText, wrapText } from './text.js';
+import { displayWidth, padRight, truncateAnsi, truncateText, wrapDisplayText, wrapText } from './text.js';
 
 const INDENT = '  ';
+const MAX_SKILL_DESC_WIDTH = 52;
 
 const MENU_ACTION_BY_ID: Record<(typeof MENU_ITEMS)[number]['id'], MainMenuAction> = {
   install: 'install',
@@ -102,8 +103,9 @@ function measured(ctx: TuiContext): { width: number; rows: number } {
   };
 }
 
-function hr(width: number): string {
-  return theme.muted(`${INDENT}${'─'.repeat(Math.max(8, Math.min(width - 4, 64)))}`);
+function hr(width: number, ruleWidth?: number): string {
+  const target = ruleWidth ?? 64;
+  return theme.muted(`${INDENT}${'─'.repeat(Math.max(8, Math.min(width - 4, target)))}`);
 }
 
 function titleLine(text: string, width: number): string {
@@ -114,8 +116,36 @@ function metaLine(text: string, width: number): string {
   return theme.muted(`${INDENT}${truncateText(text, Math.max(1, width - 4))}`);
 }
 
-function headerBlock(title: string, meta: string[], width: number): string[] {
-  return [titleLine(title, width), ...meta.map((line) => metaLine(line, width)), hr(width)];
+function headerBlock(title: string, meta: string[], width: number, ruleWidth?: number): string[] {
+  return [titleLine(title, width), ...meta.map((line) => metaLine(line, width)), hr(width, ruleWidth)];
+}
+
+function detailDrawerLines(options: {
+  title: string;
+  description: string;
+  extraLines?: string[];
+  width: number;
+  rows: number;
+  ruleWidth: number;
+}): string[] {
+  const { title, description, extraLines = [], width, rows, ruleWidth } = options;
+  const contentW = Math.max(16, Math.min(width - 4, Math.max(ruleWidth, 64)));
+  const maxDescLines = Math.max(2, Math.min(12, Math.floor(rows * 0.4)));
+  const collapsed = description.replace(/\s+/g, ' ').trim() || '(No description)';
+  const wrapped = wrapDisplayText(collapsed, contentW);
+  let visible = wrapped;
+  if (wrapped.length > maxDescLines) {
+    visible = wrapped.slice(0, maxDescLines);
+    const last = visible[visible.length - 1] ?? '';
+    visible[visible.length - 1] =
+      displayWidth(last) + 1 <= contentW ? `${last}…` : truncateText(last, contentW);
+  }
+  return [
+    hr(width, ruleWidth),
+    title,
+    ...visible.map((line) => `${INDENT}${theme.muted(line)}`),
+    ...extraLines,
+  ];
 }
 
 function windowStart(total: number, cursor: number, capacity: number): number {
@@ -626,21 +656,35 @@ function installSkillsScreen(
   ctx: TuiContext,
   colorEnabled: boolean,
 ): string[] {
-  const { width } = measured(ctx);
+  const { width, rows: termRows } = measured(ctx);
   const env = envForScope(ctx, state.scope);
   const rootMeta = state.scope === 'project' ? `root: ${env.cwd}` : 'root: ~';
+  const rows = visibleInstallSkillRows(state, ctx);
+  // Prefix layout: INDENT(2) + cursor(1) + '   '(3) + '[x]'(3) + ' '(1) = 10 cols before skill name
+  const SKILL_PREFIX_W = 10;
+  let maxName = 10;
+  for (const skill of ctx.snapshot.skills) maxName = Math.max(maxName, displayWidth(skill.name));
+  const maxNameCap = Math.max(10, Math.min(26, Math.floor((width - SKILL_PREFIX_W) * 0.45)));
+  const nameW = Math.max(10, Math.min(maxName, maxNameCap));
+  const availDesc = width - SKILL_PREFIX_W - nameW - 2 - 2;
+  const descW = availDesc >= 10 ? Math.min(MAX_SKILL_DESC_WIDTH, availDesc) : 0;
+  const tableWidth = SKILL_PREFIX_W - 2 + nameW + (descW > 0 ? 2 + descW : 0);
+
   const header = headerBlock(
     'Install skills — Select skills',
     [
       `Step 2/4 · Scope: ${SCOPE_LABELS[state.scope]} · ${rootMeta}`,
-      'Space toggle · Space on group toggles all · a all / n none · / filter · Enter next',
+      'Space toggle · Space on group toggles all · a/n all/none · d detail · / filter · Enter next',
     ],
     width,
+    tableWidth,
   );
-  const rows = visibleInstallSkillRows(state, ctx);
   const top: string[] = [];
   if (state.hint !== undefined) top.push(`${INDENT}${theme.warning(state.hint)}`);
   if (state.filterActive || state.filterText !== '') top.push(filterLine(state.filterText, state.filterActive, width));
+  const colHeader = `${INDENT}        ${padRight('Skill', nameW)}${descW > 0 ? `  ${padRight('Description', descW)}` : ''}`;
+  top.push(colorEnabled ? theme.title(colHeader) : colHeader);
+
   const cursor = Math.min(state.cursor, Math.max(0, rows.length - 1));
   const items = rows.map((row, index) => {
     const isCursor = index === cursor;
@@ -655,18 +699,38 @@ function installSkillsScreen(
     const selected = state.selected.includes(skill.name);
     const box = selected ? '[x]' : '[ ]';
     const compatible = isSkillCompatible(skill, ctx.platform);
-    const tag = compatible ? '' : `  ${platformTag(skill, ctx.platform)}`;
-    const prefix = `${INDENT}${isCursor ? '>' : ' '} ${box} `;
-    const descRaw = (skill.description ?? '').replace(/\s+/g, ' ');
-    const descW = Math.max(0, width - displayWidth(prefix) - displayWidth(skill.name) - displayWidth(tag) - 2);
-    const desc = descW >= 4 ? truncateText(descRaw, descW) : '';
-    const plain = `${prefix}${skill.name}${desc ? `  ${desc}` : ''}${tag}`;
+    const tagText = compatible ? '' : platformTag(skill, ctx.platform);
+    const nameCol = padRight(truncateText(skill.name, nameW), nameW);
+    const descRaw = (skill.description ?? '').replace(/\s+/g, ' ').trim();
+
+    let descPlain = '';
+    let descStyled = '';
+    if (descW > 0) {
+      if (tagText) {
+        const innerW = descW - displayWidth(tagText) - 1;
+        if (innerW >= 4) {
+          const truncatedDesc = truncateText(descRaw, innerW);
+          descPlain = `${truncatedDesc} ${tagText}`;
+          descStyled = `${theme.muted(truncatedDesc)} ${theme.warning(tagText)}`;
+        } else {
+          descPlain = truncateText(tagText, descW);
+          descStyled = theme.warning(descPlain);
+        }
+      } else {
+        descPlain = truncateText(descRaw, descW);
+        descStyled = theme.muted(descPlain);
+      }
+    } else if (tagText) {
+      descPlain = tagText;
+      descStyled = theme.warning(tagText);
+    }
+
+    const plain = `${INDENT}${isCursor ? '>' : ' '}   ${box} ${nameCol}${descPlain ? `  ${descPlain}` : ''}`;
     if (isCursor) return theme.cursor(truncateAnsi(plain, width));
     if (!colorEnabled) return truncateAnsi(plain, width);
     const boxStyled = selected ? theme.selected(box) : theme.muted(box);
-    const nameStyled = compatible ? theme.title(skill.name) : theme.muted(skill.name);
-    const tagStyled = tag ? theme.warning(tag) : '';
-    return truncateAnsi(`${INDENT}  ${boxStyled} ${nameStyled}${desc ? `  ${theme.muted(desc)}` : ''}${tagStyled}`, width);
+    const nameStyled = compatible ? theme.title(nameCol) : theme.muted(nameCol);
+    return truncateAnsi(`${INDENT}    ${boxStyled} ${nameStyled}${descStyled ? `  ${descStyled}` : ''}`, width);
   });
   const body =
     items.length > 0
@@ -677,22 +741,48 @@ function installSkillsScreen(
           ),
         ];
   const current = rows[cursor];
-  const bottom: string[] = [
+  const bottom: string[] = [];
+  if (state.detailOpen) {
+    if (current?.kind === 'skill') {
+      const compatible = isSkillCompatible(current.skill, ctx.platform);
+      const tagText = compatible ? '' : `  ${platformTag(current.skill, ctx.platform)}`;
+      const detailTitle = colorEnabled
+        ? `${INDENT}${theme.muted(`[${current.group}] `)}${theme.title(current.skill.name)}${tagText ? theme.warning(tagText) : ''}`
+        : `${INDENT}[${current.group}] ${current.skill.name}${tagText}`;
+      bottom.push(
+        ...detailDrawerLines({
+          title: detailTitle,
+          description: current.skill.description ?? '',
+          width,
+          rows: termRows,
+          ruleWidth: tableWidth,
+        }),
+      );
+    } else if (current?.kind === 'group') {
+      bottom.push(
+        hr(width, tableWidth),
+        `${INDENT}${theme.accent(`Group ${current.group}`)}  ${theme.muted(`${current.skills.length} skill(s) — press Space to toggle all`)}`,
+      );
+    }
+  }
+  bottom.push(
     `${INDENT}${theme.muted(
       `Selected ${state.selected.length} / ${ctx.snapshot.skills.length} skill(s)${state.selected.length === 0 ? ' (select at least 1)' : ''}`,
     )}`,
-  ];
-  if (current?.kind === 'skill') {
-    const desc = (current.skill.description ?? '').replace(/\s+/g, ' ');
-    bottom.push(
-      `${INDENT}${theme.muted(`${current.group} / ${current.skill.name}: ${truncateText(desc, Math.max(8, width - 8))}`)}`,
-    );
-  } else if (current?.kind === 'group') {
-    bottom.push(`${INDENT}${theme.muted(`Group ${current.group}: ${current.skills.length} skill(s), press Space to toggle all`)}`);
-  }
+  );
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓ move', 'Space toggle', 'a/n all/none', '/ filter', 'Enter next', isSingleFlowEntry(state, ctx) ? 'Esc cancel' : 'Esc back'];
+    : state.detailOpen
+      ? ['↑↓ move', 'Space toggle', 'a/n all/none', 'd/Esc close', '/ filter', 'Enter next']
+      : [
+          '↑↓ move',
+          'Space toggle',
+          'a/n all/none',
+          'd detail',
+          '/ filter',
+          'Enter next',
+          isSingleFlowEntry(state, ctx) ? 'Esc cancel' : 'Esc back',
+        ];
   let skillOrdinal = 0;
   const rangeIndex = rows.map((row) => (row.kind === 'skill' ? ++skillOrdinal : null));
   return renderLayout({ header, top, items: body, cursor, bottom, footerParts, rangeIndex }, ctx);
@@ -1016,7 +1106,7 @@ function columnsForWidth(width: number): LocationKind[] {
 }
 
 function listScreen(state: Extract<TuiState, { kind: 'list' }>, ctx: TuiContext): string[] {
-  const { width } = measured(ctx);
+  const { width, rows: termRows } = measured(ctx);
   const entries = visibleListEntries(state, ctx);
   const rows = visibleListRows(state, ctx);
   const cursor = Math.min(state.cursor, Math.max(0, rows.length - 1));
@@ -1026,13 +1116,18 @@ function listScreen(state: Extract<TuiState, { kind: 'list' }>, ctx: TuiContext)
   const locBlock = headerCells.join('  ');
   // Exact column budget: INDENT(2) + marker(2) + skillW + '  '(2) + locBlock + '  '(2) + statusW
   const fixed = 2 + 2 + 2 + displayWidth(locBlock) + 2 + statusW;
-  const skillW = Math.max(8, width - fixed);
+  let maxSkillLabel = 12;
+  for (const skill of ctx.snapshot.skills) maxSkillLabel = Math.max(maxSkillLabel, displayWidth(skill.name) + 2);
+  const maxAllowedSkillW = Math.max(8, width - fixed);
+  const skillW = Math.min(Math.max(maxSkillLabel, 18), maxAllowedSkillW);
+  const tableWidth = 2 + skillW + 2 + displayWidth(locBlock) + 2 + statusW;
   const env = state.scope === 'project' ? ctx.envProject : ctx.envGlobal;
   const installedInfo = buildInstalledHint(entries);
   const header = headerBlock(
     'Installed skills',
     [`Scope: ${scopeLabel(state.scope)} · root: ${state.scope === 'project' ? env.cwd : env.home}`, installedInfo],
     width,
+    tableWidth,
   );
   const top: string[] = [];
   if (state.filterActive || state.filterText !== '') top.push(filterLine(state.filterText, state.filterActive, width));
@@ -1074,33 +1169,53 @@ function listScreen(state: Extract<TuiState, { kind: 'list' }>, ctx: TuiContext)
   });
   const detailLines: string[] = [];
   const selectedRow = rows[cursor];
-  if (selectedRow?.kind === 'group') {
-    const installedCount = selectedRow.entries.filter((entry) => entry.summary.installed).length;
-    detailLines.push(
-      theme.muted(
-        `${INDENT}Group ${selectedRow.group}: ${selectedRow.entries.length} skill(s) (${installedCount} installed) — press i/Enter to install group`,
-      ),
-    );
+  if (state.detailOpen) {
+    if (selectedRow?.kind === 'group') {
+      const installedCount = selectedRow.entries.filter((entry) => entry.summary.installed).length;
+      detailLines.push(
+        hr(width, tableWidth),
+        `${INDENT}${theme.accent(`Group ${selectedRow.group}`)}  ${theme.muted(`${selectedRow.entries.length} skill(s) (${installedCount} installed) — press i/Enter to install group`)}`,
+      );
+    } else if (selectedRow?.kind === 'entry') {
+      const selected = selectedRow.entry;
+      const invalidDetails = kinds
+        .filter((kind) => selected.cells[kind]?.status === 'invalid')
+        .map((kind) => `${LOCATION_HEADERS[kind]} (${invalidReasonText(selected.cells[kind]?.reason)})`);
+      const extraLines =
+        invalidDetails.length > 0
+          ? [theme.danger(`${INDENT}Invalid: ${truncateText(invalidDetails.join('; '), Math.max(8, width - 12))}`)]
+          : [];
+      const detailTitle =
+        theme.muted(`${INDENT}[${selected.skill.group}] `) +
+        theme.title(selected.skill.name) +
+        theme.muted(`  (${selected.summary.label})`);
+      detailLines.push(
+        ...detailDrawerLines({
+          title: detailTitle,
+          description: selected.skill.description ?? '',
+          extraLines,
+          width,
+          rows: termRows,
+          ruleWidth: tableWidth,
+        }),
+      );
+    }
   } else if (selectedRow?.kind === 'entry') {
     const selected = selectedRow.entry;
     const invalidDetails = kinds
       .filter((kind) => selected.cells[kind]?.status === 'invalid')
       .map((kind) => `${LOCATION_HEADERS[kind]} (${invalidReasonText(selected.cells[kind]?.reason)})`);
-    const desc = truncateText(selected.skill.description.replace(/\s+/g, ' '), Math.max(8, width - 20));
-    detailLines.push(
-      theme.muted(`${INDENT}[${selected.skill.group}] `) +
-        theme.title(selected.skill.name) +
-        (desc ? `  ${theme.muted(desc)}` : ''),
-    );
     if (invalidDetails.length > 0) {
       detailLines.push(theme.danger(`${INDENT}Invalid: ${truncateText(invalidDetails.join('; '), Math.max(8, width - 12))}`));
     }
-  } else {
+  } else if (rows.length === 0) {
     detailLines.push(theme.muted(`${INDENT}No matching skills. Press Esc to clear filter or q to go back.`));
   }
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓ move', 'i/Enter install', 'Tab scope', '/ filter', 'q/Esc back'];
+    : state.detailOpen
+      ? ['↑↓ move', 'i/Enter install', 'd/Esc close', 'Tab scope', '/ filter', 'q back']
+      : ['↑↓ move', 'i/Enter install', 'd detail', 'Tab scope', '/ filter', 'q/Esc back'];
   let ordinal = 0;
   const rangeIndex = rows.map((row) => (row.kind === 'entry' ? ++ordinal : null));
   if (rows.length === 0) {
@@ -1138,6 +1253,7 @@ const TUI_SHORTCUTS: string[] = [
   '  ↑/↓ or k/j     Move cursor (wraps around menus and lists)',
   '  Space          Toggle item (group header toggles entire group; [*] is locked)',
   '  a / n          Select all / none (locked items unchanged)',
+  '  d              Toggle full description drawer (install skills / list)',
   '  /              Filter list (letters do not trigger shortcuts; Esc clears)',
   '  Enter          Confirm / next / install from list',
   '  q / Esc        Go back (exits on main menu)',
