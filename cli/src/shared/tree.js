@@ -135,7 +135,7 @@ export async function readTree(root, options = {}) {
     if (entry.type === 'file') {
       files.set(entry.rel, entry.exec ? 0o755 : 0o644);
     } else {
-      throw new Error(`Skill 目录中存在不支持的文件类型：${entry.abs}`);
+      throw new Error(`Unsupported entry in skill directory: ${entry.abs}`);
     }
   }
 

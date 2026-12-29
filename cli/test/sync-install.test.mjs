@@ -47,6 +47,6 @@ test('CLI and scripts share identical frontmatter parsing and tree metadata rule
 
   if (process.platform !== 'win32') {
     symlinkSync(path.join(root, 'SKILL.md'), path.join(root, 'link.md'));
-    await assert.rejects(() => readTree(root), /不支持的文件类型/);
+    await assert.rejects(() => readTree(root), /Unsupported entry in skill directory/);
   }
 });
