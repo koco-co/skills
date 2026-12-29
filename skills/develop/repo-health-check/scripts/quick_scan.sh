@@ -30,6 +30,9 @@ EXCL=(
   ':(glob,exclude)**/out/**'
 )
 
+# 额外排除 vendored / 上游同步目录：SCAN_EXCLUDE="third_party skills/upstream"
+for d in ${SCAN_EXCLUDE:-}; do EXCL+=(":(exclude)$d"); done
+
 DOC_EXCL=(
   ':(exclude)*.md' ':(exclude)*.mdx' ':(exclude)*.rst' ':(exclude)*.txt'
 )
@@ -110,7 +113,32 @@ git ls-files | grep -Ei '(^|/)(locales?|i18n|lang|translations?)/' | head -n 10 
 echo "monorepo 子包清单(前 10):"
 git ls-files | grep -E '(^|/)(package\.json|pyproject\.toml|go\.mod|Cargo\.toml)$' | grep -v '^[^/]*$' | head -n 10 | sed 's/^/    /'
 
-# ---------------------------------------------------------------- 1 调试与残留
+# ---------------------------------------------------------------- 规范与社区文件
+section "项目规范与代理指令文件（含子目录）"
+git ls-files | grep -Ei '(^|/)(AGENTS|CLAUDE|GEMINI|CONTRIBUTING)\.md$|(^|/)\.(claude|agents|cursor|clinerules|windsurf)/|(^|/)\.(cursorrules|windsurfrules|clinerules|editorconfig)$|(^|/)\.github/(copilot-instructions\.md|instructions/)' | head -n "$LIMIT"
+
+section "GitHub 社区文件（按仓库根或 .github/ 查找）"
+for f in README LICENSE CONTRIBUTING CODE_OF_CONDUCT SECURITY CHANGELOG CODEOWNERS PULL_REQUEST_TEMPLATE ISSUE_TEMPLATE; do
+  hit=$(git ls-files | grep -Ei "^(\.github/|docs/)?${f}([./]|$)" | head -n 1)
+  echo "    ${f}: ${hit:-未找到}"
+done
+
+# ---------------------------------------------------------------- 完整性与测试
+scan_code "疑似未实现 / 半成品" 'NotImplementedError|unimplemented!\(|todo!\(|[Nn]ot[ _-]?(yet[ _-])?[Ii]mplemented|敬请期待|待实现|暂未实现|[Cc]oming [Ss]oon' ':(exclude)*.json' ':(exclude)*.csv'
+scan "合并冲突标记" '^(<<<<<<<|>>>>>>>) '
+
+section "测试概况（按文件名粗略统计，不代表覆盖率）"
+test_re='(^|/)(tests?|__tests__|spec)/|[._-](test|spec)\.[a-z]+$|(^|/)test_[^/]*\.py$|_test\.(go|py)$'
+all_code=$(git ls-files -- "${CODE_EXT[@]}" "${EXCL[@]}")
+echo "    测试文件: $(printf '%s\n' "$all_code" | grep -Ec "$test_re")"
+echo "    其他代码文件: $(printf '%s\n' "$all_code" | grep -Ev "$test_re" | grep -c .)"
+
+section "超过 500 行的代码文件（架构与拆分线索）"
+printf '%s\n' "$all_code" | while IFS= read -r f; do
+  [ -f "$f" ] && n=$(wc -l < "$f") && [ "$n" -gt 500 ] && printf '    %s 行  %s\n' "$((n))" "$f"
+done | sort -rn | head -n "$LIMIT"
+
+# ---------------------------------------------------------------- 调试与残留
 scan_code "临时调试语句" 'console\.(log|debug)\(|(^|[^A-Za-z_])debugger[;[:space:]]*$|pdb\.set_trace\(|(^|[^A-Za-z_.])breakpoint\(\)|dbg!\(|binding\.pry'
 
 section "疑似被注释掉的大段代码（连续 ≥5 行）"
@@ -147,14 +175,14 @@ if [ "$tracked_count" -gt 0 ]; then
   ' | sort -rn | head -n "$LIMIT"
 fi
 
-# ---------------------------------------------------------------- 3 健壮性
+# ---------------------------------------------------------------- 健壮性
 scan_code "空 catch / 吞错（单行形态；多行形态需人工补查）" 'catch[[:space:]]*(\([^)]*\))?[[:space:]]*\{[[:space:]]*\}|\.catch\([[:space:]]*(\([[:space:]]*[A-Za-z_]*[[:space:]]*\)|[A-Za-z_]+)[[:space:]]*=>[[:space:]]*\{[[:space:]]*\}[[:space:]]*\)|except[^:]*:[[:space:]]*pass[[:space:]]*$'
 scan_code "JSON.parse / json.loads 调用（逐一核对是否有保护）" 'JSON\.parse\(|json\.loads\('
 
-# ---------------------------------------------------------------- 4 TODO
+# ---------------------------------------------------------------- TODO
 scan "TODO / FIXME / HACK / XXX" '(^|[^A-Za-z0-9_])(TODO|FIXME|HACK|XXX)([:：(\[[[:space:]]|$)'
 
-# ---------------------------------------------------------------- 7 安全（脱敏）
+# ---------------------------------------------------------------- 安全（脱敏）
 section "疑似密钥/敏感信息（仅输出位置，不输出内容）"
 scan_masked "私钥块" '-----BEGIN ((RSA|EC|DSA|OPENSSH|PGP) )?PRIVATE KEY'
 scan_masked "AWS Access Key" 'AKIA[0-9A-Z]{16}'
@@ -165,9 +193,9 @@ scan_masked "带口令的连接串" '[a-zA-Z][a-zA-Z0-9+.-]*://[^/[:space:]:@]+:
 
 scan "本机绝对路径" '/Users/[A-Za-z0-9._-]+/|/home/[a-z_][a-z0-9_-]*/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\'
 
-# ---------------------------------------------------------------- 8 补充
+# ---------------------------------------------------------------- 补充
 scan_code "类型/Lint 压制" '@ts-ignore|@ts-nocheck|eslint-disable|#[[:space:]]*noqa|#[[:space:]]*type:[[:space:]]*ignore|#!?\[allow\('
 scan_code "被跳过/独占的测试（.only 尤其危险）" '\.(skip|only)\(|(^|[^A-Za-z_])(xit|xdescribe|fit|fdescribe)\(|@pytest\.mark\.skip|t\.Skip\('
 
 echo
-echo "—— 粗筛结束。以上均为线索，请人工复核；未覆盖：重复逻辑、死代码引用分析、文案润色、文档对照、Locale 键对比。"
+echo "—— 粗筛结束。以上均为线索，请人工复核；未覆盖：规范与文档内容质量、风格一致性、架构、测试质量、重复逻辑、死代码引用分析、文案、Locale 键对比。"
