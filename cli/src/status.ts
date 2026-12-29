@@ -62,24 +62,24 @@ export function inspectTarget(_skill: SnapshotSkill, manifest: SkillManifest, ta
 export function invalidReasonText(reason: string | undefined): string {
   switch (reason) {
     case 'symlink':
-      return '目标是符号链接';
+      return 'target is a symlink';
     case 'not-directory':
-      return '目标不是目录';
+      return 'target is not a directory';
     case 'missing-skill-md':
-      return '缺少 SKILL.md';
+      return 'missing SKILL.md';
     case 'invalid-skill-md':
-      return 'SKILL.md 缺少可解析的 name';
+      return 'SKILL.md is missing a parseable name';
     case 'unreadable':
-      return '目标无法读取';
+      return 'target is unreadable';
     default:
-      return '目标无效';
+      return 'invalid target';
   }
 }
 
 export function diffSummaryText(counts: { added: number; modified: number; removed: number } | undefined): string {
   if (!counts) return '';
-  if (counts.added === 0 && counts.modified === 0 && counts.removed === 0) return '目录结构有差异';
-  return `改 ${counts.modified}  增 ${counts.added}  删 ${counts.removed}`;
+  if (counts.added === 0 && counts.modified === 0 && counts.removed === 0) return 'directory structure differs';
+  return `~${counts.modified}  +${counts.added}  -${counts.removed}`;
 }
 
 export function listLocations(env: ScopeEnv, kinds: readonly LocationKind[] = ALL_LOCATION_KINDS) {
@@ -135,15 +135,15 @@ export function summarizeSkillStatus(rows: readonly ListRow[]): SkillStatusSumma
   const valid = existing.filter((row) => row.status === 'same' || row.status === 'differs');
   if (valid.length === 0) {
     return existing.length > 0
-      ? { installed: false, label: '无效', kind: 'invalid' }
-      : { installed: false, label: '未安装', kind: 'none' };
+      ? { installed: false, label: 'invalid', kind: 'invalid' }
+      : { installed: false, label: 'not installed', kind: 'none' };
   }
   const anyDiffers = valid.some((row) => row.status === 'differs');
   const anyInvalid = existing.some((row) => row.status === 'invalid');
-  if (!anyDiffers && !anyInvalid) return { installed: true, label: '最新', kind: 'current' };
+  if (!anyDiffers && !anyInvalid) return { installed: true, label: 'up to date', kind: 'current' };
   const parts: string[] = [];
-  if (anyDiffers) parts.push('有差异');
-  if (anyInvalid) parts.push('无效');
+  if (anyDiffers) parts.push('differs');
+  if (anyInvalid) parts.push('invalid');
   return { installed: true, label: parts.join(' / '), kind: anyDiffers ? 'differs' : 'invalid' };
 }
 

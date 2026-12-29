@@ -102,11 +102,11 @@ test('snapshot manifest preserves executable bits and validates metadata', (t) =
   assert.equal(isPlatformCompatible(['darwin'], 'linux'), false);
   assert.equal(isPlatformCompatible([], 'linux'), true);
   assert.equal(isPlatformCompatible(['linux', 'win32'], 'win32'), true);
-  assert.equal(platformRestrictionLabel(['darwin']), '仅 macOS');
+  assert.equal(platformRestrictionLabel(['darwin']), 'macOS only');
   assert.equal(platformRestrictionLabel([]), null);
 
-  assert.throws(() => parseSnapshotObject({ schemaVersion: 2, commit: 'x', generatedAt: 'y', skills: [] }), /E_SNAPSHOT|版本不受支持/);
-  assert.throws(() => parseSnapshotObject({ schemaVersion: 1, commit: 'x', generatedAt: 'y', skills: [{ name: 'a', group: 'g', description: 'd', platforms: [] }, { name: 'a', group: 'g', description: 'd', platforms: [] }] }), /重复/);
+  assert.throws(() => parseSnapshotObject({ schemaVersion: 2, commit: 'x', generatedAt: 'y', skills: [] }), /E_SNAPSHOT|Unsupported/);
+  assert.throws(() => parseSnapshotObject({ schemaVersion: 1, commit: 'x', generatedAt: 'y', skills: [{ name: 'a', group: 'g', description: 'd', platforms: [] }, { name: 'a', group: 'g', description: 'd', platforms: [] }] }), /Duplicate/);
 });
 
 test('four target states: missing, same, differs and invalid', (t) => {
@@ -225,7 +225,7 @@ test('install plan protects differing targets; --force overwrites but never inva
   const emptyDiff = inspectTarget(snapshot.getSkill('alpha'), snapshot.manifest(snapshot.getSkill('alpha')), targetAlpha);
   assert.equal(emptyDiff.status, 'differs');
   assert.deepEqual(emptyDiff.counts, { added: 0, modified: 0, removed: 0 });
-  assert.equal(diffSummaryText(emptyDiff.counts), '目录结构有差异');
+  assert.equal(diffSummaryText(emptyDiff.counts), 'directory structure differs');
   rmSync(emptyDir, { recursive: true, force: true });
 
   // install dry-run with mixed new (beta) and overwrite (alpha) reports separate counts
@@ -233,8 +233,8 @@ test('install plan protects differing targets; --force overwrites but never inva
   const mixedPlan = buildInstallPlan({ snapshot, env, skillNames: ['alpha', 'beta'], force: true });
   const mixedReport = await executePlan(mixedPlan, { snapshot, env, dryRun: true });
   const mixedText = formatReportText(mixedReport);
-  assert.match(mixedText, /将安装 1，覆盖 1/);
-  assert.ok(!mixedText.includes('将安装 2'));
+  assert.match(mixedText, /would install 1, overwrite 1/);
+  assert.ok(!mixedText.includes('would install 2'));
 
   // invalid targets are conflicts even with --force
   rmSync(target, { recursive: true, force: true });
@@ -771,19 +771,19 @@ test('self-update detection covers npx, npm/pnpm/yarn/bun global, local and unkn
 
   const dryReport = buildSelfReport(npmGlobal, { dryRun: true, execute: false });
   assert.equal(dryReport.executed, false);
-  assert.match(dryReport.message, /将执行: npm install -g/);
+  assert.match(dryReport.message, /Would run: npm install -g/);
   const executed = buildSelfReport(npmGlobal, { dryRun: false, execute: true, exitCode: 0 });
   assert.equal(executed.executed, true);
   assert.equal(executed.exitCode, 0);
-  assert.match(executed.message, /已执行/);
+  assert.match(executed.message, /Executed/);
   const failed = buildSelfReport(npmGlobal, { dryRun: false, execute: true, exitCode: 1 });
   assert.equal(failed.executed, true);
   assert.equal(failed.exitCode, 1);
-  assert.match(failed.message, /升级命令失败/);
+  assert.match(failed.message, /Upgrade command failed/);
   const failedText = formatSelfText(npmGlobal, failed);
-  assert.match(failedText, /自更新 CLI/);
-  assert.match(failedText, /失败（退出码 1）/);
-  assert.ok(!failedText.includes('未执行升级'));
+  assert.match(failedText, /CLI Self-Update/);
+  assert.match(failedText, /failed \(exit 1\)/);
+  assert.ok(!failedText.includes('Skipped upgrade'));
   const unsupported = buildSelfReport(npx, { dryRun: false, execute: false });
   assert.equal(unsupported.executed, false);
   assert.match(unsupported.message, /npx @koco-co\/skills@latest/);

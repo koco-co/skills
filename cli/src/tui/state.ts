@@ -63,8 +63,8 @@ export const LOCATION_LABELS: Readonly<Record<LocationKind, string>> = {
 };
 
 export const SCOPE_LABELS: Readonly<Record<Scope, string>> = {
-  project: '项目级',
-  global: '全局',
+  project: 'project',
+  global: 'global',
 };
 
 export interface TuiContext {
@@ -246,7 +246,7 @@ export function isSkillCompatible(skill: SnapshotSkill, platform: NodeJS.Platfor
 export function platformTag(skill: SnapshotSkill, platform: NodeJS.Platform): string {
   if (isSkillCompatible(skill, platform)) return '';
   const labels = (skill.platforms ?? []).map((id) => PLATFORM_LABELS[id] ?? id);
-  return labels.length > 0 ? `[仅 ${labels.join('/')}]` : '';
+  return labels.length > 0 ? `[${labels.join('/')} only]` : '';
 }
 
 /** Default skill selection for the install picker: all platform-compatible skills. */
@@ -546,25 +546,25 @@ export function conflictOptionsFor(item: PlanItem): Array<{ value: ConflictChoic
   const overwritable = item.status === 'differs' && item.conflictCode === 'E_CONFLICT';
   if (overwritable) {
     return [
-      { value: 'skip', label: '跳过此项' },
-      { value: 'overwrite', label: '覆盖此项' },
-      { value: 'overwrite-all', label: '覆盖全部冲突' },
-      { value: 'skip-all', label: '跳过全部冲突' },
-      { value: 'cancel', label: '取消本次安装' },
+      { value: 'skip', label: 'Skip this item' },
+      { value: 'overwrite', label: 'Overwrite this item' },
+      { value: 'overwrite-all', label: 'Overwrite all conflicts' },
+      { value: 'skip-all', label: 'Skip all conflicts' },
+      { value: 'cancel', label: 'Cancel install' },
     ];
   }
   return [
-    { value: 'skip', label: '跳过此项' },
-    { value: 'skip-all', label: '跳过全部冲突' },
-    { value: 'cancel', label: '取消本次安装' },
+    { value: 'skip', label: 'Skip this item' },
+    { value: 'skip-all', label: 'Skip all conflicts' },
+    { value: 'cancel', label: 'Cancel install' },
   ];
 }
 
 export function uninstallConflictOptions(): Array<{ value: ConflictChoice; label: string }> {
   return [
-    { value: 'skip', label: '跳过此项' },
-    { value: 'skip-all', label: '跳过全部冲突' },
-    { value: 'cancel', label: '取消本次卸载' },
+    { value: 'skip', label: 'Skip this item' },
+    { value: 'skip-all', label: 'Skip all conflicts' },
+    { value: 'cancel', label: 'Cancel uninstall' },
   ];
 }
 
@@ -652,7 +652,7 @@ function noticeState(title: string, lines: string[], exitCode = 0): TuiState {
 
 function noticeFromError(err: unknown): TuiState {
   const info = errorInfoFromUnknown(err, { code: 'E_INTERNAL' });
-  return noticeState('无法继续', [`[失败] ${info.code}: ${info.message}`], 0);
+  return noticeState('Cannot continue', [`[failed] ${info.code}: ${info.message}`], 0);
 }
 
 function enterMain(): TuiTransition {
@@ -822,12 +822,12 @@ function enterUpdateScope(state: Extract<TuiState, { kind: 'update-scope' }>, ct
   const scope: Scope = state.cursor === 1 ? 'global' : 'project';
   const choices = updateChoices(ctx, scope);
   if (choices.length === 0) {
-    const scopeText = scope === 'project' ? '当前项目' : '全局';
+    const scopeText = scope === 'project' ? 'project' : 'global';
     return {
-      state: noticeState('更新 Skill', [
-        `${scopeText}范围内所有已安装 Skill 均与内置版本一致`,
+      state: noticeState('Update skills', [
+        `All installed skills in ${scopeText} scope match the built-in snapshot.`,
         '',
-        '要获得新内容须先执行: sk update --self',
+        'To get newer content, run: sk update --self',
       ]),
     };
   }
@@ -945,7 +945,7 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
         return { state: { ...base, selected: state.selected.filter((name) => !visibleNames.has(name)) } };
       }
       if (key.name === 'enter') {
-        if (state.selected.length === 0) return { state: { ...state, hint: '请至少选择 1 个 Skill' } };
+        if (state.selected.length === 0) return { state: { ...state, hint: 'Select at least 1 skill' } };
         const agents = visibleAgents(state.agentFilterText);
         return {
           state: {
@@ -1183,7 +1183,7 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
       if (key.name === 'enter') {
         if (allChoices.length === 0) return { state: base };
         const ordered = orderedSelection(ctx, state.selected);
-        if (ordered.length === 0) return { state: { ...state, hint: '请至少选择 1 个 Skill' } };
+        if (ordered.length === 0) return { state: { ...state, hint: 'Select at least 1 skill' } };
         const kinds = uninstallLocationKinds(ctx, state.scope, ordered);
         return {
           state: {
@@ -1239,7 +1239,7 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
       }
       if (key.name === 'enter') {
         const chosen = canonicalKinds(state.selectedKinds.filter((kind) => kinds.includes(kind)));
-        if (chosen.length === 0) return { state: { ...state, hint: '请至少选择一个安装位置' } };
+        if (chosen.length === 0) return { state: { ...state, hint: 'Select at least 1 location' } };
         let plan: Plan;
         try {
           plan = uninstallPreviewFor(ctx, state.scope, state.skillNames, chosen);
@@ -1422,7 +1422,7 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
       }
       if (key.name === 'enter') {
         const ordered = orderedSelection(ctx, state.selected);
-        if (ordered.length === 0) return { state: { ...state, hint: '请至少选择 1 个 Skill' } };
+        if (ordered.length === 0) return { state: { ...state, hint: 'Select at least 1 skill' } };
         let plan: Plan;
         try {
           plan = updatePreviewFor(ctx, state.scope, ordered);

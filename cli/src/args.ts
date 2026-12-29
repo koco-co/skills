@@ -112,7 +112,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
         if (token === '--skill') {
           const next = argv[i + 1];
           if (next === undefined || next === '' || next.startsWith('-')) {
-            recordError(usageError('--skill 需要一个 Skill 名称', '示例: sk install --skill git-dev-workflow --yes'));
+            recordError(usageError('--skill requires a skill name', 'Example: sk install --skill git-dev-workflow --yes'));
           } else {
             value = next;
             i += 1;
@@ -120,7 +120,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
         } else {
           value = token.slice('--skill='.length);
           if (value === '') {
-            recordError(usageError('--skill 需要一个 Skill 名称', '示例: sk install --skill git-dev-workflow --yes'));
+            recordError(usageError('--skill requires a skill name', 'Example: sk install --skill git-dev-workflow --yes'));
             value = undefined;
           }
         }
@@ -132,7 +132,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
         if (token === '--group') {
           const next = argv[i + 1];
           if (next === undefined || next === '' || next.startsWith('-')) {
-            recordError(usageError('--group 需要一个分组名称', '示例: sk install --group develop --yes'));
+            recordError(usageError('--group requires a group name', 'Example: sk install --group develop --yes'));
           } else {
             value = next;
             i += 1;
@@ -140,7 +140,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
         } else {
           value = token.slice('--group='.length);
           if (value === '') {
-            recordError(usageError('--group 需要一个分组名称', '示例: sk install --group develop --yes'));
+            recordError(usageError('--group requires a group name', 'Example: sk install --group develop --yes'));
             value = undefined;
           }
         }
@@ -152,7 +152,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
         (options[flag] as boolean) = true;
         continue;
       }
-      recordError(usageError(`未知选项: ${token}`, '运行 `sk help` 查看可用选项'));
+      recordError(usageError(`Unknown option: ${token}`, 'Run `sk help` for available options'));
       continue;
     }
 
@@ -162,7 +162,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
         (options[flag] as boolean) = true;
         continue;
       }
-      recordError(usageError(`未知选项: ${token}`, '运行 `sk help` 查看可用选项'));
+      recordError(usageError(`Unknown option: ${token}`, 'Run `sk help` for available options'));
       continue;
     }
 
@@ -172,9 +172,9 @@ export function parseArgs(argv: readonly string[]): ParseResult {
         options.command = token;
       } else {
         recordError(
-          new AppError('E_UNKNOWN_COMMAND', `未知命令: ${token}`, {
+          new AppError('E_UNKNOWN_COMMAND', `Unknown command: ${token}`, {
             exitCode: EXIT.USAGE,
-            hint: '运行 `sk help` 查看可用命令',
+            hint: 'Run `sk help` for available commands',
           }),
         );
       }
@@ -203,14 +203,14 @@ export function parseArgs(argv: readonly string[]): ParseResult {
     if (options.installed) {
       return {
         options,
-        error: usageError('--installed 仅适用于 list 命令'),
+        error: usageError('--installed is only valid with the list command'),
       };
     }
     if (options.self) {
       if (command !== 'update') {
         return {
           options,
-          error: conflictError('E_OPTION_CONFLICT', '--self 仅适用于 update 命令', '示例: sk update --self'),
+          error: conflictError('E_OPTION_CONFLICT', '--self is only valid with the update command', 'Example: sk update --self'),
         };
       }
       if (options.global || options.skillNames.length > 0 || options.groups.length > 0 || options.agents.length > 0) {
@@ -218,8 +218,8 @@ export function parseArgs(argv: readonly string[]): ParseResult {
           options,
           error: conflictError(
             'E_OPTION_CONFLICT',
-            '--self 不能与 agent、--skill、--group、-g 同时使用',
-            '示例: sk update --self',
+            '--self cannot be combined with agents, --skill, --group, or -g',
+            'Example: sk update --self',
           ),
         };
       }
@@ -229,7 +229,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
 
   if (command === 'list') {
     const bad: string[] = [];
-    if (options.positionals.length > 0) bad.push('位置参数');
+    if (options.positionals.length > 0) bad.push('positional arguments');
     if (options.force) bad.push('--force');
     if (options.yes) bad.push('--yes');
     if (options.dryRun) bad.push('--dry-run');
@@ -238,7 +238,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
     if (bad.length > 0) {
       return {
         options,
-        error: usageError(`list 命令不支持: ${bad.join('、')}`, '示例: sk list [-g] [--installed] [--json]'),
+        error: usageError(`list does not support: ${bad.join(', ')}`, 'Example: sk list [-g] [--group <name>...] [--installed] [--json]'),
       };
     }
     return { options };
@@ -247,14 +247,14 @@ export function parseArgs(argv: readonly string[]): ParseResult {
   if (command === 'help') {
     options.agents = [];
     if (options.positionals.length > 1) {
-      return { options, error: usageError('help 命令最多接受一个命令名', '示例: sk help install') };
+      return { options, error: usageError('help accepts at most one command name', 'Example: sk help install') };
     }
     return { options };
   }
 
   if (command === 'version') {
     if (options.positionals.length > 0) {
-      return { options, error: usageError('version 命令不接受位置参数', '示例: sk version') };
+      return { options, error: usageError('version does not accept positional arguments', 'Example: sk version') };
     }
     return { options };
   }
@@ -311,9 +311,9 @@ export function validateAgentIds(
   const result: string[] = [];
   for (const agent of agents) {
     if (!validIds.includes(agent)) {
-      throw new AppError('E_UNKNOWN_AGENT', `未知的 agent: ${agent}`, {
+      throw new AppError('E_UNKNOWN_AGENT', `Unknown agent: ${agent}`, {
         exitCode: EXIT.USAGE,
-        hint: `可用 agent: ${validIds.join('、')}；示例: ${equivalentCommand(examples.command, examples.fallbackAgents, { yes: true })}`,
+        hint: `Valid agents: ${validIds.join(', ')}; Example: ${equivalentCommand(examples.command, examples.fallbackAgents, { yes: true })}`,
       });
     }
     if (!seen.has(agent)) {

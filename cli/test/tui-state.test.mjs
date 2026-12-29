@@ -303,7 +303,7 @@ test('using "n" then "a" and group rows: selection helpers work and preview is r
   assert.deepEqual(state.selected, []);
   let tr = press(state, KEY.enter, ctx);
   assert.equal(tr.state.kind, 'install-skills');
-  assert.match(tr.state.hint ?? '', /请至少选择 1 个 Skill/);
+  assert.match(tr.state.hint ?? '', /Select at least 1 skill/);
 
   // Cursor starts on a group row (first row of grouped list); Space toggles the whole group.
   const rows = visibleInstallSkillRows(state, ctx);
@@ -433,8 +433,8 @@ test('update list shows the local-modification warning, preview returns on Enter
 
   // The list screen must warn that updating overwrites local modifications (requirement 6.5).
   const listText = stripAnsi(renderTui(state, ctx, { color: false }).join('\n'));
-  assert.match(listText, /\[!\] 更新会覆盖本地修改/);
-  assert.match(listText, /已选 2 \/ 2 个有差异的 Skill/);
+  assert.match(listText, /\[!\] Updating overwrites local changes/);
+  assert.match(listText, /Selected 2 \/ 2 differing skill\(s\)/);
   assert.match(listText, /skill-01/);
   assert.match(listText, /skill-06/);
   assert.ok(!listText.includes('skill-11'), 'same-content installs are not listed for update');
@@ -447,9 +447,9 @@ test('update list shows the local-modification warning, preview returns on Enter
   assert.equal(preview.plan.items.length, 2);
   assert.deepEqual(preview.plan.items.map((item) => item.action), ['update', 'update']);
   const previewText = stripAnsi(renderTui(preview, ctx, { color: false }).join('\n'));
-  assert.match(previewText, /更新预览/);
-  assert.match(previewText, /更新会用内置版本覆盖本地差异/);
-  assert.match(previewText, /确认更新\? \[y\/N\]/);
+  assert.match(previewText, /Update preview/);
+  assert.match(previewText, /Updating overwrites local changes/);
+  assert.match(previewText, /Proceed with update\? \[y\/N\]/);
 
   // Enter / n / q / Esc on preview go back, do not execute.
   for (const key of [KEY.enter, KEY.esc, ch('n'), ch('q')]) {
@@ -467,7 +467,7 @@ test('update list shows the local-modification warning, preview returns on Enter
   assert.deepEqual(state.selected, []);
   tr = press(state, KEY.enter, ctx);
   assert.equal(tr.state.kind, 'update-skills');
-  assert.match(tr.state.hint ?? '', /请至少选择 1 个/);
+  assert.match(tr.state.hint ?? '', /Select at least 1/);
 
   // Tab switches scope; this project's global scope has no differing installs.
   state = press(state, KEY.tab, ctx).state;
@@ -500,9 +500,9 @@ test('uninstall flow: modified Skill needs y/Y at the extra confirmation; Enter/
 
   // Preview text warns about deletion and shows [y/N].
   const previewText = stripAnsi(renderTui(preview, ctx, { color: false }).join('\n'));
-  assert.match(previewText, /卸载预览/);
-  assert.match(previewText, /内容已被修改/);
-  assert.match(previewText, /确认\? \[y\/N\]/);
+  assert.match(previewText, /Uninstall preview/);
+  assert.match(previewText, /have local changes/);
+  assert.match(previewText, /Remove .* directory\(s\)\? This cannot be undone\. \[y\/N\]/);
 
   // Pressing Enter on the preview goes back to the locations screen, not execute.
   let tr = press(preview, KEY.enter, ctx);
@@ -520,10 +520,10 @@ test('uninstall flow: modified Skill needs y/Y at the extra confirmation; Enter/
   assert.equal(tr.intent, undefined);
 
   const extraText = stripAnsi(renderTui(extra, ctx, { color: false }).join('\n'));
-  assert.match(extraText, /二次确认：删除已修改的 Skill/);
-  assert.match(extraText, /确认删除\? \[y\/N\]/);
-  assert.match(extraText, /Y 确认删除/);
-  assert.match(extraText, /N\/Esc 返回预览/);
+  assert.match(extraText, /Confirm removing modified skills/);
+  assert.match(extraText, /Confirm removal\? \[y\/N\]/);
+  assert.match(extraText, /Y confirm removal/);
+  assert.match(extraText, /N\/Esc back to preview/);
 
   // [y/N] defaults to No: Enter, n, N, Esc and q all return to the preview without executing.
   for (const key of [KEY.enter, ch('n'), ch('N'), KEY.esc, ch('q'), ch('Q')]) {
@@ -581,7 +581,7 @@ test('uninstall picker lists only installed skills; tab toggles scope; uninstall
   assert.deepEqual(state.selectedKinds, []);
   tr = press(state, KEY.enter, ctx);
   assert.equal(tr.state.kind, 'uninstall-locations');
-  assert.match(tr.state.hint ?? '', /请至少选择一个安装位置/);
+  assert.match(tr.state.hint ?? '', /Select at least 1 location/);
 
   // Esc returns to the skill picker with selections preserved.
   tr = press(tr.state, KEY.esc, ctx);
@@ -644,7 +644,7 @@ test('layout hides the banner below 60 columns, truncates long lines and keeps e
   const wideText = renderTui(initialTuiState(), wide.ctx, { color: false }).join('\n');
   assert.match(wideText, /@koco-co\/skills/);
   assert.match(wideText, /v0\.2\.0/);
-  assert.match(wideText, /内置 15 个 Skill/);
+  assert.match(wideText, /15 built-in skills/);
   assert.match(wideText, /\/ ___\|/);
 
   // Narrow main menu: compact title, no ASCII banner or count subtitle, all lines fit.
@@ -653,7 +653,7 @@ test('layout hides the banner below 60 columns, truncates long lines and keeps e
   const narrowText = narrowLines.join('\n');
   assert.match(narrowText, /@koco-co\/skills  v0\.2\.0/);
   assert.ok(!narrowText.includes('/ ___|'));
-  assert.ok(!narrowText.includes('内置 15 个 Skill'));
+  assert.ok(!narrowText.includes('15 built-in skills'));
   for (const line of narrowLines) {
     assert.ok(displayWidth(stripAnsi(line)) <= 50, `line wider than 50 columns: ${JSON.stringify(line)}`);
   }
@@ -669,8 +669,8 @@ test('layout hides the banner below 60 columns, truncates long lines and keeps e
   // Very narrow terminals (<40) do not crash; a hint is shown instead.
   const tiny = makeCtx(t, { columns: 30, rows: 24 });
   const tinyText = renderTui(initialTuiState(), tiny.ctx, { color: false }).join('\n');
-  assert.match(tinyText, /终端宽度不足（当前 30 列）/);
-  assert.match(tinyText, /至少 40 列/);
+  assert.match(tinyText, /Terminal too narrow \(30 cols\)/);
+  assert.match(tinyText, /at least 40 columns/);
 });
 
 test('scrolling uses skill ordinals and shows "start-end / total" when content exceeds the screen', (t) => {
@@ -695,15 +695,15 @@ test('help and version screens render full content and popup notices support Ent
   const { ctx } = makeCtx(t);
   let state = press(initialTuiState(), ch('5'), ctx).state;
   const help = stripAnsi(renderTui(state, ctx, { color: false }).join('\n'));
-  assert.match(help, /帮助/);
-  assert.match(help, /Enter\/Q\/Esc 返回主菜单/);
+  assert.match(help, /Help/);
+  assert.match(help, /Enter\/Q\/Esc main menu/);
   assert.ok(helpBody(ctx).length > 20, 'help body is substantial');
   state = press(state, KEY.enter, ctx).state;
   assert.equal(state.kind, 'main');
 
   state = press(initialTuiState(), ch('6'), ctx).state;
   const version = stripAnsi(renderTui(state, ctx, { color: false }).join('\n'));
-  assert.match(version, /版本信息/);
+  assert.match(version, /Version/);
   assert.match(version, /0\.2\.0/);
   assert.ok(versionBody(ctx).join('\n').includes('15'), 'version body mentions built-in skill count');
   for (const key of [KEY.enter, KEY.esc, ch('q')]) {
@@ -711,10 +711,10 @@ test('help and version screens render full content and popup notices support Ent
   }
 
   // Result/notice screens: Enter returns to main, Q exits with the report/notice code.
-  const notice = { kind: 'notice', title: '更新 Skill', lines: ['范围内没有可更新的 Skill'], cursor: 0, exitCode: 0 };
+  const notice = { kind: 'notice', title: 'Update skills', lines: ['No updates available'], cursor: 0, exitCode: 0 };
   const noticeText = stripAnsi(renderTui(notice, ctx, { color: false }).join('\n'));
-  assert.match(noticeText, /更新 Skill/);
-  assert.match(noticeText, /范围内没有可更新的 Skill/);
+  assert.match(noticeText, /Update skills/);
+  assert.match(noticeText, /No updates available/);
   assert.equal(press(notice, KEY.enter, ctx).state.kind, 'main');
   assert.deepEqual(press(notice, ch('q'), ctx).intent, { type: 'exit', code: 0 });
 
@@ -730,14 +730,14 @@ test('list screen supports filtering and Tab scope switching; empty project/glob
   assert.equal(state.scope, 'project');
   const projectText = stripAnsi(renderTui(state, ctx, { color: false }).join('\n'));
   assert.match(projectText, /\byes\b/);
-  assert.match(projectText, /最新/);
+  assert.match(projectText, /up to date/);
   assert.match(projectText, /skill-01/);
 
   // Tab switches to global scope (nothing installed there).
   state = press(state, KEY.tab, ctx).state;
   assert.equal(state.scope, 'global');
   const globalText = stripAnsi(renderTui(state, ctx, { color: false }).join('\n'));
-  assert.ok(globalText.includes('全局级') || globalText.includes('~'));
+  assert.ok(globalText.includes('global') || globalText.includes('~'));
 
   // Filter input works in list too.
   state = press(state, KEY.tab, ctx).state;
@@ -761,11 +761,11 @@ test('list screen supports filtering and Tab scope switching; empty project/glob
   const wideListLines = renderPlain(state, { ...ctx, columns: 120, rows: 30 });
   assert.ok(wideListLines.some((line) => line.includes('group-a')), 'group header rendered');
   for (const line of wideListLines) {
-    assert.ok(!/最新\s+…$/.test(line) && !/状态\s+…$/.test(line), `unexpected right-edge truncation: ${line}`);
+    assert.ok(!/up to date\s+…$/.test(line) && !/Status\s+…$/.test(line), `unexpected right-edge truncation: ${line}`);
   }
   const eightyListLines = renderPlain(state, { ...ctx, columns: 80, rows: 30 });
   for (const line of eightyListLines) {
-    assert.ok(!/最新\s+…$/.test(line) && !/状态\s+…$/.test(line), `unexpected 80-col truncation: ${line}`);
+    assert.ok(!/up to date\s+…$/.test(line) && !/Status\s+…$/.test(line), `unexpected 80-col truncation: ${line}`);
   }
   // Cursor starts on group header "group-a"; pressing i/Enter jumps to install-agents with whole group selected.
   const groupJump = press(state, ch('i'), ctx).state;
@@ -777,7 +777,7 @@ test('list screen supports filtering and Tab scope switching; empty project/glob
   // Moving down onto skill-01 shows invalid detail reason for .claude.
   const onSkill = press(state, KEY.down, ctx).state;
   const skillText = renderPlain(onSkill, { ...ctx, columns: 120, rows: 30 }).join('\n');
-  assert.match(skillText, /无效:.*\.claude/);
+  assert.match(skillText, /Invalid:.*\.claude/);
   // Pressing Enter on a skill row jumps to install-agents for just that single skill.
   const singleJump = press(onSkill, KEY.enter, ctx).state;
   assert.equal(singleJump.kind, 'install-agents');
@@ -795,7 +795,7 @@ test('readme examples: plain help/version text generated by the shared core is s
   assert.match(help, /sk uninstall/);
   assert.match(help, /sk update --self/);
   assert.match(help, /--dry-run/);
-  assert.match(help, /退出码/);
+  assert.match(help, /Exit codes/);
   const version = versionBody(ctx).join('\n');
   assert.match(version, /@koco-co\/skills/);
   assert.match(version, /0\.2\.0/);
@@ -817,8 +817,8 @@ test('singleFlow entry screens show Cancel instead of Back in the footer', (t) =
         skillFilterText: '',
         skillFilterActive: false,
       },
-      normal: /Esc 返回上一步/,
-      entry: /Esc 取消/,
+      normal: /Esc back/,
+      entry: /Esc cancel/,
     },
     {
       state: {
@@ -829,8 +829,8 @@ test('singleFlow entry screens show Cancel instead of Back in the footer', (t) =
         filterText: '',
         filterActive: false,
       },
-      normal: /Esc 返回/,
-      entry: /Esc 取消/,
+      normal: /Esc back/,
+      entry: /Esc cancel/,
     },
     {
       state: {
@@ -841,14 +841,14 @@ test('singleFlow entry screens show Cancel instead of Back in the footer', (t) =
         filterText: '',
         filterActive: false,
       },
-      normal: /Esc 返回/,
-      entry: /Esc 取消/,
+      normal: /Esc back/,
+      entry: /Esc cancel/,
     },
   ];
   for (const item of cases) {
     const normalText = renderPlain(item.state, { ...ctx, singleFlow: false }).join('\n');
     assert.match(normalText, item.normal);
-    assert.ok(!normalText.includes('Esc 取消'));
+    assert.ok(!normalText.includes('Esc cancel'));
 
     const entryText = renderPlain(item.state, {
       ...ctx,
@@ -856,7 +856,7 @@ test('singleFlow entry screens show Cancel instead of Back in the footer', (t) =
       entryKind: item.state.kind,
     }).join('\n');
     assert.match(entryText, item.entry);
-    assert.ok(!entryText.includes('返回上一步'));
+    assert.ok(!entryText.includes('Esc back'));
 
     // Deeper step inside singleFlow still shows Back instead of Cancel.
     const nestedText = renderPlain(item.state, {

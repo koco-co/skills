@@ -112,11 +112,11 @@ function reportFailure(runtime: Runtime, error: AppError, context: FailureContex
     runtime.stdout.write(`${JSON.stringify(payload)}\n`);
     return error.exitCode;
   }
-  let text = `错误: ${error.message}\n`;
-  if (error.hint) text += `提示: ${error.hint}\n`;
+  let text = `Error: ${error.message}\n`;
+  if (error.hint) text += `Hint: ${error.hint}\n`;
   runtime.stderr.write(text);
   if (runtime.debug) {
-    if (error.details) runtime.stderr.write(`调试信息: ${error.details}\n`);
+    if (error.details) runtime.stderr.write(`Debug: ${error.details}\n`);
     if (error.stack) runtime.stderr.write(`${error.stack}\n`);
   }
   return error.exitCode;
@@ -164,10 +164,10 @@ export function versionPayload(runtime: Runtime, lookup?: SnapshotLookup): Versi
 export function formatVersionText(payload: VersionPayload): string {
   const lines: string[] = [`${payload.name} ${payload.version}`];
   if (payload.snapshot) {
-    lines.push(`内置快照: ${payload.snapshot.commit}（${payload.snapshot.generatedAt}）`);
-    lines.push(`Skill 数量: ${payload.snapshot.skillCount} 个`);
+    lines.push(`Snapshot: ${payload.snapshot.commit} (${payload.snapshot.generatedAt})`);
+    lines.push(`Skills: ${payload.snapshot.skillCount}`);
   } else {
-    lines.push(`内置快照: 不可用（${payload.snapshotError ?? '未知错误'}）`);
+    lines.push(`Snapshot: unavailable (${payload.snapshotError ?? 'unknown error'})`);
   }
   lines.push(`Node: ${payload.node}`);
   return lines.join('\n');
@@ -225,7 +225,7 @@ function emitVersion(runtime: Runtime, payload: VersionPayload, json: boolean): 
 }
 
 function cancelled(runtime: Runtime): number {
-  runtime.stderr.write('已取消操作，未写入任何文件。\n');
+  runtime.stderr.write('Cancelled; no files were written.\n');
   return EXIT.INTERRUPTED;
 }
 
@@ -236,7 +236,7 @@ function handlePromptError(runtime: Runtime, err: unknown, context: FailureConte
     // Terminal restore is best effort.
   }
   if (err instanceof AppError && err.code === 'E_CANCELLED') {
-    runtime.stderr.write('已取消操作，未写入任何文件。\n');
+    runtime.stderr.write('Cancelled; no files were written.\n');
     return EXIT.INTERRUPTED;
   }
   return reportFailure(runtime, toAppError(err), context);
@@ -287,9 +287,9 @@ export async function runCli(
       if (hasOtherOptions) {
         return reportFailure(
           runtime,
-          new AppError('E_USAGE', '该选项需要配合具体命令使用', {
+          new AppError('E_USAGE', 'This option requires a subcommand', {
             exitCode: EXIT.USAGE,
-            hint: '运行 `sk help` 查看可用命令',
+            hint: 'Run `sk help` for available commands',
           }),
           baseContext,
         );
@@ -297,9 +297,9 @@ export async function runCli(
       if (options.json) {
         return reportFailure(
           runtime,
-          new AppError('E_USAGE', '缺少命令', {
+          new AppError('E_USAGE', 'Missing command', {
             exitCode: EXIT.USAGE,
-            hint: '可用命令: install、uninstall、update、list、help、version',
+            hint: 'Commands: install, uninstall, update, list, help, version',
           }),
           baseContext,
         );
@@ -307,7 +307,7 @@ export async function runCli(
       if (!runtime.isTTY) {
         // Non-interactive without a command: print help and exit with usage code (requirement 6.7).
         emitHelp(runtime, helpPayload(null), false);
-        runtime.stderr.write('非交互环境（非 TTY）下未指定命令；请运行 `sk install --yes` 等命令，或 `sk help` 查看用法。\n');
+        runtime.stderr.write('No command specified in non-interactive mode (non-TTY). Run e.g. `sk install --yes` or `sk help`.\n');
         return EXIT.USAGE;
       }
       // Interactive terminal: always enter the TUI; narrow widths are handled by the renderer.
@@ -320,9 +320,9 @@ export async function runCli(
       if (!isHelpTopic(topic)) {
         return reportFailure(
           runtime,
-          new AppError('E_USAGE', `未知的帮助主题: ${topic}`, {
+          new AppError('E_USAGE', `Unknown help topic: ${topic}`, {
             exitCode: EXIT.USAGE,
-            hint: `可用主题: ${HELP_TOPICS.join('、')}`,
+            hint: `Available topics: ${HELP_TOPICS.join(', ')}`,
           }),
           baseContext,
         );
@@ -418,27 +418,27 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
   // --json write commands are non-interactive and must opt in explicitly.
   if (json && !options.yes && !dryRun) {
     return fail(
-      new AppError('E_CONFIRM_REQUIRED', '--json 用于写命令时必须同时指定 --yes 或 --dry-run', {
+      new AppError('E_CONFIRM_REQUIRED', '--json with write commands requires --yes or --dry-run', {
         exitCode: EXIT.USAGE,
-        hint: `示例: ${equivalentCommand(command, options.agents, equivalentOptions)} --json`,
+        hint: `Example: ${equivalentCommand(command, options.agents, equivalentOptions)} --json`,
       }),
     );
   }
 
   if (!options.yes && !dryRun && !interactive) {
     return fail(
-      new AppError('E_CONFIRM_REQUIRED', `非交互环境下执行 ${command} 需要 --yes 或 --dry-run`, {
+      new AppError('E_CONFIRM_REQUIRED', `Non-interactive ${command} requires --yes or --dry-run`, {
         exitCode: EXIT.USAGE,
-        hint: `等价命令: ${equivalentCommand(command, options.agents, equivalentOptions)}`,
+        hint: `Equivalent: ${equivalentCommand(command, options.agents, equivalentOptions)}`,
       }),
     );
   }
 
   if (command === 'uninstall' && !interactive && options.skillNames.length === 0 && options.groups.length === 0) {
     return fail(
-      new AppError('E_USAGE', '非交互卸载必须使用 --skill 或 --group 指定要卸载的 Skill', {
+      new AppError('E_USAGE', 'Non-interactive uninstall requires --skill or --group', {
         exitCode: EXIT.USAGE,
-        hint: `示例: ${equivalentCommand('uninstall', options.agents, equivalentOptions)}`,
+        hint: `Example: ${equivalentCommand('uninstall', options.agents, equivalentOptions)}`,
       }),
     );
   }
@@ -447,7 +447,7 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
   if (scope === 'project' && samePath(runtime.cwd, runtime.home, runtime.platform)) {
     if (dryRun) {
       runtime.stderr.write(
-        '警告: 当前目录等于 $HOME，项目级与全局级路径相同；建议使用 -g 明确全局范围。\n',
+        'Warning: current directory is $HOME; project and global paths are identical. Consider passing -g.\n',
       );
     } else if (interactive) {
       try {
@@ -458,9 +458,9 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
       }
     } else {
       return fail(
-        new AppError('E_CONFIRM_REQUIRED', '当前目录等于 $HOME，项目级与全局级路径相同，需要确认', {
+        new AppError('E_CONFIRM_REQUIRED', 'Current directory is $HOME; project and global paths are identical', {
           exitCode: EXIT.USAGE,
-          hint: `请使用 -g 指定全局范围，或在交互式终端中确认。示例: ${equivalentCommand(command, options.agents, { ...equivalentOptions, global: true })}`,
+          hint: `Pass -g to target global scope explicitly, or confirm interactively. Example: ${equivalentCommand(command, options.agents, { ...equivalentOptions, global: true })}`,
         }),
       );
     }
@@ -518,14 +518,14 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
     return fail(toAppError(err));
   }
 
-  for (const warning of plan.warnings) runtime.stderr.write(`警告: ${warning}\n`);
+  for (const warning of plan.warnings) runtime.stderr.write(`Warning: ${warning}\n`);
 
   let report: ExecutionReport;
   try {
     report = await executePlan(plan, { snapshot, env, dryRun });
   } catch (err) {
     if (err instanceof InterruptedError || isInterrupted()) {
-      runtime.stderr.write('已中断，已清理临时目录并恢复原状。\n');
+      runtime.stderr.write('Interrupted; cleaned up temporary files and restored state.\n');
       return EXIT.INTERRUPTED;
     }
     return fail(toAppError(err, 'E_IO'));
@@ -542,7 +542,7 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
   }
   if (!report.dryRun && report.errors.some((item) => isConflictError(item))) {
     runtime.stderr.write(
-      '提示: 内容有差异的目标可使用 --force 覆盖（无效目标除外）；可先运行 --dry-run 预演。\n',
+      'Hint: use --force to overwrite differing targets (invalid targets are never overwritten), or preview with --dry-run.\n',
     );
   }
   return report.exitCode;
@@ -645,7 +645,7 @@ async function runInteractiveWriteCommand(
     if (requestedSkills === null) {
       const choices = uninstallChoices(ctx, scope);
       if (choices.length === 0) {
-        runtime.stdout.write('没有已安装的 Skill 可卸载。\n');
+        runtime.stdout.write('No installed skills to uninstall.\n');
         return EXIT.OK;
       }
       initialState = {
@@ -659,7 +659,7 @@ async function runInteractiveWriteCommand(
     } else if (agentIds === null) {
       const kinds = uninstallLocationKinds(ctx, scope, requestedSkills);
       if (kinds.length === 0) {
-        runtime.stdout.write('没有可卸载的 Skill。\n');
+        runtime.stdout.write('No skills to uninstall.\n');
         return EXIT.OK;
       }
       initialState = {
@@ -688,8 +688,8 @@ async function runInteractiveWriteCommand(
       }
       warnings = plan.warnings;
       if (plan.items.length === 0) {
-        for (const w of warnings) runtime.stderr.write(`警告: ${w}\n`);
-        runtime.stdout.write('没有可卸载的 Skill。\n');
+        for (const w of warnings) runtime.stderr.write(`Warning: ${w}\n`);
+        runtime.stdout.write('No skills to uninstall.\n');
         return EXIT.OK;
       }
       initialState = {
@@ -708,7 +708,7 @@ async function runInteractiveWriteCommand(
       const choices = updateChoices(ctx, scope);
       if (choices.length === 0) {
         runtime.stdout.write(
-          '所有已安装 Skill 均与内置版本一致（或尚未安装）。\n提示: 更新 CLI 本体请使用 sk update --self。\n',
+          'All installed skills match the built-in snapshot (or none installed).\nHint: run `sk update --self` to upgrade the CLI.\n',
         );
         return EXIT.OK;
       }
@@ -736,9 +736,9 @@ async function runInteractiveWriteCommand(
       }
       warnings = plan.warnings;
       if (plan.items.length === 0) {
-        for (const w of warnings) runtime.stderr.write(`警告: ${w}\n`);
+        for (const w of warnings) runtime.stderr.write(`Warning: ${w}\n`);
         runtime.stdout.write(
-          '所有已安装 Skill 均与内置版本一致（或尚未安装）。\n提示: 更新 CLI 本体请使用 sk update --self。\n',
+          'All installed skills match the built-in snapshot (or none installed).\nHint: run `sk update --self` to upgrade the CLI.\n',
         );
         return EXIT.OK;
       }
@@ -756,7 +756,7 @@ async function runInteractiveWriteCommand(
   }
 
   const exitCode = await runTui(runtime, { initialState, singleFlow: true, snapshot });
-  for (const w of warnings) runtime.stderr.write(`警告: ${w}\n`);
+  for (const w of warnings) runtime.stderr.write(`Warning: ${w}\n`);
   return exitCode;
 }
 
@@ -774,17 +774,17 @@ async function runSelfUpdate(options: ParsedOptions, runtime: Runtime): Promise<
 
   if (json && !options.yes && !dryRun) {
     return fail(
-      new AppError('E_CONFIRM_REQUIRED', '--json 用于写命令时必须同时指定 --yes 或 --dry-run', {
+      new AppError('E_CONFIRM_REQUIRED', '--json with write commands requires --yes or --dry-run', {
         exitCode: EXIT.USAGE,
-        hint: '示例: sk update --self --dry-run --json',
+        hint: 'Example: sk update --self --dry-run --json',
       }),
     );
   }
   if (!options.yes && !dryRun && !interactive) {
     return fail(
-      new AppError('E_CONFIRM_REQUIRED', '非交互环境下执行 update --self 需要 --yes 或 --dry-run', {
+      new AppError('E_CONFIRM_REQUIRED', 'Non-interactive update --self requires --yes or --dry-run', {
         exitCode: EXIT.USAGE,
-        hint: '等价命令: sk update --self --yes',
+        hint: 'Equivalent: sk update --self --yes',
       }),
     );
   }
@@ -815,11 +815,11 @@ async function runSelfUpdate(options: ParsedOptions, runtime: Runtime): Promise<
     try {
       const accepted = await promptConfirm(
         runtime,
-        `将执行升级命令替换当前 CLI 本体：\n  ${selfPlan.command}\n确认继续吗？`,
+        `Run upgrade command to replace the CLI:\n  ${selfPlan.command}\nContinue?`,
         false,
       );
       if (!accepted) {
-        runtime.stderr.write('已取消操作，未执行升级。\n');
+        runtime.stderr.write('Cancelled; upgrade was not run.\n');
         return EXIT.INTERRUPTED;
       }
     } catch (err) {
@@ -827,7 +827,7 @@ async function runSelfUpdate(options: ParsedOptions, runtime: Runtime): Promise<
     }
   }
 
-  if (!json) runtime.stdout.write(`正在执行升级: ${selfPlan.command}\n`);
+  if (!json) runtime.stdout.write(`Running upgrade: ${selfPlan.command}\n`);
 
   let exitCode = 0;
   let launchError: AppError | null = null;
@@ -842,7 +842,7 @@ async function runSelfUpdate(options: ParsedOptions, runtime: Runtime): Promise<
     ? []
     : [
         (launchError ??
-          new AppError('E_SELF_UPDATE', `升级命令失败（退出码 ${exitCode}）: ${selfPlan.command}`, {
+          new AppError('E_SELF_UPDATE', `Upgrade command failed (exit ${exitCode}): ${selfPlan.command}`, {
             exitCode: EXIT.RUNTIME,
           })).toInfo(),
       ];
@@ -851,7 +851,7 @@ async function runSelfUpdate(options: ParsedOptions, runtime: Runtime): Promise<
     runtime.stdout.write(`${JSON.stringify(buildSelfJson(report, { dryRun: false, errors }))}\n`);
   } else {
     runtime.stdout.write(`${formatSelfText(selfPlan, report)}\n`);
-    for (const error of errors) runtime.stderr.write(`错误: ${error.message}\n`);
+    for (const error of errors) runtime.stderr.write(`Error: ${error.message}\n`);
   }
   return exitCode === 0 ? EXIT.OK : EXIT.RUNTIME;
 }
@@ -863,7 +863,7 @@ function spawnSelfUpdate(
 ): Promise<number> {
   return new Promise<number>((resolve, reject) => {
     if (!plan.bin) {
-      reject(new AppError('E_SELF_UPDATE', `没有可执行的升级命令: ${plan.command ?? ''}`));
+      reject(new AppError('E_SELF_UPDATE', `No executable upgrade command: ${plan.command ?? ''}`));
       return;
     }
     const child = spawn(plan.bin, plan.args, {
@@ -878,7 +878,7 @@ function spawnSelfUpdate(
     }
     child.on('error', (err) => {
       reject(
-        new AppError('E_SELF_UPDATE', `无法启动升级命令 ${plan.command ?? plan.bin}: ${err.message}`, {
+        new AppError('E_SELF_UPDATE', `Failed to start upgrade command ${plan.command ?? plan.bin}: ${err.message}`, {
           exitCode: EXIT.RUNTIME,
           cause: err,
         }),

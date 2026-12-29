@@ -7,7 +7,7 @@ import { walkTreeSync } from './fs-tree.js';
 import type { SkillManifest, Snapshot, SnapshotEntry, SnapshotSkill } from './types.js';
 
 const SNAPSHOT_HINT =
-  '请重新安装 @koco-co/skills，或在仓库中运行 `node scripts/sync-skills.mjs --assets` 生成内置快照。';
+  'Reinstall @koco-co/skills, or run `node scripts/sync-skills.mjs --assets` inside the repository to regenerate the snapshot.';
 
 const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -17,31 +17,31 @@ export function defaultAssetsDir(): string {
 }
 
 function snapshotError(message: string, details?: string): AppError {
-  return new AppError('E_SNAPSHOT', `${message}。${SNAPSHOT_HINT}`, { details });
+  return new AppError('E_SNAPSHOT', `${message}. ${SNAPSHOT_HINT}`, { details });
 }
 
 export function parseSnapshotObject(raw: unknown): { schemaVersion: 1; commit: string; generatedAt: string; skills: SnapshotSkill[] } {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    throw snapshotError('内置快照格式无效（顶层必须是对象）');
+    throw snapshotError('Invalid built-in snapshot format (root must be an object)');
   }
   const obj = raw as Record<string, unknown>;
   if (obj.schemaVersion !== 1) {
-    throw snapshotError(`内置快照版本不受支持（schemaVersion=${String(obj.schemaVersion)}）`);
+    throw snapshotError(`Unsupported built-in snapshot schemaVersion (${String(obj.schemaVersion)})`);
   }
   if (typeof obj.commit !== 'string' || obj.commit.trim() === '') {
-    throw snapshotError('内置快照缺少 commit 字段');
+    throw snapshotError('Built-in snapshot is missing commit field');
   }
   if (typeof obj.generatedAt !== 'string' || obj.generatedAt.trim() === '') {
-    throw snapshotError('内置快照缺少 generatedAt 字段');
+    throw snapshotError('Built-in snapshot is missing generatedAt field');
   }
   if (!Array.isArray(obj.skills)) {
-    throw snapshotError('内置快照缺少 skills 列表');
+    throw snapshotError('Built-in snapshot is missing skills array');
   }
   const skills: SnapshotSkill[] = [];
   const seen = new Set<string>();
   for (const [index, entry] of obj.skills.entries()) {
     if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
-      throw snapshotError(`内置快照 skills[${index}] 格式无效`);
+      throw snapshotError(`Invalid snapshot entry skills[${index}]`);
     }
     const item = entry as Record<string, unknown>;
     const name = item.name;
@@ -49,19 +49,19 @@ export function parseSnapshotObject(raw: unknown): { schemaVersion: 1; commit: s
     const description = item.description;
     const platforms = item.platforms;
     if (typeof name !== 'string' || !SAFE_SEGMENT.test(name)) {
-      throw snapshotError(`内置快照包含无效的 Skill 名称: ${String(name)}`);
+      throw snapshotError(`Invalid skill name in snapshot: ${String(name)}`);
     }
     if (typeof group !== 'string' || !SAFE_SEGMENT.test(group)) {
-      throw snapshotError(`内置快照包含无效的 Skill 分组: ${String(group)}`);
+      throw snapshotError(`Invalid skill group in snapshot: ${String(group)}`);
     }
     if (typeof description !== 'string') {
-      throw snapshotError(`内置快照中 Skill ${name} 缺少 description`);
+      throw snapshotError(`Snapshot skill ${name} is missing description`);
     }
     if (!Array.isArray(platforms) || platforms.some((p) => typeof p !== 'string')) {
-      throw snapshotError(`内置快照中 Skill ${name} 的 platforms 字段无效`);
+      throw snapshotError(`Snapshot skill ${name} has invalid platforms field`);
     }
     if (seen.has(name)) {
-      throw snapshotError(`内置快照中存在重复的 Skill: ${name}`);
+      throw snapshotError(`Duplicate skill in snapshot: ${name}`);
     }
     seen.add(name);
     skills.push({
@@ -82,15 +82,15 @@ export function loadSnapshot(assetsDir: string = defaultAssetsDir()): Snapshot {
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     if (code === 'ENOENT') {
-      throw snapshotError(`未找到内置快照（${snapshotPath}）`);
+      throw snapshotError(`Built-in snapshot not found (${snapshotPath})`);
     }
-    throw snapshotError(`无法读取内置快照（${snapshotPath}，${code ?? '读取失败'}）`);
+    throw snapshotError(`Failed to read built-in snapshot (${snapshotPath}, ${code ?? 'read error'})`);
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw snapshotError(`内置快照不是合法的 JSON（${snapshotPath}）`);
+    throw snapshotError(`Built-in snapshot is not valid JSON (${snapshotPath})`);
   }
   const data = parseSnapshotObject(parsed);
   const skillsDir = path.join(assetsDir, 'skills');
@@ -99,7 +99,7 @@ export function loadSnapshot(assetsDir: string = defaultAssetsDir()): Snapshot {
     byName.set(skill.name, skill);
     const dir = path.join(skillsDir, skill.group, skill.name);
     if (!existsSync(path.join(dir, 'SKILL.md'))) {
-      throw snapshotError(`内置快照缺少 Skill 资产: ${skill.group}/${skill.name}`);
+      throw snapshotError(`Snapshot is missing skill asset: ${skill.group}/${skill.name}`);
     }
   }
   const manifests = new Map<string, SkillManifest>();
@@ -125,15 +125,15 @@ export function loadSnapshot(assetsDir: string = defaultAssetsDir()): Snapshot {
       try {
         walk = walkTreeSync(dir);
       } catch (err) {
-        const code = (err as NodeJS.ErrnoException).code ?? '读取失败';
-        throw snapshotError(`内置快照资产无法读取: ${skill.group}/${skill.name}（${code}）`);
+        const code = (err as NodeJS.ErrnoException).code ?? 'read error';
+        throw snapshotError(`Failed to read snapshot asset: ${skill.group}/${skill.name} (${code})`);
       }
       const entries: SnapshotEntry[] = [];
       const files = new Map<string, SnapshotEntry>();
       const dirs = new Map<string, SnapshotEntry>();
       for (const entry of walk) {
         if (entry.type !== 'file' && entry.type !== 'dir') {
-          throw snapshotError(`内置快照包含不支持的条目（符号链接或特殊文件）: ${skill.group}/${skill.name}/${entry.rel}`);
+          throw snapshotError(`Snapshot contains unsupported entry (symlink or special file): ${skill.group}/${skill.name}/${entry.rel}`);
         }
         const converted: SnapshotEntry = {
           rel: entry.rel,
@@ -148,17 +148,17 @@ export function loadSnapshot(assetsDir: string = defaultAssetsDir()): Snapshot {
       }
       const skillMd = files.get('SKILL.md');
       if (!skillMd) {
-        throw snapshotError(`内置快照缺少 SKILL.md: ${skill.group}/${skill.name}`);
+        throw snapshotError(`Snapshot is missing SKILL.md: ${skill.group}/${skill.name}`);
       }
       let skillText: string;
       try {
         skillText = readFileSync(skillMd.abs, 'utf8');
       } catch {
-        throw snapshotError(`内置快照的 SKILL.md 无法读取: ${skill.group}/${skill.name}`);
+        throw snapshotError(`Failed to read snapshot SKILL.md: ${skill.group}/${skill.name}`);
       }
       const parsedName = parseSkillName(skillText);
       if (parsedName !== skill.name) {
-        throw snapshotError(`内置快照的 SKILL.md name 与快照不一致: ${skill.group}/${skill.name}`);
+        throw snapshotError(`Snapshot SKILL.md name does not match manifest: ${skill.group}/${skill.name}`);
       }
       const manifest: SkillManifest = { skill, entries, files, dirs };
       manifests.set(skill.name, manifest);
@@ -181,5 +181,5 @@ export function isPlatformCompatible(platforms: readonly string[], platform: str
 export function platformRestrictionLabel(platforms: readonly string[]): string | null {
   if (platforms.length === 0) return null;
   const names: Record<string, string> = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' };
-  return `仅 ${platforms.map((p) => names[p] ?? p).join('/')}`;
+  return `${platforms.map((p) => names[p] ?? p).join('/')} only`;
 }

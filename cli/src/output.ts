@@ -22,51 +22,51 @@ import type {
 } from './types.js';
 
 export function scopeLabel(scope: Scope): string {
-  return scope === 'project' ? '项目级' : '全局级';
+  return scope === 'project' ? 'project' : 'global';
 }
 
 export function statusLabel(status: TargetStatus): string {
   switch (status) {
     case 'missing':
-      return '未安装';
+      return 'not installed';
     case 'same':
-      return '最新';
+      return 'up to date';
     case 'differs':
-      return '有差异';
+      return 'differs';
     case 'invalid':
-      return '无效';
+      return 'invalid';
   }
 }
 
 export function listRowStatusText(row: ListRow): string {
   switch (row.status) {
     case 'missing':
-      return '未安装';
+      return 'not installed';
     case 'same':
-      return '最新';
+      return 'up to date';
     case 'differs': {
       const diff = diffSummaryText(row.counts);
-      return diff ? `有差异（${diff}）` : '有差异';
+      return diff ? `differs (${diff})` : 'differs';
     }
     case 'invalid':
-      return `无效（${invalidReasonText(row.reason)}）`;
+      return `invalid (${invalidReasonText(row.reason)})`;
   }
 }
 
 export function summarizeResultsLabel(summary: ResultSummary): string {
   const parts: string[] = [];
-  if (summary.installed > 0) parts.push(`已安装 ${summary.installed}`);
-  if (summary.updated > 0) parts.push(`已更新 ${summary.updated}`);
-  if (summary.removed > 0) parts.push(`已删除 ${summary.removed}`);
-  if (summary.skipped > 0) parts.push(`跳过 ${summary.skipped}`);
-  if (summary.conflict > 0) parts.push(`冲突 ${summary.conflict}`);
-  if (summary.failed > 0) parts.push(`失败 ${summary.failed}`);
-  return parts.length > 0 ? parts.join('，') : '无变更';
+  if (summary.installed > 0) parts.push(`installed ${summary.installed}`);
+  if (summary.updated > 0) parts.push(`updated ${summary.updated}`);
+  if (summary.removed > 0) parts.push(`removed ${summary.removed}`);
+  if (summary.skipped > 0) parts.push(`skipped ${summary.skipped}`);
+  if (summary.conflict > 0) parts.push(`conflict ${summary.conflict}`);
+  if (summary.failed > 0) parts.push(`failed ${summary.failed}`);
+  return parts.length > 0 ? parts.join(', ') : 'no changes';
 }
 
 /** Human-readable one-line error (skill/path/code/reason). */
 export function formatErrorLine(error: ErrorInfo, kind: 'error' | 'conflict' = 'error'): string {
-  const tag = kind === 'conflict' ? '[冲突]' : '[失败]';
+  const tag = kind === 'conflict' ? '[conflict]' : '[failed]';
   const where = error.skill || error.path ? ` ${error.skill ?? '?'} -> ${error.path ?? '?'}` : '';
   return `${tag}${where}  (${error.code}: ${error.message})`;
 }
@@ -90,37 +90,37 @@ function itemLine(item: PlanItem, result: ResultItem | undefined, dryRun: boolea
     switch (result.action) {
       case 'installed':
         marker = '+';
-        details.push(dryRun ? '将安装' : '已安装');
-        if (item.overwrite) details.push('覆盖');
+        details.push(dryRun ? 'would install' : 'installed');
+        if (item.overwrite) details.push('overwrite');
         break;
       case 'updated':
         marker = '~';
-        details.push(dryRun ? '将更新' : '已更新');
+        details.push(dryRun ? 'would update' : 'updated');
         break;
       case 'removed':
         marker = '-';
-        details.push(dryRun ? '将删除' : '已删除');
+        details.push(dryRun ? 'would remove' : 'removed');
         break;
       case 'skipped':
         marker = '=';
         if (item.skippedConflict) {
-          details.push('已跳过冲突');
+          details.push('conflict skipped');
         } else if (item.skipReason === 'already-current') {
-          details.push('已是最新，跳过');
+          details.push('up to date, skipped');
         } else if (item.skipReason === 'preflight-aborted') {
-          details.push('预检失败，未执行');
+          details.push('preflight failed, skipped');
         } else {
-          details.push('跳过');
+          details.push('skipped');
         }
         break;
       case 'conflict':
         marker = '!';
-        details.push('冲突');
+        details.push('conflict');
         if (result.error) details.push(`${result.error.code}: ${result.error.message}`);
         break;
       case 'failed':
         marker = 'x';
-        details.push('失败');
+        details.push('failed');
         if (result.error) details.push(`${result.error.code}: ${result.error.message}`);
         break;
     }
@@ -128,46 +128,50 @@ function itemLine(item: PlanItem, result: ResultItem | undefined, dryRun: boolea
     switch (item.action) {
       case 'install':
         marker = '+';
-        details.push(dryRun ? '将安装' : '安装');
-        if (item.overwrite) details.push('覆盖');
+        details.push(dryRun ? 'would install' : 'install');
+        if (item.overwrite) details.push('overwrite');
         break;
       case 'update':
         marker = '~';
-        details.push(dryRun ? '将更新' : '更新');
+        details.push(dryRun ? 'would update' : 'update');
         break;
       case 'remove':
         marker = '-';
-        details.push(dryRun ? '将删除' : '删除');
+        details.push(dryRun ? 'would remove' : 'remove');
         break;
       case 'skip':
         marker = '=';
-        details.push('已是最新，跳过');
+        details.push('up to date, skipped');
         break;
       case 'conflict':
         marker = '!';
-        details.push('冲突');
-        if (item.conflictCode) details.push(`${item.conflictCode}: ${item.conflictMessage ?? '目标冲突'}`);
+        details.push('conflict');
+        if (item.conflictCode) details.push(`${item.conflictCode}: ${item.conflictMessage ?? 'target conflict'}`);
         break;
     }
   }
   if (item.status === 'differs' && item.counts && (item.action === 'install' || item.action === 'update' || item.action === 'remove')) {
     const diff = diffSummaryText(item.counts);
-    if (diff && !details.some((d) => d.includes('改 '))) details.push(diff);
+    if (diff && !details.some((d) => d.includes('~') || d.includes('directory structure'))) details.push(diff);
   }
-  return `  ${marker} ${name} -> ${path}  (${details.join('；')})`;
+  return `  ${marker} ${name} -> ${path}  (${details.join('; ')})`;
+}
+
+function commandTitle(command: Plan['command']): string {
+  return command === 'install' ? 'Install' : command === 'uninstall' ? 'Uninstall' : 'Update';
 }
 
 /** Render a plan preview (before execution / interactive confirmation). */
 export function formatPlanPreviewText(plan: Plan): string {
   const lines: string[] = [];
-  const title = plan.command === 'install' ? '安装' : plan.command === 'uninstall' ? '卸载' : '更新';
-  lines.push(`${title}计划`);
-  lines.push(`作用域: ${scopeLabel(plan.scope)}  (${plan.root})`);
+  const title = commandTitle(plan.command);
+  lines.push(`${title} plan`);
+  lines.push(`Scope: ${scopeLabel(plan.scope)}  (${plan.root})`);
   lines.push('');
   if (plan.items.length === 0) {
-    if (plan.command === 'update') lines.push('所有已安装 Skill 均与内置版本一致（或尚未安装）。');
-    else if (plan.command === 'uninstall') lines.push('没有可卸载的 Skill。');
-    else lines.push('没有需要处理的 Skill。');
+    if (plan.command === 'update') lines.push('All installed skills match the built-in snapshot (or none installed).');
+    else if (plan.command === 'uninstall') lines.push('No skills to uninstall.');
+    else lines.push('Nothing to do.');
     return lines.join('\n');
   }
   let currentGroup: string | null = null;
@@ -182,12 +186,12 @@ export function formatPlanPreviewText(plan: Plan): string {
   lines.push('');
   if (plan.command === 'install') {
     lines.push(
-      `合计: ${summary.skillCount} 个 Skill，计划写入 ${summary.actionableCount} 项（新增 ${summary.newCount}，覆盖 ${summary.overwriteCount}），相同跳过 ${summary.sameSkipCount}，冲突 ${summary.conflictCount}`,
+      `Summary: ${summary.skillCount} skill(s), ${summary.actionableCount} write(s) (new ${summary.newCount}, overwrite ${summary.overwriteCount}), skipped ${summary.sameSkipCount}, conflict ${summary.conflictCount}`,
     );
   } else if (plan.command === 'uninstall') {
-    lines.push(`合计: 计划删除 ${summary.removeCount} 项，冲突 ${summary.conflictCount}`);
+    lines.push(`Summary: ${summary.removeCount} to remove, conflict ${summary.conflictCount}`);
   } else {
-    lines.push(`合计: 计划更新 ${summary.updateCount} 项`);
+    lines.push(`Summary: ${summary.updateCount} to update`);
   }
   return lines.join('\n');
 }
@@ -196,15 +200,15 @@ export function formatPlanPreviewText(plan: Plan): string {
 export function formatReportText(report: ExecutionReport): string {
   const lines: string[] = [];
   const plan = report.plan;
-  const title = report.command === 'install' ? '安装' : report.command === 'uninstall' ? '卸载' : '更新';
-  lines.push(`${title}${report.dryRun ? '计划（dry-run，不写入磁盘）' : '结果'}`);
-  lines.push(`作用域: ${scopeLabel(report.scope)}  (${plan.root})`);
+  const title = commandTitle(report.command);
+  lines.push(`${title} ${report.dryRun ? 'plan (dry-run, no changes written)' : 'result'}`);
+  lines.push(`Scope: ${scopeLabel(report.scope)}  (${plan.root})`);
   lines.push('');
 
   if (plan.items.length === 0) {
-    if (report.command === 'uninstall') lines.push('没有可卸载的 Skill。');
-    else if (report.command === 'update') lines.push('没有可更新的 Skill（未安装或内容一致）。');
-    else lines.push('没有需要处理的 Skill。');
+    if (report.command === 'uninstall') lines.push('No skills to uninstall.');
+    else if (report.command === 'update') lines.push('No skills to update (not installed or already up to date).');
+    else lines.push('Nothing to do.');
   } else {
     let currentGroup: string | null = null;
     for (const [index, item] of plan.items.entries()) {
@@ -223,30 +227,29 @@ export function formatReportText(report: ExecutionReport): string {
   if (report.dryRun) {
     const parts: string[] = [];
     if (report.command === 'install') {
-      parts.push(`将安装 ${planSummary.newCount}`);
-      if (planSummary.overwriteCount > 0) parts.push(`覆盖 ${planSummary.overwriteCount}`);
+      parts.push(`would install ${planSummary.newCount}`);
+      if (planSummary.overwriteCount > 0) parts.push(`overwrite ${planSummary.overwriteCount}`);
     } else if (report.command === 'update') {
-      parts.push(`将更新 ${summary.updated}`);
+      parts.push(`would update ${summary.updated}`);
     } else {
-      parts.push(`将删除 ${summary.removed}`);
+      parts.push(`would remove ${summary.removed}`);
     }
-    if (summary.skipped > 0) parts.push(`跳过 ${summary.skipped}`);
-    if (summary.conflict > 0) parts.push(`冲突 ${summary.conflict}`);
-    if (summary.failed > 0) parts.push(`失败 ${summary.failed}`);
-    lines.push(`计划: ${parts.join('，')}${planSummary.actionableCount === 0 && summary.conflict === 0 ? '（无需变更）' : ''}`);
+    if (summary.skipped > 0) parts.push(`skipped ${summary.skipped}`);
+    if (summary.conflict > 0) parts.push(`conflict ${summary.conflict}`);
+    if (summary.failed > 0) parts.push(`failed ${summary.failed}`);
+    lines.push(`Plan: ${parts.join(', ')}${planSummary.actionableCount === 0 && summary.conflict === 0 ? ' (no changes)' : ''}`);
   } else {
     const parts: string[] = [];
     if (report.command === 'install') {
-      parts.push(`成功 ${summary.installed + summary.updated}`, `跳过 ${summary.skipped}`, `失败 ${summary.failed}`, `冲突 ${summary.conflict}`);
+      parts.push(`ok ${summary.installed + summary.updated}`, `skipped ${summary.skipped}`, `failed ${summary.failed}`, `conflict ${summary.conflict}`);
     } else if (report.command === 'update') {
-      parts.push(`成功 ${summary.updated}`, `跳过 ${summary.skipped}`, `失败 ${summary.failed}`, `冲突 ${summary.conflict}`);
+      parts.push(`ok ${summary.updated}`, `skipped ${summary.skipped}`, `failed ${summary.failed}`, `conflict ${summary.conflict}`);
     } else {
-      parts.push(`成功 ${summary.removed}`, `跳过 ${summary.skipped}`, `失败 ${summary.failed}`, `冲突 ${summary.conflict}`);
+      parts.push(`ok ${summary.removed}`, `skipped ${summary.skipped}`, `failed ${summary.failed}`, `conflict ${summary.conflict}`);
     }
-    lines.push(`${title}${report.ok ? '完成' : '结束'}: ${parts.join('  ')}`);
+    lines.push(`${title} ${report.ok ? 'complete' : 'finished'}: ${parts.join('  ')}`);
     if (report.errors.some((e) => e.code === 'E_CONFLICT' || e.code === 'E_INVALID_TARGET')) {
-      // Non-interactive unresolved conflicts: append a hint (the detailed error lines go to stderr).
-      lines.push('存在未处理的冲突，详见 stderr 输出。');
+      lines.push('Unresolved conflicts found; see stderr for details.');
     }
   }
   return lines.join('\n');
@@ -255,10 +258,10 @@ export function formatReportText(report: ExecutionReport): string {
 /** Rows of a single skill for list text output. */
 function installedDescription(rows: readonly ListRow[]): string {
   const existing = rows.filter((row) => row.status !== 'missing');
-  if (existing.length === 0) return '未安装';
+  if (existing.length === 0) return 'not installed';
   return existing
     .map((row) => `${row.dirDisplay}: ${listRowStatusText(row)}`)
-    .join('；');
+    .join('; ');
 }
 
 /** Render list text grouped by group/skill. */
@@ -290,8 +293,8 @@ export function formatListText(
   }
 
   if (shown === 0) {
-    if (installedOnly) lines.push(`当前${scopeLabel(env.scope)}未安装本仓库的 Skill。`);
-    else lines.push('内置快照中没有 Skill。');
+    if (installedOnly) lines.push(`No skills from this repository are installed in ${scopeLabel(env.scope)} scope.`);
+    else lines.push('Built-in snapshot contains no skills.');
   }
   return lines.join('\n');
 }

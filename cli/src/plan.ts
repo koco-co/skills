@@ -78,8 +78,8 @@ function inspect(
 
 function conflictMessageDiffers(inspection: TargetInspection, forceHint: string): string {
   const c = inspection.counts;
-  const detail = c ? `（改 ${c.modified}、增 ${c.added}、删 ${c.removed}）` : '';
-  return `目标内容与内置版本不一致${detail}，${forceHint}`;
+  const detail = c ? ` (~${c.modified}, +${c.added}, -${c.removed})` : '';
+  return `Target content differs from built-in snapshot${detail}; ${forceHint}`;
 }
 
 /** List distinct groups present in the snapshot in sorted order. */
@@ -113,7 +113,7 @@ export function resolveSkillSelection(
     if (unknownGroups.length > 0) {
       throw new AppError(
         'E_UNKNOWN_GROUP',
-        `未知的分组: ${unknownGroups.join('、')}（可用分组: ${validGroups.join('、')}）`,
+        `Unknown group: ${unknownGroups.join(', ')} (available: ${validGroups.join(', ')})`,
         { exitCode: EXIT.USAGE },
       );
     }
@@ -127,7 +127,7 @@ export function resolveSkillSelection(
     const seen = new Set<string>();
     for (const name of skillNames) {
       if (seen.has(name)) {
-        throw new AppError('E_DUPLICATE_SKILL', `待处理清单中出现重复的 Skill: ${name}`, {
+        throw new AppError('E_DUPLICATE_SKILL', `Duplicate skill in request: ${name}`, {
           skill: name,
           exitCode: EXIT.USAGE,
         });
@@ -142,7 +142,7 @@ export function resolveSkillSelection(
     if (unknown.length > 0) {
       throw new AppError(
         'E_UNKNOWN_SKILL',
-        `未知的 Skill: ${unknown.join('、')}（可用 \`sk list\` 查看内置 Skill）`,
+        `Unknown skill: ${unknown.join(', ')} (run \`sk list\` to view built-in skills)`,
         { skill: unknown[0] ?? null, exitCode: EXIT.USAGE },
       );
     }
@@ -150,7 +150,7 @@ export function resolveSkillSelection(
 
   const selected = snapshot.skills.filter((skill) => selectedNames.has(skill.name));
   if (selected.length !== selectedNames.size) {
-    throw new AppError('E_DUPLICATE_SKILL', `待处理清单中存在重名 Skill（${command}）`, { exitCode: EXIT.USAGE });
+    throw new AppError('E_DUPLICATE_SKILL', `Duplicate skill in request (${command})`, { exitCode: EXIT.USAGE });
   }
   return selected;
 }
@@ -192,7 +192,7 @@ function assertUniqueTargets(plan: Plan): void {
   for (const item of plan.items) {
     const key = `${item.locationKind}\u0000${item.skill}`;
     if (keys.has(key)) {
-      throw new AppError('E_DUPLICATE_SKILL', `待处理清单中出现重复的 Skill: ${item.skill}`, {
+      throw new AppError('E_DUPLICATE_SKILL', `Duplicate skill in plan: ${item.skill}`, {
         skill: item.skill,
         path: item.targetPath,
         exitCode: EXIT.USAGE,
@@ -204,7 +204,7 @@ function assertUniqueTargets(plan: Plan): void {
     if (existing) {
       throw new AppError(
         'E_DUPLICATE_SKILL',
-        `待处理清单中多个目标指向同一路径: ${item.displayPath}（${existing.skill} 与 ${item.skill}）`,
+        `Multiple targets point to the same path: ${item.displayPath} (${existing.skill} and ${item.skill})`,
         { skill: item.skill, path: item.targetPath, exitCode: EXIT.USAGE },
       );
     }
@@ -253,13 +253,13 @@ export function buildInstallPlan(options: InstallPlanOptions): Plan {
           } else {
             item.action = 'conflict';
             item.conflictCode = 'E_CONFLICT';
-            item.conflictMessage = conflictMessageDiffers(info.inspection, '当前未使用 --force');
+            item.conflictMessage = conflictMessageDiffers(info.inspection, '--force not specified');
           }
           break;
         case 'invalid':
           item.action = 'conflict';
           item.conflictCode = 'E_INVALID_TARGET';
-          item.conflictMessage = `目标无效：${invalidReasonText(info.inspection.reason)}，--force 也不会覆盖`;
+          item.conflictMessage = `Invalid target: ${invalidReasonText(info.inspection.reason)}; --force will not overwrite it`;
           break;
       }
       plan.items.push(item);
@@ -301,14 +301,14 @@ export function buildUninstallPlan(options: UninstallPlanOptions): Plan {
       if (inspection.status === 'invalid') {
         item.action = 'conflict';
         item.conflictCode = 'E_INVALID_TARGET';
-        item.conflictMessage = `目标无效：${invalidReasonText(inspection.reason)}，不会删除`;
+        item.conflictMessage = `Invalid target: ${invalidReasonText(inspection.reason)}; refusing to remove`;
         plan.items.push(item);
         continue;
       }
       if (inspection.skillName !== skill.name) {
         item.action = 'conflict';
         item.conflictCode = 'E_INVALID_TARGET';
-        item.conflictMessage = `目录名与 SKILL.md 的 name（${inspection.skillName ?? '缺失'}）不一致，不是本仓库的 Skill，不会删除`;
+        item.conflictMessage = `Directory name does not match SKILL.md name (${inspection.skillName ?? 'missing'}); refusing to remove`;
         plan.items.push(item);
         continue;
       }
@@ -327,7 +327,7 @@ export function buildUninstallPlan(options: UninstallPlanOptions): Plan {
         } else {
           item.action = 'conflict';
           item.conflictCode = 'E_CONFLICT';
-          item.conflictMessage = conflictMessageDiffers(inspection, '删除需显式使用 --force');
+          item.conflictMessage = conflictMessageDiffers(inspection, 'pass --force to remove');
         }
       }
       plan.items.push(item);

@@ -14,7 +14,7 @@ let interrupted = false;
 
 export class InterruptedError extends AppError {
   constructor(signal: string = 'SIGINT') {
-    super('E_INTERRUPTED', `操作已中断（${signal}）`, { exitCode: EXIT.INTERRUPTED });
+    super('E_INTERRUPTED', `Operation interrupted (${signal})`, { exitCode: EXIT.INTERRUPTED });
     this.name = 'InterruptedError';
   }
 }

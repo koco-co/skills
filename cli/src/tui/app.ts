@@ -88,13 +88,13 @@ export async function runTui(runtime: Runtime, options: TuiRunOptions = {}): Pro
       snapshot = loadSnapshot(runtime.assetsDir);
     } catch (err) {
       const info = errorInfoFromUnknown(err, { code: 'E_SNAPSHOT' });
-      writeStderrLine(runtime, `[失败] ${info.code}: ${info.message}`);
+      writeStderrLine(runtime, `[failed] ${info.code}: ${info.message}`);
       return err instanceof Error && 'exitCode' in err ? ((err as { exitCode?: number }).exitCode ?? EXIT.RUNTIME) : EXIT.RUNTIME;
     }
   }
 
   if (!runtime.isTTY) {
-    writeStderrLine(runtime, '当前终端不支持交互模式（标准输入/输出不是 TTY）。请使用 `sk help` 查看命令用法。');
+    writeStderrLine(runtime, 'Interactive mode requires a TTY. Run `sk help` for usage.');
     return EXIT.USAGE;
   }
 
@@ -179,7 +179,7 @@ export async function runTui(runtime: Runtime, options: TuiRunOptions = {}): Pro
               entry.copyText = undefined;
             } else if (event.type === 'copy') {
               entry.state = 'working';
-              entry.copyText = `复制 ${event.index}/${event.total}`;
+              entry.copyText = `copying ${event.index}/${event.total}`;
             } else if (event.type === 'item-finish') {
               entry.result = event.result;
               entry.copyText = undefined;
@@ -209,8 +209,8 @@ export async function runTui(runtime: Runtime, options: TuiRunOptions = {}): Pro
       const info = errorInfoFromUnknown(unexpected, { code: 'E_INTERNAL' });
       state = {
         kind: 'notice',
-        title: '执行失败',
-        lines: [`[失败] ${info.code}: ${info.message}`, '', '没有完成本次操作。请检查权限、磁盘空间或目标目录后重试。'],
+        title: 'Execution failed',
+        lines: [`[failed] ${info.code}: ${info.message}`, '', 'Operation did not complete. Check permissions, disk space, or target directory and try again.'],
         cursor: 0,
         exitCode: EXIT.RUNTIME,
       };

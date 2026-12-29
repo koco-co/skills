@@ -95,9 +95,9 @@ export const LOCATIONS: readonly LocationConfig[] = [
     historyOnly: false,
   },
   { kind: 'claude', agent: 'claude', owner: 'claude', impact: 'claude', historyOnly: false },
-  { kind: 'cursor', agent: 'cursor', owner: 'cursor', impact: 'cursor（历史目录）', historyOnly: true },
-  { kind: 'gemini', agent: 'gemini', owner: 'gemini', impact: 'gemini（历史目录）', historyOnly: true },
-  { kind: 'opencode', agent: 'opencode', owner: 'opencode', impact: 'opencode（历史目录）', historyOnly: true },
+  { kind: 'cursor', agent: 'cursor', owner: 'cursor', impact: 'cursor (legacy dir)', historyOnly: true },
+  { kind: 'gemini', agent: 'gemini', owner: 'gemini', impact: 'gemini (legacy dir)', historyOnly: true },
+  { kind: 'opencode', agent: 'opencode', owner: 'opencode', impact: 'opencode (legacy dir)', historyOnly: true },
 ] as const;
 
 export const LOCATION_MAP: ReadonlyMap<LocationKind, LocationConfig> = new Map(
@@ -260,9 +260,9 @@ export function sharedDirWarnings(agentIds: readonly AgentId[] | null): string[]
   const legacyDirs = compat
     .filter((id) => id === 'cursor' || id === 'gemini' || id === 'opencode')
     .map((id) => agentConfig(id).projectDir);
-  const legacyNote = legacyDirs.length > 0 ? `，并同步清理历史自有目录 ${legacyDirs.join('、')}` : '';
+  const legacyNote = legacyDirs.length > 0 ? `, and also clean legacy dirs ${legacyDirs.join(', ')}` : '';
   return [
-    `指定 ${compat.join('、')} 会处理共享目录 .agents/skills，可能影响其他兼容 agent（codex、cursor、gemini、opencode）${legacyNote}。`,
+    `Specifying ${compat.join(', ')} touches shared dir .agents/skills, which may affect other compatible agents (codex, cursor, gemini, opencode)${legacyNote}.`,
   ];
 }
 

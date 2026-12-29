@@ -465,7 +465,7 @@ function main() {
   step("version 文案、--json 与三个 bin 别名", () => {
     const text = runCli("sk", ["version"], { cwd: projectBasic, status: 0 });
     check(text.stdout.includes(`@koco-co/skills ${repoPackage.version}`), `version 文本缺少包名与版本:\n${text.stdout}`);
-    check(text.stdout.includes("Skill 数量: 15"), `version 文本缺少 Skill 数量 15:\n${text.stdout}`);
+    check(text.stdout.includes("Skills: 15"), `version 文本缺少 Skills: 15:\n${text.stdout}`);
 
     for (const alias of ["sk", "skill", "skills"]) {
       const { run, json } = runJson(alias, ["version", "--json"], projectBasic, 0, `${alias} version --json`);

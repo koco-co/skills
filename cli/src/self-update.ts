@@ -65,7 +65,7 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
       bin: null,
       args: [],
       supported: false,
-      reason: '当前通过 npx 临时运行，无法原地升级；请运行上面的命令获取最新版本。',
+      reason: 'Running via npx; cannot self-update in place. Run the command above to get the latest version.',
     };
   }
 
@@ -89,7 +89,7 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
       bin: 'pnpm',
       args: ['add', '-g', PACKAGE_SPEC],
       supported: true,
-      reason: '当前为 pnpm 全局安装。',
+      reason: 'Detected global pnpm installation.',
     };
   }
   if (isYarnGlobal) {
@@ -100,7 +100,7 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
       bin: 'yarn',
       args: ['global', 'add', PACKAGE_SPEC],
       supported: true,
-      reason: '当前为 yarn 全局安装。',
+      reason: 'Detected global yarn installation.',
     };
   }
   if (isBunGlobal) {
@@ -111,7 +111,7 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
       bin: 'bun',
       args: ['add', '-g', PACKAGE_SPEC],
       supported: true,
-      reason: '当前为 bun 全局安装。',
+      reason: 'Detected global bun installation.',
     };
   }
   if (isNpmGlobal) {
@@ -122,7 +122,7 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
       bin: 'npm',
       args: ['install', '-g', PACKAGE_SPEC],
       supported: true,
-      reason: '当前为 npm 全局安装。',
+      reason: 'Detected global npm installation.',
     };
   }
 
@@ -142,7 +142,7 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
       bin: chosen.bin,
       args: chosen.args,
       supported: true,
-      reason: `当前为项目本地依赖（${manager}），升级只影响该项目。`,
+      reason: `Detected local project dependency (${manager}); updating affects only this project.`,
     };
   }
 
@@ -163,7 +163,7 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
     bin: null,
     args: [],
     supported: false,
-    reason: '无法判断当前安装方式（可能为源码/开发环境运行），请手动运行升级命令。',
+    reason: 'Could not determine installation method (possibly running from source/dev); run the upgrade command manually.',
   };
 }
 
@@ -178,14 +178,14 @@ export function buildSelfReport(plan: SelfUpdatePlan, options: SelfUpdateRunOpti
   const executed = options.execute && plan.supported && !options.dryRun;
   let message: string;
   if (options.dryRun) {
-    message = plan.supported ? `将执行: ${plan.command}` : `${plan.reason} 升级命令: ${plan.command}`;
+    message = plan.supported ? `Would run: ${plan.command}` : `${plan.reason} Upgrade command: ${plan.command}`;
   } else if (executed) {
     const code = options.exitCode ?? 0;
-    message = code === 0 ? `已执行: ${plan.command}` : `升级命令失败（退出码 ${code}）: ${plan.command}`;
+    message = code === 0 ? `Executed: ${plan.command}` : `Upgrade command failed (exit ${code}): ${plan.command}`;
   } else if (plan.supported) {
-    message = `未执行升级（需确认）: ${plan.command}`;
+    message = `Skipped upgrade (confirmation required): ${plan.command}`;
   } else {
-    message = `${plan.reason} 升级命令: ${plan.command}`;
+    message = `${plan.reason} Upgrade command: ${plan.command}`;
   }
   return {
     kind: plan.kind,
@@ -200,24 +200,24 @@ export function buildSelfReport(plan: SelfUpdatePlan, options: SelfUpdateRunOpti
 /** Human-readable text for `sk update --self[--dry-run]`. */
 export function formatSelfText(plan: SelfUpdatePlan, report: SelfUpdateReport): string {
   const lines: string[] = [];
-  lines.push(report.executed ? '自更新 CLI' : '自更新 CLI 计划');
-  lines.push(`当前运行方式: ${describeKind(plan.kind)}${plan.manager ? `（${plan.manager}）` : ''}`);
-  if (plan.command) lines.push(`${report.executed ? '执行命令' : '升级命令'}: ${plan.command}`);
+  lines.push(report.executed ? 'CLI Self-Update' : 'CLI Self-Update Plan');
+  lines.push(`Install mode: ${describeKind(plan.kind)}${plan.manager ? ` (${plan.manager})` : ''}`);
+  if (plan.command) lines.push(`${report.executed ? 'Command' : 'Upgrade command'}: ${plan.command}`);
   lines.push(plan.reason);
-  if (report.executed) lines.push(`结果: ${report.exitCode === 0 ? '升级成功' : `失败（退出码 ${report.exitCode ?? '?'}）`}`);
-  else if (!plan.supported) lines.push('说明: 未执行自动升级，请手动运行上述命令。');
+  if (report.executed) lines.push(`Result: ${report.exitCode === 0 ? 'succeeded' : `failed (exit ${report.exitCode ?? '?'})`}`);
+  else if (!plan.supported) lines.push('Note: automatic upgrade was not run; execute the command above manually.');
   return lines.join('\n');
 }
 
 export function describeKind(kind: SelfUpdateKind): string {
   switch (kind) {
     case 'npx':
-      return 'npx 临时运行';
+      return 'npx (ephemeral)';
     case 'global':
-      return '全局安装';
+      return 'global install';
     case 'local':
-      return '项目本地依赖';
+      return 'local project dependency';
     default:
-      return '源码/开发或未知方式';
+      return 'source/dev or unknown';
   }
 }

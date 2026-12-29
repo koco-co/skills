@@ -3,7 +3,7 @@ import { AppError, EXIT } from './errors.js';
 import type { Runtime } from './runtime.js';
 
 function cancelledError(): AppError {
-  return new AppError('E_CANCELLED', '已取消操作，未写入任何文件', { exitCode: EXIT.INTERRUPTED });
+  return new AppError('E_CANCELLED', 'Cancelled; no files were written', { exitCode: EXIT.INTERRUPTED });
 }
 
 /**
@@ -46,7 +46,7 @@ export async function promptConfirm(
 export async function promptHomeConfirm(runtime: Runtime): Promise<boolean> {
   return promptConfirm(
     runtime,
-    '当前目录等于 $HOME，项目级与全局级将写入同一位置。仍要按项目级继续吗？',
+    'Current directory is $HOME; project and global scopes resolve to the same path. Continue as project scope?',
     false,
   );
 }

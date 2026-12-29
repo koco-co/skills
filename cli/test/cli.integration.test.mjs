@@ -83,8 +83,8 @@ test('version, --version, -v and version --json', (t) => {
   const text = run(sb, ['version']);
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, new RegExp(`@koco-co/skills ${expectedVersion.replace(/\./g, '\\.')}`));
-  assert.match(text.stdout, /内置快照:/);
-  assert.match(text.stdout, new RegExp(`Skill 数量: ${SKILLS.length} 个`));
+  assert.match(text.stdout, /Snapshot:/);
+  assert.match(text.stdout, new RegExp(`Skills: ${SKILLS.length}`));
   assert.match(text.stdout, /Node: v/);
   assertNoAnsi(text.stdout);
 
@@ -116,17 +116,17 @@ test('help topics, --help flags and non-TTY no-argument behavior', (t) => {
   const sb = createSandbox(t);
   const overview = run(sb, ['help']);
   assert.equal(overview.status, 0, overview.stderr);
-  assert.match(overview.stdout, /用法:/);
+  assert.match(overview.stdout, /Usage:/);
   assert.match(overview.stdout, /sk install/);
   assert.match(overview.stdout, /--self/);
   assert.match(overview.stdout, /sk update\s+--self/);
-  assert.match(overview.stdout, /退出码:/);
+  assert.match(overview.stdout, /Exit codes:/);
   assert.match(overview.stdout, /130/);
   assertNoAnsi(overview.stdout);
 
   const installHelp = run(sb, ['help', 'install']);
   assert.equal(installHelp.status, 0, installHelp.stderr);
-  assert.match(installHelp.stdout, /sk install — 安装 Skill/);
+  assert.match(installHelp.stdout, /sk install — Install skills/);
   assert.match(installHelp.stdout, /--force/);
   assert.match(installHelp.stdout, /--dry-run/);
   assert.match(installHelp.stdout, /--skill/);
@@ -138,22 +138,22 @@ test('help topics, --help flags and non-TTY no-argument behavior', (t) => {
 
   const viaFlag = run(sb, ['install', '--help']);
   assert.equal(viaFlag.status, 0, viaFlag.stderr);
-  assert.match(viaFlag.stdout, /sk install — 安装 Skill/);
+  assert.match(viaFlag.stdout, /sk install — Install skills/);
 
   const shortHelp = run(sb, ['-h']);
   assert.equal(shortHelp.status, 0, shortHelp.stderr);
-  assert.match(shortHelp.stdout, /用法:/);
+  assert.match(shortHelp.stdout, /Usage:/);
 
   const unknown = run(sb, ['help', 'no-such-topic']);
   assert.equal(unknown.status, 2);
   assert.equal(unknown.stdout.trim(), '');
-  assert.match(unknown.stderr, /未知的帮助主题/);
+  assert.match(unknown.stderr, /Unknown help topic/);
 
   // Bare `sk` without a TTY must not hang: print help and exit 2.
   const bare = run(sb, []);
   assert.equal(bare.status, 2);
-  assert.match(bare.stdout, /用法:/);
-  assert.match(bare.stderr, /非交互/);
+  assert.match(bare.stdout, /Usage:/);
+  assert.match(bare.stderr, /non-interactive/i);
   assertNoAnsi(bare.stdout);
   assert.equal(readdirSync(sb.project).length, 0);
 });
@@ -197,7 +197,7 @@ test('bin aliases all point at cli/dist/cli.js with a node shebang and work when
     });
     assert.equal(r.status, 0, `${alias} failed: ${r.stderr}`);
     assert.match(r.stdout, new RegExp(`@koco-co/skills ${pkg.version.replaceAll('.', '\\.')}`));
-    assert.match(r.stdout, new RegExp(`Skill 数量: ${SKILLS.length} 个`));
+    assert.match(r.stdout, new RegExp(`Skills: ${SKILLS.length}`));
   }
   // Sanity: one alias also executes a JSON write command in a sandbox.
   const install = spawnSync(path.join(binDir, 'skills'), ['install', '--yes', '--skill', GRILL.name, '--json'], {
@@ -226,7 +226,7 @@ test('list shows all snapshot skills grouped, and list --json emits one row per 
   for (const group of groups) {
     assert.ok(text.stdout.includes(`[${group}]`), `list output should include group [${group}]`);
   }
-  assert.match(text.stdout, /未安装/);
+  assert.match(text.stdout, /not installed/);
   assertNoAnsi(text.stdout);
 
   const jsonRun = run(sb, ['list', '--json']);
@@ -252,7 +252,7 @@ test('list shows all snapshot skills grouped, and list --json emits one row per 
 
   const installedEmpty = run(sb, ['list', '--installed']);
   assert.equal(installedEmpty.status, 0, installedEmpty.stderr);
-  assert.match(installedEmpty.stdout, /未安装/);
+  assert.match(installedEmpty.stdout, /No skills.*installed/i);
   const installedJson = parseJson(run(sb, ['list', '--installed', '--json']));
   assert.equal(installedJson.ok, true);
   assert.deepEqual(installedJson.results, []);
@@ -267,8 +267,8 @@ test('install without --yes/--dry-run is rejected in non-TTY with an equivalent 
   const text = run(sb, ['install', '--skill', GRILL.name]);
   assert.equal(text.status, 2);
   assert.equal(text.stdout.trim(), '');
-  assert.match(text.stderr, /需要 --yes 或 --dry-run/);
-  assert.match(text.stderr, new RegExp(`等价命令: sk install --skill ${GRILL.name} --yes`));
+  assert.match(text.stderr, /requires --yes or --dry-run/);
+  assert.match(text.stderr, new RegExp(`Equivalent: sk install --skill ${GRILL.name} --yes`));
   assert.ok(!existsSync(path.join(sb.project, '.agents')));
 
   const jsonRun = run(sb, ['install', '--skill', GRILL.name, '--json']);
@@ -311,7 +311,7 @@ test('install --dry-run makes zero filesystem changes and reports the plan as JS
   const dryText = run(sb, ['install', '--dry-run', '--skill', GRILL.name]);
   assert.equal(dryText.status, 0, dryText.stderr);
   assert.match(dryText.stdout, /dry-run/);
-  assert.match(dryText.stdout, /将安装/);
+  assert.match(dryText.stdout, /would install/);
   assert.ok(!existsSync(path.join(sb.project, '.agents')));
 });
 
@@ -323,7 +323,7 @@ test('install validation errors: unknown skill, duplicate --skill, missing value
   assert.equal(unknownPayload.ok, false);
   assert.equal(unknownPayload.errors[0].code, 'E_UNKNOWN_SKILL');
   assert.equal(unknownPayload.errors[0].skill, 'no-such-skill');
-  assert.match(unknownPayload.errors[0].message, /未知的 Skill/);
+  assert.match(unknownPayload.errors[0].message, /Unknown skill/);
   assert.ok(!existsSync(path.join(sb.project, '.agents')));
 
   const dup = run(sb, ['install', '--yes', '--skill', GRILL.name, '--skill', GRILL.name, '--json']);
@@ -339,7 +339,7 @@ test('install validation errors: unknown skill, duplicate --skill, missing value
 
   const unknownAgent = run(sb, ['install', '--yes', 'not-an-agent', '--skill', GRILL.name]);
   assert.equal(unknownAgent.status, 2);
-  assert.match(unknownAgent.stderr, /未知的 Agent|未知 agent|not-an-agent/i);
+  assert.match(unknownAgent.stderr, /Unknown agent|not-an-agent/i);
 });
 
 test('install --yes (all skills, no agent) writes only .agents/skills and is idempotent', (t) => {
@@ -385,15 +385,15 @@ test('install --yes (all skills, no agent) writes only .agents/skills and is ide
 
   const listText = run(sb, ['list', '--installed']);
   assert.equal(listText.status, 0, listText.stderr);
-  assert.match(listText.stdout, /最新/);
+  assert.match(listText.stdout, /up to date/);
 });
 
 test('install targeted skill is idempotent and update reports no changes', (t) => {
   const sb = createSandbox(t);
   const first = run(sb, ['install', '--yes', '--skill', GRILL.name]);
   assert.equal(first.status, 0, first.stderr);
-  assert.match(first.stdout, /已安装/);
-  assert.match(first.stdout, /成功 1/);
+  assert.match(first.stdout, /installed/);
+  assert.match(first.stdout, /ok 1/);
   assert.ok(existsSync(path.join(projectSkill(sb, GRILL.name), 'SKILL.md')));
   assert.ok(!existsSync(path.join(sb.project, '.claude')));
 
@@ -421,7 +421,7 @@ test('install targeted skill is idempotent and update reports no changes', (t) =
 
   const updateText = run(sb, ['update', '--yes']);
   assert.equal(updateText.status, 0, updateText.stderr);
-  assert.match(updateText.stdout, /没有可更新/);
+  assert.match(updateText.stdout, /No skills to update/);
 });
 
 test('install with claude writes both .agents/skills and .claude/skills; cursor writes only .agents', (t) => {
@@ -491,8 +491,8 @@ test('install -g writes under the temporary HOME and leaves the project untouche
   ]);
   const globalText = run(sb, ['list', '-g', '--installed']);
   assert.equal(globalText.status, 0, globalText.stderr);
-  assert.match(globalText.stdout, /全局级/);
-  assert.match(globalText.stdout, /最新/);
+  assert.match(globalText.stdout, /global/i);
+  assert.match(globalText.stdout, /up to date/);
 });
 
 // ---------------------------------------------------------------------------
@@ -509,9 +509,9 @@ test('differs target conflicts (exit 3) without --force, is overwritten with --f
 
   const conflictRun = run(sb, ['install', '--yes', '--skill', GRILL.name]);
   assert.equal(conflictRun.status, 3, conflictRun.stderr);
-  assert.match(conflictRun.stdout, /冲突/);
+  assert.match(conflictRun.stdout, /conflict/i);
   assert.match(conflictRun.stdout, /E_CONFLICT/);
-  assert.match(conflictRun.stderr, /\[冲突\]/);
+  assert.match(conflictRun.stderr, /\[conflict\]/);
   assert.match(conflictRun.stderr, /--force/);
   assert.equal(readFileSync(skillFile, 'utf8'), `${original}\nlocal customization\n`, 'local edit preserved');
 
@@ -535,7 +535,7 @@ test('differs target conflicts (exit 3) without --force, is overwritten with --f
   assert.equal(conflictPayload.errors[0].code, 'E_CONFLICT');
   assert.equal(conflictPayload.errors[0].skill, GRILL.name);
   assert.equal(conflictPayload.errors[0].path, `.agents/skills/${GRILL.name}`);
-  assert.match(conflictPayload.errors[0].message, /改 1/);
+  assert.match(conflictPayload.errors[0].message, /~1/);
 
   // --dry-run also surfaces conflicts as exit 3 without writing.
   const dryConflict = run(sb, ['install', '--yes', '--dry-run', '--skill', GRILL.name, '--json']);
@@ -619,8 +619,8 @@ test('uninstall requires --skill non-interactively, protects differs targets and
 
   const noConfirm = run(sb, ['uninstall', '--skill', GRILL.name]);
   assert.equal(noConfirm.status, 2);
-  assert.match(noConfirm.stderr, /需要 --yes 或 --dry-run/);
-  assert.match(noConfirm.stderr, new RegExp(`等价命令: sk uninstall --skill ${GRILL.name} --yes`));
+  assert.match(noConfirm.stderr, /requires --yes or --dry-run/);
+  assert.match(noConfirm.stderr, new RegExp(`Equivalent: sk uninstall --skill ${GRILL.name} --yes`));
   assert.ok(existsSync(projectSkill(sb, GRILL.name)));
 
   // Dry-run reports removal without deleting anything.
@@ -727,7 +727,7 @@ test('update refreshes only differs installs and reports updated/JSON results', 
 
   const noopText = run(sb, ['update', '--yes']);
   assert.equal(noopText.status, 0, noopText.stderr);
-  assert.match(noopText.stdout, /没有可更新/);
+  assert.match(noopText.stdout, /No skills to update/);
 
   const unknown = run(sb, ['update', '--yes', '--skill', 'no-such-skill', '--json']);
   assert.equal(unknown.status, 2);
@@ -739,9 +739,9 @@ test('update --self: plan/JSON, npx detection, and option-conflict validation', 
 
   const dryText = run(sb, ['update', '--self', '--dry-run']);
   assert.equal(dryText.status, 0, dryText.stderr);
-  assert.match(dryText.stdout, /自更新 CLI 计划/);
+  assert.match(dryText.stdout, /CLI Self-Update Plan/);
   assert.match(dryText.stdout, /npm install -g @koco-co\/skills@latest/);
-  assert.match(dryText.stdout, /未执行自动升级/);
+  assert.match(dryText.stdout, /automatic upgrade was not run/);
 
   const dryJson = run(sb, ['update', '--self', '--dry-run', '--json']);
   assert.equal(dryJson.status, 0, dryJson.stderr);
@@ -770,7 +770,7 @@ test('update --self: plan/JSON, npx detection, and option-conflict validation', 
   const npxText = run(sb, ['update', '--self', '--yes'], { extra: { npm_command: 'exec' } });
   assert.equal(npxText.status, 0, npxText.stderr);
   assert.match(npxText.stdout, /npx @koco-co\/skills@latest/);
-  assert.match(npxText.stdout, /未执行自动升级/);
+  assert.match(npxText.stdout, /automatic upgrade was not run/);
 
   // Non-TTY without --yes / --dry-run must fail rather than hang.
   const missingConfirm = run(sb, ['update', '--self', '--json']);
@@ -793,7 +793,7 @@ test('update --self: plan/JSON, npx detection, and option-conflict validation', 
   }
   const selfOnInstall = run(sb, ['install', '--self', '--yes']);
   assert.equal(selfOnInstall.status, 2);
-  assert.match(selfOnInstall.stderr, /--self 仅适用于 update/);
+  assert.match(selfOnInstall.stderr, /--self is only valid with the update command/);
 });
 
 // ---------------------------------------------------------------------------
@@ -824,7 +824,7 @@ test('cwd == HOME without -g requires confirmation; -g and --dry-run behave safe
   assert.equal(dryPayload.dryRun, true);
   assert.equal(dryPayload.scope, 'project');
   assert.equal(dryPayload.results[0].action, 'installed');
-  assert.match(dry.stderr, /警告/);
+  assert.match(dry.stderr, /Warning/);
   assert.ok(!existsSync(path.join(sb.home, '.agents')));
 
   // -g resolves the ambiguity and installs globally.
@@ -907,14 +907,14 @@ test('conflict JSON stays clean while human diagnostics go to stderr', (t) => {
   // and stderr must never contain ANSI escapes or stack traces.
   assertNoAnsi(r.stderr, 'JSON stderr');
   assert.ok(!/\n\s+at .*:\d+:\d+/.test(r.stderr));
-  assert.ok(!r.stdout.includes('[冲突]'));
+  assert.ok(!r.stdout.includes('[conflict]'));
   assert.ok(existsSync(path.join(target, 'SKILL.md')));
 
   // The same conflict in text mode routes diagnostics to stderr and keeps stdout as the result summary.
   const text = run(sb, ['install', '--yes', '--skill', GRILL.name]);
   assert.equal(text.status, 3);
-  assert.match(text.stderr, /\[冲突\]/);
-  assert.match(text.stdout, /冲突/);
+  assert.match(text.stderr, /\[conflict\]/);
+  assert.match(text.stdout, /conflict/i);
   assertNoAnsi(text.stdout);
   assertNoAnsi(text.stderr);
 });

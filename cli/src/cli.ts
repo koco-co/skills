@@ -29,7 +29,7 @@ function handleSignal(signal: NodeJS.Signals): void {
     // Best effort: remove temp dirs and roll back backups synchronously.
   }
   try {
-    process.stderr.write(`\n已中断（${signal}），已清理临时目录并恢复原状。\n`);
+    process.stderr.write(`\nInterrupted (${signal}), cleaned up temporary files and restored state.\n`);
   } catch {
     // Ignore stderr write failures (closed pipe).
   }
@@ -55,7 +55,7 @@ async function main(): Promise<void> {
       // ignore
     }
     const message = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`错误: ${message}\n`);
+    process.stderr.write(`Error: ${message}\n`);
     if (runtime.debug && err instanceof Error && err.stack) {
       process.stderr.write(`${err.stack}\n`);
     }

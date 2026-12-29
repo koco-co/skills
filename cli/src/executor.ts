@@ -122,7 +122,7 @@ function uniqueSibling(target: string, tag: string): string {
     const candidate = path.join(parent, `.${base}.sk-${tag}-${suffix}`);
     if (!existsSync(candidate)) return candidate;
   }
-  throw new AppError('E_IO', '无法生成唯一的临时名称', { path: target });
+  throw new AppError('E_IO', 'Failed to generate a unique temporary name', { path: target });
 }
 
 async function safeRemove(target: string, removeImpl?: (dir: string) => Promise<void>): Promise<void> {
@@ -151,7 +151,7 @@ async function checkWritableDir(dir: string, item: PlanItem, env: ScopeEnv, what
     const display = displayPath(dir, env);
     return {
       code: 'E_PERMISSION',
-      message: `${what}: ${display}（${code === 'ENOENT' ? '路径不存在' : '无写入权限'}）`,
+      message: `${what}: ${display} (${code === 'ENOENT' ? 'path does not exist' : 'permission denied'})`,
       skill: item.skill,
       path: display,
     };
@@ -170,14 +170,14 @@ async function checkInstallParent(item: PlanItem, env: ScopeEnv): Promise<ErrorI
       if (code === 'ENOENT') {
         const up = path.dirname(current);
         if (up === current) {
-          return { code: 'E_PERMISSION', message: `无法创建目录: ${displayPath(current, env)}`, skill: item.skill, path: displayPath(current, env) };
+          return { code: 'E_PERMISSION', message: `Cannot create directory: ${displayPath(current, env)}`, skill: item.skill, path: displayPath(current, env) };
         }
         current = up;
         continue;
       }
       return {
         code: 'E_PERMISSION',
-        message: `无法访问目录: ${displayPath(current, env)}（${code === 'EACCES' || code === 'EPERM' ? '无写入权限' : String(code)}）`,
+        message: `Cannot access directory: ${displayPath(current, env)} (${code === 'EACCES' || code === 'EPERM' ? 'permission denied' : String(code)})`,
         skill: item.skill,
         path: displayPath(current, env),
       };
@@ -185,18 +185,18 @@ async function checkInstallParent(item: PlanItem, env: ScopeEnv): Promise<ErrorI
     if (st.isSymbolicLink() || !st.isDirectory()) {
       return {
         code: 'E_PERMISSION',
-        message: `无法创建目录: ${displayPath(current, env)} 不是目录（或为符号链接）`,
+        message: `Cannot create directory: ${displayPath(current, env)} is not a directory (or is a symlink)`,
         skill: item.skill,
         path: displayPath(current, env),
       };
     }
-    return checkWritableDir(current, item, env, '无法写入目录');
+    return checkWritableDir(current, item, env, 'Cannot write to directory');
   }
 }
 
 /** Check that an existing target tree and its parent can be renamed/removed. */
 async function checkExistingTargetWritable(item: PlanItem, env: ScopeEnv): Promise<ErrorInfo | null> {
-  const parentError = await checkWritableDir(path.dirname(item.targetPath), item, env, '无法写入父目录');
+  const parentError = await checkWritableDir(path.dirname(item.targetPath), item, env, 'Cannot write to parent directory');
   if (parentError) return parentError;
   let entries;
   try {
@@ -206,7 +206,7 @@ async function checkExistingTargetWritable(item: PlanItem, env: ScopeEnv): Promi
   }
   const dirs = [item.targetPath, ...entries.filter((entry) => entry.type === 'dir').map((entry) => entry.abs)];
   for (const dir of dirs) {
-    const error = await checkWritableDir(dir, item, env, '无法修改目标目录');
+    const error = await checkWritableDir(dir, item, env, 'Cannot modify target directory');
     if (error) return error;
   }
   return null;
@@ -238,7 +238,7 @@ export async function precheckPlan(
     } catch (err) {
       failures.set(
         item,
-        errorInfoFromUnknown(err, { skill: item.skill, path: item.displayPath, code: 'E_SNAPSHOT', message: '内置快照资源不可用' }),
+        errorInfoFromUnknown(err, { skill: item.skill, path: item.displayPath, code: 'E_SNAPSHOT', message: 'Built-in snapshot asset unavailable' }),
       );
       continue;
     }
@@ -248,7 +248,7 @@ export async function precheckPlan(
         if (fresh.status === 'invalid') {
           failures.set(item, {
             code: 'E_INVALID_TARGET',
-            message: `目标无效：${invalidReason(fresh.reason)}，--force 也不会覆盖`,
+            message: `Invalid target: ${invalidReason(fresh.reason)}; --force will not overwrite it`,
             skill: item.skill,
             path: item.displayPath,
           });
@@ -265,7 +265,7 @@ export async function precheckPlan(
         if (fresh.status === 'invalid') {
           failures.set(item, {
             code: 'E_INVALID_TARGET',
-            message: `目标无效：${invalidReason(fresh.reason)}，不会写入`,
+            message: `Invalid target: ${invalidReason(fresh.reason)}; refusing to write`,
             skill: item.skill,
             path: item.displayPath,
           });
@@ -274,7 +274,7 @@ export async function precheckPlan(
         if (fresh.status !== 'missing') {
           failures.set(item, {
             code: 'E_CONFLICT',
-            message: `目标在计划生成后发生变化（${displayPath(item.targetPath, env)}），未使用 --force`,
+            message: `Target changed after planning (${displayPath(item.targetPath, env)}) and --force was not set`,
             skill: item.skill,
             path: item.displayPath,
           });
@@ -287,7 +287,7 @@ export async function precheckPlan(
       if (fresh.status === 'missing' || fresh.status === 'invalid' || fresh.skillName !== item.skill) {
         failures.set(item, {
           code: 'E_CONFLICT',
-          message: `目标在计划生成后发生变化（${displayPath(item.targetPath, env)}），无法更新`,
+          message: `Target changed after planning (${displayPath(item.targetPath, env)}); cannot update`,
           skill: item.skill,
           path: item.displayPath,
         });
@@ -299,7 +299,7 @@ export async function precheckPlan(
       if (fresh.status === 'missing') {
         failures.set(item, {
           code: 'E_CONFLICT',
-          message: `目标在计划生成后已不存在（${displayPath(item.targetPath, env)}），无法卸载`,
+          message: `Target disappeared after planning (${displayPath(item.targetPath, env)}); cannot uninstall`,
           skill: item.skill,
           path: item.displayPath,
         });
@@ -308,7 +308,7 @@ export async function precheckPlan(
       if (fresh.status === 'invalid' || fresh.skillName !== item.skill) {
         failures.set(item, {
           code: 'E_INVALID_TARGET',
-          message: `目标已变化，不是本仓库的 Skill 目录，不会删除`,
+          message: `Target changed and no longer matches this repository's skill; refusing to remove`,
           skill: item.skill,
           path: item.displayPath,
         });
@@ -324,17 +324,17 @@ export async function precheckPlan(
 function invalidReason(reason: string | undefined): string {
   switch (reason) {
     case 'symlink':
-      return '目标是符号链接';
+      return 'target is a symlink';
     case 'not-directory':
-      return '目标不是目录';
+      return 'target is not a directory';
     case 'missing-skill-md':
-      return '缺少 SKILL.md';
+      return 'missing SKILL.md';
     case 'invalid-skill-md':
-      return 'SKILL.md 缺少可解析的 name';
+      return 'SKILL.md is missing a parseable name';
     case 'unreadable':
-      return '目标无法读取';
+      return 'target is unreadable';
     default:
-      return '目标无效';
+      return 'invalid target';
   }
 }
 
@@ -394,7 +394,7 @@ function nonActionableResult(item: PlanItem): ResultItem {
     result.action = 'conflict';
     result.error = {
       code: item.conflictCode ?? 'E_CONFLICT',
-      message: item.conflictMessage ?? '目标冲突',
+      message: item.conflictMessage ?? 'Target conflict',
       skill: item.skill,
       path: item.displayPath,
     };

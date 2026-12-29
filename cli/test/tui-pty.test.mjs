@@ -146,20 +146,20 @@ test('PTY: install flow walks main -> scope -> skills -> agents -> preview -> ex
   const sb = createSandbox(t, 'sk-pty-install-');
   const steps = [
     { wait: '@koco-co/skills' },
-    { wait: '安装 Skill', send: '\r' },
-    { wait: '安装 Skill — 选择作用域', send: '\r' },
-    { wait: '安装 Skill — 选择 Skill' },
-    { wait: `已选 ${EXPECTED_SELECTED} / ${TOTAL_SKILLS} 个 Skill`, send: '\r' },
-    { wait: '安装 Skill — 选择 Agent' },
+    { wait: 'Install skills', send: '\r' },
+    { wait: 'Install skills — Select scope', send: '\r' },
+    { wait: 'Install skills — Select skills' },
+    { wait: `Selected ${EXPECTED_SELECTED} / ${TOTAL_SKILLS} skill(s)`, send: '\r' },
+    { wait: 'Install skills — Select agents' },
     { wait: '[ ] claude', send: '\x1b[B' },
     { wait: 'claude', send: ' ' },
     { wait: '[x] claude', send: '\r' },
-    { wait: '安装预览' },
-    { wait: '确认安装? [y/N]', send: '\r' },
-    { wait: '安装 Skill — 选择 Agent', send: '\r' },
-    { wait: '安装预览', send: 'y' },
-    { wait: '安装完成' },
-    { wait: 'Enter 返回主菜单', send: '\r' },
+    { wait: 'Install preview' },
+    { wait: 'Proceed with install? [y/N]', send: '\r' },
+    { wait: 'Install skills — Select agents', send: '\r' },
+    { wait: 'Install preview', send: 'y' },
+    { wait: 'Install complete' },
+    { wait: 'Enter main menu', send: '\r' },
     { wait: '@koco-co/skills', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'install' });
@@ -196,9 +196,9 @@ test('PTY: install flow walks main -> scope -> skills -> agents -> preview -> ex
   assert.match(run.log, /\x1b\[\?25l/, 'hides cursor while drawing');
   assert.match(run.log, /\x1b\[\?25h/, 'restores cursor on exit');
   assert.match(run.log, /\x1b\[[0-9;]*m/, 'emits SGR color codes in a color-capable TTY');
-  assert.ok(run.log.includes('安装完成'), 'result screen title was rendered');
+  assert.ok(run.log.includes('Install complete'), 'result screen title was rendered');
   assert.ok(run.log.includes('[x] claude'), 'claude checkbox was toggled');
-  assert.ok(run.log.includes('[!] ') || run.log.includes('已选'), 'selection summary rendered');
+  assert.ok(run.log.includes('[!] ') || run.log.includes('Selected'), 'selection summary rendered');
 
   // Visible-screen regression: raw text appearing before an erase sequence is
   // not enough. The final alternate-screen frame must still show the menu.
@@ -206,8 +206,8 @@ test('PTY: install flow walks main -> scope -> skills -> agents -> preview -> ex
   const visibleMain = visibleScreens.at(-1) ?? '';
   assert.match(visibleMain, /@koco-co\/skills/, 'main menu banner is visible in the rendered screen');
   assert.match(visibleMain, /\/ ___\|/, 'ASCII banner is visible in the rendered screen');
-  assert.match(visibleMain, /安装 Skill/, 'main menu items are visible in the rendered screen');
-  assert.match(visibleMain, /退出/, 'main menu quit item is visible in the rendered screen');
+  assert.match(visibleMain, /Install skills/, 'main menu items are visible in the rendered screen');
+  assert.match(visibleMain, /Quit/, 'main menu quit item is visible in the rendered screen');
 });
 
 // ---------------------------------------------------------------------------
@@ -237,25 +237,25 @@ test('PTY: update flow lists modified installs with a warning, preview returns o
 
   const steps = [
     { wait: '@koco-co/skills' },
-    { wait: '更新 Skill', send: '3' },
-    { wait: '更新 Skill — 选择作用域' },
-    { wait: '步骤 1/3', send: '\r' },
-    { wait: '更新 Skill — 选择要更新的 Skill' },
-    { wait: '更新会覆盖本地修改' },
-    { wait: `已选 1 / 1 个有差异的 Skill`, send: '\r' },
-    { wait: '更新预览' },
-    { wait: '确认更新? [y/N]', send: '\r' },
-    { wait: '更新 Skill — 选择要更新的 Skill', send: '\r' },
-    { wait: '更新预览', send: 'y' },
-    { wait: '更新完成' },
-    { wait: 'Enter 返回主菜单', send: '\r' },
+    { wait: 'Update skills', send: '3' },
+    { wait: 'Update skills — Select scope' },
+    { wait: 'Step 1/3', send: '\r' },
+    { wait: 'Update skills — Select skills' },
+    { wait: 'Updating overwrites local changes' },
+    { wait: `Selected 1 / 1 differing skill(s)`, send: '\r' },
+    { wait: 'Update preview' },
+    { wait: 'Proceed with update? [y/N]', send: '\r' },
+    { wait: 'Update skills — Select skills', send: '\r' },
+    { wait: 'Update preview', send: 'y' },
+    { wait: 'Update complete' },
+    { wait: 'Enter main menu', send: '\r' },
     { wait: '@koco-co/skills', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'update', cwd: sb.project });
   if (!run) return;
   assert.equal(run.exitCode, 0);
-  assert.ok(run.log.includes('更新预览'), 'preview screen shown');
-  assert.ok(run.log.includes('更新会覆盖本地修改'), 'local modification warning shown');
+  assert.ok(run.log.includes('Update preview'), 'preview screen shown');
+  assert.ok(run.log.includes('Updating overwrites local changes'), 'local modification warning shown');
   assert.equal(readFileSync(installed, 'utf8'), snapshotSkill, 'file updated to snapshot content');
   assert.match(run.log, /\x1b\[\?1049l/, 'terminal restored');
 });
@@ -286,23 +286,23 @@ test('PTY: uninstall extra confirmation defaults to No (Enter returns to preview
   const steps = [
     { wait: '@koco-co/skills' },
     { send: '2' },
-    { wait: '卸载 Skill — 选择作用域', send: '\r' },
-    { wait: '卸载 Skill — 选择要卸载的 Skill', send: '\r' },
-    { wait: '卸载 Skill — 选择安装位置', send: '\r' },
-    { wait: '卸载预览' },
-    { wait: '确认? [y/N]', send: 'y' },
-    { wait: '二次确认：删除已修改的 Skill' },
-    { wait: '确认删除? [y/N]', send: '\r' },
-    { wait: '卸载预览' },
+    { wait: 'Uninstall skills — Select scope', send: '\r' },
+    { wait: 'Uninstall skills — Select skills', send: '\r' },
+    { wait: 'Uninstall skills — Select locations', send: '\r' },
+    { wait: 'Uninstall preview' },
+    { wait: 'This cannot be undone. [y/N]', send: 'y' },
+    { wait: 'Confirm removing modified skills' },
+    { wait: 'Confirm removal? [y/N]', send: '\r' },
+    { wait: 'Uninstall preview' },
     { send: '\x03' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'uninstall-cancel', cwd: sb.project });
   if (!run) return;
   assert.equal(run.exitCode, 130, 'Ctrl+C in the TUI exits with 130');
   assert.equal(run.signal, null);
-  assert.ok(run.log.includes('二次确认：删除已修改的 Skill'), 'extra confirmation screen shown');
-  assert.ok(run.log.includes('Y 确认删除'), 'extra confirmation footer shows Y to delete');
-  assert.ok(run.log.includes('N/Esc 返回预览'), 'extra confirmation footer shows cancel keys');
+  assert.ok(run.log.includes('Confirm removing modified skills'), 'extra confirmation screen shown');
+  assert.ok(run.log.includes('Y confirm removal'), 'extra confirmation footer shows Y to delete');
+  assert.ok(run.log.includes('N/Esc back to preview'), 'extra confirmation footer shows cancel keys');
   assert.ok(existsSync(installedFile), 'cancelling the extra confirmation must not delete the Skill');
   assert.equal(readFileSync(installedFile, 'utf8'), modifiedContent, 'file content untouched on cancel');
   assert.match(run.log, /\x1b\[\?25h/, 'cursor restored on Ctrl+C');
@@ -333,21 +333,21 @@ test('PTY: uninstall extra confirmation with Y deletes the modified Skill, shows
   const steps = [
     { wait: '@koco-co/skills' },
     { send: '2' },
-    { wait: '卸载 Skill — 选择作用域', send: '\r' },
-    { wait: '卸载 Skill — 选择要卸载的 Skill', send: '\r' },
-    { wait: '卸载 Skill — 选择安装位置', send: '\r' },
-    { wait: '卸载预览' },
-    { wait: '确认? [y/N]', send: 'y' },
-    { wait: '二次确认：删除已修改的 Skill' },
-    { wait: '确认删除? [y/N]', send: 'Y' },
-    { wait: '卸载完成' },
-    { wait: 'Enter 返回主菜单', send: '\r' },
+    { wait: 'Uninstall skills — Select scope', send: '\r' },
+    { wait: 'Uninstall skills — Select skills', send: '\r' },
+    { wait: 'Uninstall skills — Select locations', send: '\r' },
+    { wait: 'Uninstall preview' },
+    { wait: 'This cannot be undone. [y/N]', send: 'y' },
+    { wait: 'Confirm removing modified skills' },
+    { wait: 'Confirm removal? [y/N]', send: 'Y' },
+    { wait: 'Uninstall complete' },
+    { wait: 'Enter main menu', send: '\r' },
     { wait: '@koco-co/skills', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'uninstall-confirm', cwd: sb.project });
   if (!run) return;
   assert.equal(run.exitCode, 0);
-  assert.ok(run.log.includes('卸载完成'), 'uninstall result screen rendered');
+  assert.ok(run.log.includes('Uninstall complete'), 'uninstall result screen rendered');
   assert.ok(!existsSync(installedDir), 'confirmed uninstall removed the installed Skill directory');
   assert.ok(!existsSync(installedFile));
 });
@@ -364,7 +364,7 @@ test('PTY: --no-color and NO_COLOR suppress SGR colors while control sequences s
   const sb = createSandbox(t, 'sk-pty-nocolor-');
   const steps = [
     { wait: '@koco-co/skills' },
-    { wait: '安装 Skill', send: 'q' },
+    { wait: 'Install skills', send: 'q' },
   ];
   const run = runPty(t, sb, ['--no-color'], steps, { name: 'no-color-flag', env: {} });
   if (!run) return;
@@ -387,14 +387,14 @@ test('PTY: narrow 50-column terminal shows the compact title without the banner 
   const sb = createSandbox(t, 'sk-pty-narrow-');
   const steps = [
     { wait: `@koco-co/skills  v${CLI_VERSION}` },
-    { wait: '安装 Skill', send: 'q' },
+    { wait: 'Install skills', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'narrow', cols: 50, rows: 24 });
   if (!run) return;
   assert.equal(run.exitCode, 0);
   assert.ok(run.log.includes(`@koco-co/skills  v${CLI_VERSION}`), 'compact title rendered');
   assert.ok(!run.log.includes('/ ___|'), 'ASCII banner hidden below 60 columns');
-  assert.ok(!run.log.includes('内置 15 个 Skill'), 'banner subtitle hidden below 60 columns');
+  assert.ok(!run.log.includes('15 built-in skills'), 'banner subtitle hidden below 60 columns');
 });
 
 test('PTY: arrow keys, j/k navigation and Esc/q return keys work in the real terminal loop', (t) => {
@@ -408,25 +408,25 @@ test('PTY: arrow keys, j/k navigation and Esc/q return keys work in the real ter
     // Move down twice with j to reach the update row (index 2), then up with arrow key to index 1.
     { send: 'j' },
     { send: 'j' },
-    { wait: '更新 Skill' },
+    { wait: 'Update skills' },
     { send: '\x1b[A' },
-    { wait: '卸载 Skill' },
+    { wait: 'Uninstall skills' },
     { send: '\r' },
-    { wait: '卸载 Skill — 选择作用域', send: '\x1b' },
+    { wait: 'Uninstall skills — Select scope', send: '\x1b' },
     { wait: '@koco-co/skills', send: '5' },
-    { wait: '帮助', send: 'q' },
+    { wait: 'Help', send: 'q' },
     { wait: '@koco-co/skills', send: '\x03' },
   ];
   // Note: Enter on index 1 opens uninstall; Esc returns to main. Then 5 opens help; q returns; Ctrl+C exits 130.
   const run = runPty(t, sb, [], steps, { name: 'keys' });
   if (!run) return;
   assert.equal(run.exitCode, 130, 'Ctrl+C on the main menu exits with 130');
-  assert.ok(run.log.includes('卸载 Skill — 选择作用域'), 'Enter on the second row opened uninstall scope');
+  assert.ok(run.log.includes('Uninstall skills — Select scope'), 'Enter on the second row opened uninstall scope');
   assert.ok(
-    run.log.includes(`快捷键、菜单说明与命令示例 · 版本 ${CLI_VERSION}`),
+    run.log.includes(`Shortcuts, commands, and examples · v${CLI_VERSION}`),
     'help screen header rendered (the main-menu item description has no version suffix)',
   );
-  assert.ok(run.log.includes('Enter/Q/Esc 返回主菜单'), 'help screen footer rendered');
+  assert.ok(run.log.includes('Enter/Q/Esc main menu'), 'help screen footer rendered');
 });
 
 test('PTY: version (6) and installed list (4) screens render in the real TUI and return to main menu', (t) => {
@@ -438,24 +438,24 @@ test('PTY: version (6) and installed list (4) screens render in the real TUI and
   const steps = [
     { wait: '@koco-co/skills' },
     { send: '6' },
-    { wait: '版本信息' },
-    { wait: `Skill 数量: ${TOTAL_SKILLS} 个` },
-    { wait: `CLI 版本: ${CLI_VERSION}` },
-    { wait: '三个命令别名指向同一入口', send: 'q' },
+    { wait: 'Version' },
+    { wait: `Skills: ${TOTAL_SKILLS}` },
+    { wait: `CLI version: ${CLI_VERSION}` },
+    { wait: 'Aliases pointing to this CLI', send: 'q' },
     { wait: '@koco-co/skills', send: '4' },
-    { wait: '尚无已安装的 Skill' },
-    { wait: '查看已安装' },
+    { wait: 'No installed skills yet' },
+    { wait: 'Installed skills' },
     { send: 'q' },
     { wait: '@koco-co/skills', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'version-list' });
   if (!run) return;
   assert.equal(run.exitCode, 0);
-  assert.ok(run.log.includes('版本信息'), 'version screen title rendered');
-  assert.ok(run.log.includes(`CLI 版本: ${CLI_VERSION}`), 'CLI version rendered');
-  assert.ok(run.log.includes(`Skill 数量: ${TOTAL_SKILLS} 个`), 'Skill count rendered');
-  assert.ok(run.log.includes('尚无已安装的 Skill'), 'empty installed list warning rendered');
-  assert.ok(run.log.includes('查看已安装'), 'installed list screen title rendered');
+  assert.ok(run.log.includes('Version'), 'version screen title rendered');
+  assert.ok(run.log.includes(`CLI version: ${CLI_VERSION}`), 'CLI version rendered');
+  assert.ok(run.log.includes(`Skills: ${TOTAL_SKILLS}`), 'Skill count rendered');
+  assert.ok(run.log.includes('No installed skills yet'), 'empty installed list warning rendered');
+  assert.ok(run.log.includes('Installed skills'), 'installed list screen title rendered');
   assert.match(run.log, /\x1b\[\?1049l/, 'terminal restored after quitting');
 });
 
@@ -494,7 +494,7 @@ test('PTY: single-flow `sk install claude` opens preview directly; q cancels (13
     t,
     sbCancel,
     ['install', 'claude', '--skill', skill.name],
-    [{ wait: '安装预览' }, { wait: 'n/q/Esc 取消' }, { wait: '确认安装? [y/N]', send: 'q' }],
+    [{ wait: 'Install preview' }, { wait: 'n/q/Esc cancel' }, { wait: 'Proceed with install? [y/N]', send: 'q' }],
     { name: 'single-install-cancel', cwd: sbCancel.project },
   );
   if (!cancelRun) return;
@@ -508,10 +508,10 @@ test('PTY: single-flow `sk install claude` opens preview directly; q cancels (13
     sbOk,
     ['install', 'claude', '--skill', skill.name],
     [
-      { wait: '安装预览' },
-      { wait: '确认安装? [y/N]', send: 'y' },
-      { wait: '安装完成' },
-      { wait: 'Enter/Q/Esc 退出', send: '\r' },
+      { wait: 'Install preview' },
+      { wait: 'Proceed with install? [y/N]', send: 'y' },
+      { wait: 'Install complete' },
+      { wait: 'Enter/Q/Esc quit', send: '\r' },
     ],
     { name: 'single-install-ok', cwd: sbOk.project },
   );

@@ -85,21 +85,21 @@ export function defaultExitCode(code: string): number {
 }
 
 const FS_MESSAGES: Record<string, string> = {
-  EACCES: '无写入权限',
-  EPERM: '无写入权限',
-  EBUSY: '目标被占用',
-  EMFILE: '文件句柄耗尽',
-  ENFILE: '文件句柄耗尽',
-  ENOSPC: '磁盘空间不足',
-  EROFS: '只读文件系统',
-  ENOENT: '路径不存在',
-  ENOTDIR: '路径不是目录',
-  EEXIST: '目标已存在',
-  ENOTEMPTY: '目录非空',
-  EISDIR: '目标是目录',
-  EXDEV: '跨设备操作',
-  EIO: '磁盘 I/O 错误',
-  EINVAL: '参数无效',
+  EACCES: 'Permission denied',
+  EPERM: 'Permission denied',
+  EBUSY: 'Resource busy',
+  EMFILE: 'Too many open files',
+  ENFILE: 'Too many open files',
+  ENOSPC: 'No space left on device',
+  EROFS: 'Read-only file system',
+  ENOENT: 'Path does not exist',
+  ENOTDIR: 'Not a directory',
+  EEXIST: 'Target already exists',
+  ENOTEMPTY: 'Directory not empty',
+  EISDIR: 'Is a directory',
+  EXDEV: 'Cross-device link not permitted',
+  EIO: 'Disk I/O error',
+  EINVAL: 'Invalid argument',
 };
 
 export interface FsErrorDescription {
@@ -115,9 +115,9 @@ export function describeFsError(err: unknown): FsErrorDescription {
   const e = err as NodeJS.ErrnoException & { skAttempts?: number };
   const rawCode = typeof e?.code === 'string' ? e.code : '';
   const code = rawCode && /^E[A-Z0-9_]+$/.test(rawCode) ? rawCode : 'E_IO';
-  const human = FS_MESSAGES[code] ?? '操作失败';
+  const human = FS_MESSAGES[code] ?? 'Operation failed';
   const attempts = typeof e?.skAttempts === 'number' ? e.skAttempts : 0;
-  const message = attempts > 0 ? `${code}: ${human}，已重试 ${attempts} 次` : `${code}: ${human}`;
+  const message = attempts > 0 ? `${code}: ${human} (retried ${attempts} times)` : `${code}: ${human}`;
   return { code, message };
 }
 
@@ -134,7 +134,7 @@ export function errorInfoFromUnknown(
   const baseMessage = fs.code === 'E_IO' && fallback.message ? `${fs.code}: ${fallback.message}` : fs.message;
   return {
     code: fs.code === 'E_IO' && fallback.code ? fallback.code : fs.code,
-    message: debug && raw ? `${baseMessage}（${raw}）` : baseMessage,
+    message: debug && raw ? `${baseMessage} (${raw})` : baseMessage,
     skill: fallback.skill ?? null,
     path: fallback.path ?? null,
   };
