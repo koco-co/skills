@@ -77,7 +77,7 @@ description: 适用于所有 Git 项目的通用端到端研发工作流：Issue
   3. 已经存在的 Issue 想归到父单下：`gh issue edit <P> --add-sub-issue <子单号>[,<子单号>]`。
   4. 父单页面会自动展示子 Issue 列表与完成进度，**不用再手写任务列表**。
   5. **降级**：`--parent` 不可用或报错（`gh` 升级失败、自建服务端版本较旧、权限不足）时：照常建子单，随后用 `gh issue edit <P> --body-file <更新后的正文>` 在父单正文追加任务列表 `- [ ] #<子单号> 简述`，保证父子仍可追溯。
-- **提交**：`gh issue create --title "..." --body-file <临时文件> [--label ...] [--attach '<素材>#<说明>' ...]`。正文较长或含中文、反引号时，用 `--body-file` 比行内字符串稳妥；正文与处理后的素材放在同一个临时目录（`mktemp -d`，不要放进仓库）。提交后记录返回的 Issue 编号，后续所有环节都要用。附件部分上传失败时 Issue 仍会创建（命令非零退出但会打印 URL），**不要重跑 create**，按 `references/media-attachments.md` 的"失败处理"补传。
+- **提交**：`gh issue create --title "..." --body-file <临时文件> [--label ...] [--attach '<素材>#<说明>' ...]`。正文较长或含中文、反引号时，用 `--body-file` 比行内字符串稳妥；使用 `--attach` 时，不要求内联位置就不要在正文写 `./` 相对引用（由 `gh` 自动追加到末尾），若要内联定位则正文引用路径必须与 `--attach` 传入的最终路径完全一致（`prepare_media.sh` 未超限时原样返回原路径，不会自动复制到临时目录）。提交后记录返回的 Issue 编号，后续所有环节都要用。附件部分上传失败时 Issue 仍会创建（命令非零退出但会打印 URL），**不要重跑 create**，按 `references/media-attachments.md` 的"失败处理"补传。
 
 ### 阶段 2：遵循项目规范的本地编码
 
