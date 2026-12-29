@@ -344,7 +344,7 @@ function main() {
 
   const repoPackage = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
   check(repoPackage.name === "@koco-co/skills", `根 package.json 的 name 应为 @koco-co/skills，实际 ${repoPackage.name}`);
-  check(repoPackage.version === "0.1.0", `CLI 版本应为 0.1.0，实际 ${repoPackage.version}`);
+  check(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(repoPackage.version ?? ""), `CLI 版本应为合法 semver，实际 ${repoPackage.version}`);
   check(repoPackage.bin?.sk && repoPackage.bin?.skill && repoPackage.bin?.skills, "根 package.json 缺少 sk/skill/skills bin 别名");
 
   npmRegistry = readNpmRegistry();

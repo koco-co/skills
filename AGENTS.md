@@ -88,7 +88,7 @@ skills/
 
 根 `plugin.json` 按 Agent Plugins 规范读取扁平 `skills/<name>/SKILL.md`，不识别仓库内的两级分组。该产物由 `scripts/build-flat.mjs --out <仓库外目录>` 生成，`scripts/validate-flat.mjs` 校验；`publish-flat.yml` 发布到 `dist` 分支，**不得提交进 `main`**。Manifest 描述整个合集，不为单个 Skill 单独添加 Manifest；请勿为不同客户端复制 Skill：`skills/` 是仓库内唯一的 Skill 源。
 
-CLI 的 npm 版本独立于 Plugin 版本，当前为 `0.1.0`；不执行 `npm publish`，除非用户明确要求。
+CLI 的 npm 版本独立于 Plugin 版本，当前为 `0.2.0`；不执行 `npm publish`，除非用户明确要求。
 
 ## 校验
 

@@ -196,7 +196,7 @@ test('bin aliases all point at cli/dist/cli.js with a node shebang and work when
       timeout: 60_000,
     });
     assert.equal(r.status, 0, `${alias} failed: ${r.stderr}`);
-    assert.match(r.stdout, /@koco-co\/skills 0\.1\.0/);
+    assert.match(r.stdout, new RegExp(`@koco-co/skills ${pkg.version.replaceAll('.', '\\.')}`));
     assert.match(r.stdout, new RegExp(`Skill 数量: ${SKILLS.length} 个`));
   }
   // Sanity: one alias also executes a JSON write command in a sandbox.

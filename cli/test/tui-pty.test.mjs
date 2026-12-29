@@ -24,6 +24,7 @@ const PTY_UNAVAILABLE =
   process.platform === 'win32' ? 'POSIX pseudo-terminal tests are skipped on Windows' : null;
 
 const SNAPSHOT = JSON.parse(readFileSync(path.join(REPO_ROOT, 'cli', 'assets', 'snapshot.json'), 'utf8'));
+const CLI_VERSION = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')).version;
 const IS_COMPATIBLE = (skill) =>
   skill.platforms.length === 0 || skill.platforms.includes(process.platform);
 const COMPATIBLE_SKILLS = SNAPSHOT.skills.filter(IS_COMPATIBLE);
@@ -385,13 +386,13 @@ test('PTY: narrow 50-column terminal shows the compact title without the banner 
   }
   const sb = createSandbox(t, 'sk-pty-narrow-');
   const steps = [
-    { wait: '@koco-co/skills  v0.1.0' },
+    { wait: `@koco-co/skills  v${CLI_VERSION}` },
     { wait: '安装 Skill', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'narrow', cols: 50, rows: 24 });
   if (!run) return;
   assert.equal(run.exitCode, 0);
-  assert.ok(run.log.includes('@koco-co/skills  v0.1.0'), 'compact title rendered');
+  assert.ok(run.log.includes(`@koco-co/skills  v${CLI_VERSION}`), 'compact title rendered');
   assert.ok(!run.log.includes('/ ___|'), 'ASCII banner hidden below 60 columns');
   assert.ok(!run.log.includes('内置 15 个 Skill'), 'banner subtitle hidden below 60 columns');
 });
@@ -422,7 +423,7 @@ test('PTY: arrow keys, j/k navigation and Esc/q return keys work in the real ter
   assert.equal(run.exitCode, 130, 'Ctrl+C on the main menu exits with 130');
   assert.ok(run.log.includes('卸载 Skill — 选择作用域'), 'Enter on the second row opened uninstall scope');
   assert.ok(
-    run.log.includes('快捷键、菜单说明与命令示例 · 版本 0.1.0'),
+    run.log.includes(`快捷键、菜单说明与命令示例 · 版本 ${CLI_VERSION}`),
     'help screen header rendered (the main-menu item description has no version suffix)',
   );
   assert.ok(run.log.includes('Enter/Q/Esc 返回主菜单'), 'help screen footer rendered');
@@ -439,7 +440,7 @@ test('PTY: version (6) and installed list (4) screens render in the real TUI and
     { send: '6' },
     { wait: '版本信息' },
     { wait: `Skill 数量: ${TOTAL_SKILLS} 个` },
-    { wait: 'CLI 版本: 0.1.0' },
+    { wait: `CLI 版本: ${CLI_VERSION}` },
     { wait: '三个命令别名指向同一入口', send: 'q' },
     { wait: '@koco-co/skills', send: '4' },
     { wait: '尚无已安装的 Skill' },
@@ -451,7 +452,7 @@ test('PTY: version (6) and installed list (4) screens render in the real TUI and
   if (!run) return;
   assert.equal(run.exitCode, 0);
   assert.ok(run.log.includes('版本信息'), 'version screen title rendered');
-  assert.ok(run.log.includes('CLI 版本: 0.1.0'), 'CLI version rendered');
+  assert.ok(run.log.includes(`CLI 版本: ${CLI_VERSION}`), 'CLI version rendered');
   assert.ok(run.log.includes(`Skill 数量: ${TOTAL_SKILLS} 个`), 'Skill count rendered');
   assert.ok(run.log.includes('尚无已安装的 Skill'), 'empty installed list warning rendered');
   assert.ok(run.log.includes('查看已安装'), 'installed list screen title rendered');
