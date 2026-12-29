@@ -36,8 +36,8 @@ export const FLAT_TOP_LEVEL_PATHS = [
 ];
 
 const FLAT_README_NOTICE = [
-  "> **本目录是由 `main` 自动生成的扁平插件产物**，供仅识别 `skills/<name>/SKILL.md` 的 Agent Plugins 客户端安装使用。",
-  "> 请勿在此直接修改；源码、Issue 与贡献说明见 [main 分支](https://github.com/koco-co/skills)。",
+  "> **This directory is a flattened plugin artifact generated automatically from `main`** for Agent Plugins clients that only discover `skills/<name>/SKILL.md`.",
+  "> Do not edit files here directly. For source, issues, and contribution docs, see the [`main` branch](https://github.com/koco-co/skills).",
   "",
   "---",
   "",
