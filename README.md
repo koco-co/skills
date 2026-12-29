@@ -1,127 +1,79 @@
-# Agent Skills
+<p align="center">
+  <img src="https://raw.githubusercontent.com/koco-co/skills/main/assets/icon.png" width="96" height="96" alt="Agent Skills" />
+</p>
 
-[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](plugin.json)
-[![Validate Skills](https://github.com/koco-co/skills/actions/workflows/validate-skills.yml/badge.svg)](https://github.com/koco-co/skills/actions/workflows/validate-skills.yml)
-[![CLI CI](https://github.com/koco-co/skills/actions/workflows/cli.yml/badge.svg)](https://github.com/koco-co/skills/actions/workflows/cli.yml)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+<h1 align="center">Agent Skills</h1>
 
-个人维护的 Agent Skills 合集，同时以 Agent Plugin（`agent-skills`）和离线 CLI（`@koco-co/skills`：`sk` / `skill` / `skills`）两种形态分发。CLI 内置全部 17 个受跟踪 Skill 的只读快照，无需联网或克隆仓库即可安装、更新与卸载。
+<p align="center">
+  A curated collection of Agent Skills distributed as both an <strong>Agent Plugin</strong> (<code>agent-skills</code>) and an <strong>offline CLI</strong> (<code>@koco-co/skills</code>).
+</p>
 
-## 收录内容
+<p align="center">
+  <a href="plugin.json"><img src="https://img.shields.io/badge/plugin-0.7.0-blue.svg" alt="Plugin Version" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/cli-0.3.0-0969da.svg" alt="CLI Version" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/node-%3E%3D22-339933.svg" alt="Node.js >= 22" /></a>
+  <a href="https://github.com/koco-co/skills/actions/workflows/validate-skills.yml"><img src="https://github.com/koco-co/skills/actions/workflows/validate-skills.yml/badge.svg" alt="Validate Skills" /></a>
+  <a href="https://github.com/koco-co/skills/actions/workflows/cli.yml"><img src="https://github.com/koco-co/skills/actions/workflows/cli.yml/badge.svg" alt="CLI CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License" /></a>
+</p>
 
-仓库采用 `skills/<分组或整包>/<skill>/` 两级结构，共 17 个受跟踪 Skill：
+<p align="center">
+  <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-| 目录 | 定位 | Skill | 来源 |
+The CLI bundles a read-only snapshot of all **17 tracked skills**, so you can install, update, and uninstall them without cloning the repository or going online (except for `sk update --self`).
+
+## Skills Included
+
+Tracked skills follow a two-level `skills/<group-or-bundle>/<skill>/` layout:
+
+| Directory | Purpose | Skills | Source |
 | --- | --- | --- | --- |
-| `skills/develop/` | 写代码、测代码 | `git-dev-workflow`、`repo-health-check`、`playwright-cli` | 前两个本地维护；`playwright-cli` 上游同步 |
-| `skills/docs/` | 内容与文档的处理、呈现 | `markitdown`、`archify`、`kaf-ebook` | `markitdown` 与 `kaf-ebook` 本地维护；`archify` 上游同步 |
-| `skills/plan/` | 动手前把想法问清楚 | `grill-me`、`grill-batch` | `grill-me` 本地维护；`grill-batch` 上游同步 |
-| `skills/agent/` | 扩展和调度 AI 代理 | `skill-creator`、`gemini-app` | `skill-creator` 上游同步；`gemini-app` 随仓分发第三方 |
-| `skills/ui-ux-pro-max-skill/` | 上游整包，保持不动 | `ui-ux-pro-max`、`design`、`design-system`、`ui-styling`、`banner-design`、`brand`、`slides` | 上游整包同步（`nextlevelbuilder/ui-ux-pro-max-skill`） |
+| `skills/develop/` | Coding, review, and browser testing | `git-dev-workflow`, `repo-health-check`, `playwright-cli` | First two local; `playwright-cli` upstream-synced |
+| `skills/docs/` | Document processing and diagrams | `markitdown`, `archify`, `kaf-ebook` | `markitdown` & `kaf-ebook` local; `archify` upstream-synced |
+| `skills/plan/` | Clarifying ideas before building | `grill-me`, `grill-batch` | `grill-me` local; `grill-batch` upstream-synced |
+| `skills/agent/` | Extending and delegating to AI agents | `skill-creator`, `gemini-app` | `skill-creator` upstream-synced; `gemini-app` bundled third-party |
+| `skills/ui-ux-pro-max-skill/` | Design and UI/UX bundle (kept intact) | `ui-ux-pro-max`, `design`, `design-system`, `ui-styling`, `banner-design`, `brand`, `slides` | Upstream bundle (`nextlevelbuilder/ui-ux-pro-max-skill`) |
 
-- 分组索引与目录说明见 [`skills/README.md`](skills/README.md)。
-- `skills/private/` 仅本机使用：目录通过 `skills/private/.gitkeep` 纳入版本控制，其中其他内容全部被 Git 忽略；私有 Skill 不计入受跟踪 Skill，不进入 CLI 快照、npm 包、`dist` 或 Plugin。
+- Full group index (Chinese): [`skills/README.md`](skills/README.md).
+- `skills/private/` is local-only: only `skills/private/.gitkeep` is tracked; everything else is gitignored and excluded from the CLI snapshot, npm package, `dist` branch, and plugin manifests.
 
-### 使用前须知
+> **Before you use**
+> - **External APIs**: Some scripts inside `ui-ux-pro-max-skill/design` read API keys (e.g. `~/.claude/.env`) and call third-party services when you invoke them. Read the corresponding `SKILL.md` first. Sync, validation, CLI, and CI never execute skill scripts or install runtime dependencies.
+> - **Name collisions**: Generic names like `design`, `brand`, or `slides` may already exist in your target directory. Preview with `sk install --dry-run`; the CLI refuses to overwrite differing directories unless you pass `--force`.
+> - **Bundled fonts**: All 54 TTF files in `ui-styling/canvas-fonts/` are licensed under SIL OFL 1.1. `IBMPlexSerif` and `InstrumentSerif` lack standalone `*-OFL.txt` files upstream; their embedded metadata has been verified and recorded in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) (full text in [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)).
 
-- **外部 API 与联网**：`ui-ux-pro-max-skill/design` 的部分脚本会读取 `~/.claude/.env` 等文件中的 API Key 并调用第三方生成服务，使用前请先阅读对应 `SKILL.md`。同步、校验、CLI 与 CI 均不会执行任何 Skill 脚本，也不代为安装 Python/Node 等运行依赖。
-- **重名冲突**：`design`、`brand`、`slides` 等名称较通用，安装前可用 `sk install --dry-run` 预览。遇到内容不同的同名目录时，CLI 默认拒绝覆盖，需显式传入 `--force`。
-- **字体许可**：`ui-styling/canvas-fonts/` 全部 54 个 TTF 均为 SIL OFL 1.1 授权；其中 `IBMPlexSerif` 与 `InstrumentSerif` 在上游目录中未随附独立 `*-OFL.txt`，已通过 TTF 内嵌元数据核实版权并补记于 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)（完整原文见 [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)）。
+## Quick Start
 
-## 快速安装
+### Option 1: Offline CLI (Recommended)
 
-### 方式一：离线 CLI（推荐）
-
-需要 Node.js >= 22（支持 macOS、Linux、Windows）。除 `sk update --self` 外完全离线。
+Requires **Node.js >= 22** (macOS, Linux, Windows).
 
 ```bash
-# 免安装直接进入交互界面（TUI）
+# Run the interactive TUI without installing
 npx @koco-co/skills
 
-# 或全局安装
+# Or install globally
 npm install -g @koco-co/skills
 sk
 ```
 
-> `@koco-co/skills` 由维护者手动发布到 npm。若当前源尚未发布对应版本，可使用下方插件市场或源码同步方式。
+> `@koco-co/skills` is published to npm manually by the maintainer. If a version is not yet on your registry, use one of the options below.
 
-#### 常用命令
-
-三个命令别名 `sk`、`skill`、`skills` 指向同一入口，推荐优先使用 `sk`：
-
-```text
-sk                                      进入交互界面（TUI）
-sk install   [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
-sk uninstall [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
-sk update    [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
-sk update    --self [--yes] [--dry-run] [--json]
-sk list      [-g] [--group <name>...] [--installed] [--json]
-sk help      [command]
-sk version
-
-全局选项：-h/--help  -v/--version  --no-color
-```
-
-```bash
-sk list                                  # 查看内置 Skill 及当前项目安装状态
-sk list -g --installed --json            # 全局已安装项（JSON）
-sk install --yes                         # 安装全部 Skill 到当前项目 .agents/skills/
-sk install --dry-run                     # 仅预览计划，不建目录、不写文件
-sk install claude -g --yes --skill kaf-ebook
-sk list --group develop                   # 仅查看 develop 分组
-sk install --group plan --yes            # 按分组安装（可与 --skill 取并集）
-sk uninstall --skill kaf-ebook --yes     # 非交互卸载必须指定 --skill 或 --group
-sk update --yes                          # 用内置快照刷新所有有差异的已安装项
-sk update --self --yes                   # 升级 CLI 自身
-```
-
-#### 作用域与 Agent 目录
-
-默认以**当前工作目录**为根（不向上查找 Git 根）；`-g/--global` 以 `$HOME` 为根。若当前目录等于 `$HOME` 且未带 `-g`，CLI 会提示路径重合。
-
-| agent | 项目目录 | 全局目录 | 读取 `.agents` | `install` 写入 |
-| --- | --- | --- | --- | --- |
-| `universal` | `.agents/skills/` | `~/.agents/skills/` | 是 | `.agents/skills/` |
-| `codex` | `.agents/skills/` | `~/.agents/skills/` | 是 | `.agents/skills/` |
-| `cursor` | `.cursor/skills/` | `~/.cursor/skills/` | 是 | `.agents/skills/` |
-| `gemini` | `.gemini/skills/` | `~/.gemini/skills/` | 是 | `.agents/skills/` |
-| `opencode` | `.opencode/skills/` | `$XDG_CONFIG_HOME/opencode/skills/`（默认 `~/.config/opencode/skills/`） | 是 | `.agents/skills/` |
-| `claude` | `.claude/skills/` | `~/.claude/skills/` | 否 | `.agents/skills/` + `.claude/skills/` |
-
-- **安装**：`codex`、`cursor`、`gemini`、`opencode` 均读取 `.agents/skills/`，避免重复写入导致同一 Skill 出现两次；`--yes` 且未指定 agent 时只写 `.agents/skills/`。
-- **卸载**：省略 agent 时清理该作用域内全部已安装位置；指定 `claude` 只删 `.claude/skills/`；指定 `codex` 只删 `.agents/skills/`；指定 `cursor` / `gemini` / `opencode` 会删 `.agents/skills/` 并同步清理其对应的历史自有目录。
-- **无状态判定**：靠扫描目标目录内的 `SKILL.md` 判断状态（`missing`、`same`、`differs`、`invalid`）。`same` 自动跳过；`differs` 非交互下报错（退出码 `3`），需 `--force` 覆盖；`invalid`（符号链接、普通文件、缺少可解析 `SKILL.md`）连 `--force` 也不会覆盖。
-- **更新**：`update` 只刷新 `differs` 项，不联网、不删除快照中已移除的 Skill；`--force` 仅作参数对称保留。`update --self` 不能与 agent、`--skill`、`-g` 同用，通过 `npx` 运行或无法识别安装方式时只打印升级命令。
-- **可靠性与退出码**：写入前先完成预检，通过临时目录与旧目录备份原子替换；瞬时文件错误最多重试 3 次，中断时清理临时文件并恢复备份。退出码：`0` 成功/无变更、`1` 失败、`2` 参数错误、`3` 冲突、`130` 用户中断。
-- **输出约定**：`--json` 时 stdout 仅输出单个 JSON 对象，诊断信息走 stderr；写命令在非交互或 `--json` 下必须带 `--yes` 或 `--dry-run`。
-
-#### 命令名冲突排查
-
-`skill`（Linux procps `/usr/bin/skill`）、`skills`（npm 同名包）和 `sk`（skim）可能与本机已有命令重名。推荐优先使用 `sk`，遇到冲突时可排查：
-
-```bash
-type -a sk skill skills
-npm config get prefix
-echo "$PATH"
-```
-
-- 全局安装若报 `EEXIST`，**不要使用 `--force` 覆盖系统或其他工具的命令**；可调整 `PATH` 顺序、换用独立 npm prefix，或直接运行 `npx @koco-co/skills`。
-- Windows 下若 PowerShell 执行策略阻止 `.ps1` shim，可在 `cmd` 中通过 `where sk` 获取完整路径调用。
-
-### 方式二：Claude Code 插件市场
+### Option 2: Claude Code Plugin Marketplace
 
 ```text
 /plugin marketplace add koco-co/skills
 /plugin install agent-skills@skills
 ```
 
-`.claude-plugin/plugin.json` 通过 `skills` 数组声明四个公开分组与整包目录，安装后自动发现全部 17 个受跟踪 Skill；本机 `private/` 不在此列。
+`.claude-plugin/plugin.json` declares the four public groups and the upstream bundle, exposing all 17 tracked skills.
 
-### 方式三：根 `plugin.json`（Agent Plugins 规范）
+### Option 3: Agent Plugins (`dist` Branch)
 
-仅识别扁平 `skills/<name>/SKILL.md` 的客户端请直接安装自动构建的 [`dist`](https://github.com/koco-co/skills/tree/dist) 分支。`main` 分支保留两级源码目录；相关文件经人工审查合并后，CI 自动重建并发布 `dist`。
+For clients that only discover flat `skills/<name>/SKILL.md` directories, install from the auto-generated [`dist`](https://github.com/koco-co/skills/tree/dist) branch. CI rebuilds and publishes `dist` from reviewed changes merged into `main`.
 
-### 方式四：从源码构建并用 CLI 安装
+### Option 4: Build from Source
 
 ```bash
 git clone https://github.com/koco-co/skills.git
@@ -132,37 +84,108 @@ node scripts/sync-skills.mjs --assets
 node cli/dist/cli.js install --global --yes
 ```
 
-本机安装统一由 CLI 完成（不会再由 `sync-skills.mjs --install` 复制 `skills/private/`），目标冲突保护与 `--force` 规则与方式一一致。
+Local installation is handled solely by the CLI (`skills/private/` is never copied).
 
-## 交互界面（TUI）
+## CLI Usage
 
-在 TTY 中直接运行 `sk` 进入全屏交互界面，提供安装、卸载、更新、查看已安装、帮助与版本：
+The command aliases `sk`, `skill`, and `skills` point to the same entry point (`sk` is recommended):
 
-- 通用键位：`↑`/`↓`（或 `k`/`j`）移动、`Space` 勾选、`a` 全选、`n` 清空、`/` 过滤（`Esc` 退出过滤）、`Enter` 确认/下一步（预览页按 `y` 确认、`v` 切换简略/详细）、`q`/`Esc` 返回、`Ctrl+C` 退出（退出码 `130`）。
-- 非 TTY 无参数运行 `sk` 会输出帮助并以退出码 `2` 结束；窄于 60 列自动隐藏 ASCII Banner 并截断描述；支持 `--no-color` 与 `NO_COLOR`。
+```text
+sk                                      Launch interactive TUI
+sk install   [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
+sk uninstall [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
+sk update    [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
+sk update    --self [--yes] [--dry-run] [--json]
+sk list      [-g] [--group <name>...] [--installed] [--json]
+sk help      [command]
+sk version
 
-## 本地开发与维护
+Global flags: -h/--help  -v/--version  --no-color
+```
+
+```bash
+sk list                              # List bundled skills and project install status
+sk list -g --installed --json        # List globally installed skills as JSON
+sk install --yes                     # Install all skills into ./.agents/skills/
+sk install --dry-run                 # Preview plan without writing files
+sk install claude -g --yes --skill kaf-ebook
+sk list --group develop              # Filter by group
+sk install --group plan --yes        # Install a group (unions with --skill)
+sk uninstall --skill kaf-ebook --yes # Non-interactive uninstall requires --skill or --group
+sk update --yes                      # Refresh differing installed skills from snapshot
+sk update --self --yes               # Upgrade the CLI itself
+```
+
+### Target Scopes & Agent Directories
+
+By default, commands target the **current working directory** (not the Git root). Pass `-g/--global` to target `$HOME`. If `cwd === $HOME` without `-g`, the CLI warns about the overlap.
+
+| Agent | Project Directory | Global Directory | Reads `.agents` | `install` Writes |
+| --- | --- | --- | --- | --- |
+| `universal` | `.agents/skills/` | `~/.agents/skills/` | Yes | `.agents/skills/` |
+| `codex` | `.agents/skills/` | `~/.agents/skills/` | Yes | `.agents/skills/` |
+| `cursor` | `.cursor/skills/` | `~/.cursor/skills/` | Yes | `.agents/skills/` |
+| `gemini` | `.gemini/skills/` | `~/.gemini/skills/` | Yes | `.agents/skills/` |
+| `opencode` | `.opencode/skills/` | `$XDG_CONFIG_HOME/opencode/skills/` (default `~/.config/opencode/skills/`) | Yes | `.agents/skills/` |
+| `claude` | `.claude/skills/` | `~/.claude/skills/` | No | `.agents/skills/` + `.claude/skills/` |
+
+<details>
+<summary><strong>CLI behavior, exit codes & TUI shortcuts</strong></summary>
+
+- **Install & uninstall rules**: `codex`, `cursor`, `gemini`, and `opencode` read `.agents/skills/`, avoiding duplicate copies. With `--yes` and no agent specified, `install` writes only `.agents/skills/`. On `uninstall`, omitting agents removes all installed locations in scope; `claude` removes `.claude/skills/` only; `codex` removes `.agents/skills/` only; `cursor`, `gemini`, and `opencode` remove `.agents/skills/` and their legacy directory.
+- **Stateless checks**: Status is computed from `SKILL.md` (`missing`, `same`, `differs`, `invalid`). `same` is skipped; `differs` fails in non-interactive mode (exit code `3`) unless `--force` is passed; `invalid` entries (symlinks, regular files, unreadable `SKILL.md`) are never overwritten, even with `--force`.
+- **Updates**: `update` refreshes only `differs` items offline and does not remove skills dropped from the snapshot (`--force` is accepted for flag symmetry). `update --self` cannot be combined with agent names, `--skill`, or `-g`; under `npx` or unknown install methods it prints the upgrade command instead.
+- **Reliability & exit codes**: Preflights before writing, swaps via temp dir + backup, retries transient FS errors up to 3 times, and restores backups on interrupt. Exit codes: `0` success/no-op, `1` failure, `2` invalid arguments, `3` conflict, `130` interrupted.
+- **Non-interactive & JSON**: With `--json`, stdout contains a single JSON object and diagnostics go to stderr. Write commands require `--yes` or `--dry-run` in non-interactive or `--json` mode.
+- **TUI shortcuts**: `↑`/`↓` (`k`/`j`) move, `Space` toggle, `a` select all, `n` clear, `/` filter (`Esc` clears filter), `Enter` confirm (`y` to confirm preview, `v` to toggle detail), `q`/`Esc` back, `Ctrl+C` quit (`130`). Non-TTY `sk` with no args prints help and exits `2`. Widths under 60 columns hide the ASCII banner. Supports `--no-color` and `NO_COLOR`.
+
+</details>
+
+<details>
+<summary><strong>Command name collision troubleshooting</strong></summary>
+
+`skill` (Linux procps `/usr/bin/skill`), `skills` (same-named npm package), and `sk` (skim) may collide with existing binaries on your `PATH`. Prefer `sk` and inspect resolution with:
+
+```bash
+type -a sk skill skills
+npm config get prefix
+echo "$PATH"
+```
+
+- On global install `EEXIST`, **do not pass `--force`** to overwrite system tools. Reorder `PATH`, configure a separate npm prefix, or use `npx @koco-co/skills`.
+- On Windows, if PowerShell blocks the `.ps1` shim, locate the binary with `where sk` in `cmd`.
+
+</details>
+
+## Development & Maintenance
+
+<details>
+<summary><strong>Common commands & upstream workflow</strong></summary>
 
 ```bash
 npm ci
 npm run typecheck
-npm test                                       # 构建 CLI、生成快照并运行单测/集成/PTY 测试
-node scripts/validate-repo.mjs                 # 校验两级目录、frontmatter 与清单一致性
-node scripts/sync-skills.mjs --check           # 校验锁定提交与已提交镜像一致（联网）
-node scripts/sync-skills.mjs --assets --check  # 校验 CLI 快照与已跟踪源一致
+npm test                                       # Build CLI, generate snapshot, run unit/integration/PTY tests
+node scripts/validate-repo.mjs                 # Check layout, frontmatter, and manifest consistency
+node scripts/sync-skills.mjs --check           # Verify pinned upstream SHAs match mirrors (online)
+node scripts/sync-skills.mjs --assets --check  # Verify CLI snapshot matches tracked skills
 node scripts/build-flat.mjs --out /tmp/agent-skills-flat
 node scripts/validate-flat.mjs /tmp/agent-skills-flat
-node scripts/smoke-cli.mjs                     # npm pack 后验证 tarball 与临时环境冒烟
+node scripts/smoke-cli.mjs                     # Pack tarball and run isolated CLI smoke tests
 ```
 
-- 上游条目登记在 `sources.json`，`ref` 必须是已审查的完整 40 位小写 commit SHA。CI 仅通过 `.github/workflows/validate-skills.yml` 校验锁定提交与镜像一致，不修改仓库、不自动推送 `main`，也不会从可变分支拉取内容；`publish-flat.yml` 只根据已审查合并到 `main` 的内容发布 `dist`。
-- 更新上游锁定时，先比较旧、新 SHA 的差异并审查代码、许可证与来源说明，再修改 `sources.json` 的 `ref`，运行 `node scripts/sync-skills.mjs` 拉取并审查 `skills/`、`THIRD_PARTY_NOTICES.md` 与 `LICENSES/` 的差异，最后运行 `node scripts/sync-skills.mjs --check`、`node scripts/validate-repo.mjs` 与 `npm test`，通过 PR 审查后合并。示例：`git ls-remote https://github.com/<owner>/<repo>.git refs/heads/main` 获取候选 SHA；上游同步目录请勿手动修改。
-- CLI 快照（`cli/assets/`）和编译产物（`cli/dist/`）均由脚本生成且不提交 Git；发布新版 npm 包前需先提交 `skills/` 变更并提升版本号。
-- `build-flat --out` 只允许写入仓库外目录，并且总是以完整产物替换目标，不会向已有目录增量合并或清理其中的额外文件。不存在的路径、空目录，或能通过结构标记识别为本工具旧产物的目录会直接重建；已有非空但无法识别的目录默认拒绝覆盖，确认其中没有需要保留的内容后才可加 `--force`。
-- `--force` 可能替换整个目标路径（包括其中的额外文件），并可能造成数据丢失，执行前请自行备份。无论是否加 `--force`，脚本都先在目标同级的临时目录写完产物，再换入目标；写入失败会保留或恢复原目标并清理临时文件，成功后旧目标不会作为备份保留。
-- `build-flat` 不自动执行产物校验，生成后需运行 `node scripts/validate-flat.mjs <输出目录>`；`publish-flat` 工作流会在发布前执行该校验。
-- 完整维护约定见 [`AGENTS.md`](AGENTS.md)。
+- Upstream entries in `sources.json` must pin a reviewed full 40-character lowercase commit SHA. CI (`validate-skills.yml`) is read-only and never pulls mutable branches or pushes to `main`; `publish-flat.yml` deploys `dist` only from reviewed merges into `main`.
+- `cli/assets/` and `cli/dist/` are generated locally and gitignored.
+- `build-flat --out` writes outside the repository, replaces the target atomically, refuses unrecognized non-empty directories without `--force` (back up before using `--force`), and requires running `validate-flat.mjs` afterwards.
+- Full repository rules and release conventions live in [`AGENTS.md`](AGENTS.md) (Chinese) and [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## 许可证
+</details>
 
-本项目采用 [MIT License](LICENSE)。第三方 Skill 的来源、版权与许可证见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)，许可证原文保存在 [`LICENSES/`](LICENSES)，上游自带许可文件随镜像原样保留。npm tarball 与 `dist` 分支均包含 `LICENSE`、`LICENSES/` 与 `THIRD_PARTY_NOTICES.md`。
+## Documentation
+
+- [Contributing Guide](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security Policy](SECURITY.md)
+- [Changelog](CHANGELOG.md) · [Skills Index (中文)](skills/README.md) · [Repository Rules (中文)](AGENTS.md)
+
+## License
+
+Released under the [MIT License](LICENSE). Third-party skill attributions, sources, and copyright notices are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), with full license texts preserved in [`LICENSES/`](LICENSES) and inside mirrored skill directories. Both the npm tarball and the `dist` branch include `LICENSE`, `LICENSES/`, and `THIRD_PARTY_NOTICES.md`.
