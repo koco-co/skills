@@ -8,6 +8,8 @@
     "rootDir": "src",
     "outDir": "dist",
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "allowJs": true,
     "checkJs": false,
     "noUncheckedIndexedAccess": false,

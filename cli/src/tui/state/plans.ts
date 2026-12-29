@@ -1,5 +1,5 @@
 import { buildInstallPlan, buildUninstallPlan, buildUpdatePlan } from '../../plan.js';
-import type { AgentId, LocationKind, Plan, PlanItem, Scope } from '../../types.js';
+import type { LocationKind, Plan, PlanItem, Scope } from '../../types.js';
 import { envForScope, orderedSelection, selectedAgentIds } from './helpers.js';
 import type { ConflictChoice, TuiContext } from './types.js';
 

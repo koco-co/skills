@@ -1,10 +1,9 @@
 import { displayPath, resolveLocationDir } from '../../agents.js';
 import { MENU_ITEMS } from '../../help.js';
-import { scopeLabel } from '../../output.js';
 import { theme } from '../../style.js';
 import type { AgentId, LocationKind, Plan, Scope } from '../../types.js';
 import { envForScope, type MainMenuAction, type TuiContext, type TuiState } from '../state.js';
-import { displayWidth, padRight, truncateAnsi, truncateText, wrapDisplayText, wrapText } from '../text.js';
+import { displayWidth, truncateAnsi, truncateText, wrapDisplayText } from '../text.js';
 
 export const INDENT = '  ';
 export const MAX_SKILL_DESC_WIDTH = 52;

@@ -5,7 +5,7 @@ import {
   locationImpact,
   type ScopeEnv,
 } from '../../agents.js';
-import { EXIT, errorInfoFromUnknown } from '../../errors.js';
+import { errorInfoFromUnknown } from '../../errors.js';
 import { diffSummaryText, invalidReasonText } from '../../status.js';
 import type { AgentId, Plan, Scope, SnapshotSkill } from '../../types.js';
 import type { KeyEvent } from '../keys.js';

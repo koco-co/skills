@@ -7,12 +7,11 @@ import {
   envForScope,
   exitIntent,
   isSkillCompatible,
-  moveScroll,
   otherScope,
   reduceFilterInput,
   wrap,
 } from '../helpers.js';
-import { buildListEntries, visibleListEntries, visibleListRows } from '../pickers.js';
+import { visibleListRows } from '../pickers.js';
 import { MAIN_MENU_ACTIONS, MAIN_MENU_DIGITS, type TuiContext, type TuiState, type TuiTransition } from '../types.js';
 import { activateMain } from './common.js';
 

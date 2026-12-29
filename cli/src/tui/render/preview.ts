@@ -1,4 +1,3 @@
-import { displayPath, locationImpact } from '../../agents.js';
 import { summarizePlan } from '../../plan.js';
 import { diffSummaryText, invalidReasonText } from '../../status.js';
 import { theme } from '../../style.js';
@@ -14,13 +13,11 @@ import {
   INDENT,
   dirsMeta,
   headerBlock,
-  hr,
   isSingleFlowEntry,
   measured,
   renderLayout,
   scopeMeta,
   styled,
-  windowStart,
   type StyleName,
 } from './layout.js';
 

@@ -1,13 +1,10 @@
-import { canonicalKinds, locationImpact } from '../../../agents.js';
+import { canonicalKinds } from '../../../agents.js';
 import type { Plan } from '../../../types.js';
 import type { KeyEvent } from '../../keys.js';
 import {
-  clamp,
   enterMain,
-  envForScope,
   moveScroll,
   noticeFromError,
-  noticeState,
   orderedSelection,
   otherScope,
   reduceFilterInput,
@@ -20,7 +17,6 @@ import {
 } from '../pickers.js';
 import {
   applyConflictChoice,
-  markSkipped,
   nextConflictIndex,
   uninstallConflictOptions,
   uninstallPreviewFor,

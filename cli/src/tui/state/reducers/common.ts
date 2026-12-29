@@ -1,21 +1,16 @@
-import {
-  ALL_LOCATION_KINDS,
-  isAgentDetected,
-} from '../../../agents.js';
+import { isAgentDetected } from '../../../agents.js';
 import { EXIT } from '../../../errors.js';
 import type { Scope } from '../../../types.js';
 import type { KeyEvent } from '../../keys.js';
 import {
   defaultInstallSelection,
-  enterMain,
   envForScope,
   exitIntent,
-  noticeFromError,
   noticeState,
   orderedSelection,
   wrap,
 } from '../helpers.js';
-import { buildListEntries, uninstallChoices, updateChoices } from '../pickers.js';
+import { uninstallChoices, updateChoices } from '../pickers.js';
 import type { MainMenuAction, TuiContext, TuiState, TuiTransition } from '../types.js';
 
 export function activateMain(action: MainMenuAction, _ctx: TuiContext): TuiTransition {

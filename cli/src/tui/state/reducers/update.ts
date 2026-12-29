@@ -1,11 +1,9 @@
 import type { Plan } from '../../../types.js';
 import type { KeyEvent } from '../../keys.js';
 import {
-  clamp,
   enterMain,
   moveScroll,
   noticeFromError,
-  noticeState,
   orderedSelection,
   otherScope,
   reduceFilterInput,

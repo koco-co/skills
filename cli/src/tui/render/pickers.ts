@@ -4,7 +4,6 @@ import {
   isAgentDetected,
   locationImpact,
   resolveLocationDir,
-  xdgConfigHomeOf,
 } from '../../agents.js';
 import { scopeLabel } from '../../output.js';
 import { diffSummaryText, invalidReasonText } from '../../status.js';
@@ -31,7 +30,7 @@ import {
   type TuiContext,
   type TuiState,
 } from '../state.js';
-import { displayWidth, padRight, truncateAnsi, truncateText, wrapDisplayText } from '../text.js';
+import { displayWidth, padRight, truncateAnsi, truncateText } from '../text.js';
 import {
   AGENT_NOTES,
   FILTER_FOOTER,
@@ -44,10 +43,7 @@ import {
   isSingleFlowEntry,
   measured,
   renderLayout,
-  scopeMeta,
   shortLocationLabel,
-  styled,
-  windowStart,
   type StyleName,
 } from './layout.js';
 

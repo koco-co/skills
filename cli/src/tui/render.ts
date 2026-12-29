@@ -2,9 +2,7 @@
  * Pure screen rendering facade for the TUI. Submodules live under `./render/`.
  */
 
-import { theme } from '../style.js';
-import { LOCATION_LABELS, type TuiContext, type TuiState } from './state.js';
-import { truncateAnsi } from './text.js';
+import type { TuiContext, TuiState } from './state.js';
 import {
   installAgentsScreen,
   installSkillsScreen,

@@ -22,9 +22,7 @@ import {
   measured,
   renderLayout,
   scopeMeta,
-  shortLocationLabel,
   styled,
-  windowStart,
   type StyleName,
 } from './layout.js';
 

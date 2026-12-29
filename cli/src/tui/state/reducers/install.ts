@@ -1,19 +1,13 @@
-import { isAgentDetected } from '../../../agents.js';
 import type { Plan } from '../../../types.js';
 import type { KeyEvent } from '../../keys.js';
 import {
   clamp,
   enterMain,
-  envForScope,
   isAgentLocked,
-  isSkillCompatible,
   moveScroll,
   noticeFromError,
-  noticeState,
   orderedSelection,
-  otherScope,
   reduceFilterInput,
-  selectedAgentIds,
   visibleAgents,
   wrap,
 } from '../helpers.js';

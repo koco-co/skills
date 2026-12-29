@@ -1,5 +1,4 @@
 import {
-  AGENT_MAP,
   ALL_LOCATION_KINDS,
   canonicalKinds,
   type ScopeEnv,
@@ -10,7 +9,6 @@ import {
   type SkillStatusSummary,
 } from '../../status.js';
 import type {
-  AgentId,
   DiffCounts,
   InvalidReason,
   ListRow,
@@ -20,7 +18,7 @@ import type {
   SnapshotSkill,
   TargetStatus,
 } from '../../types.js';
-import { envForScope, isSkillCompatible } from './helpers.js';
+import { envForScope } from './helpers.js';
 import type { TuiContext, TuiState } from './types.js';
 
 export type SkillPickerRow =

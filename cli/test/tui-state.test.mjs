@@ -107,7 +107,6 @@ function installFixture(env, assetsDir, group, name) {
 }
 
 function stripAnsi(text) {
-  // eslint-disable-next-line no-control-regex
   return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
 }
 
