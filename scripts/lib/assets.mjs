@@ -39,7 +39,7 @@ async function listTrackedSkillFiles(root) {
   return text
     .split("\0")
     .filter(Boolean)
-    .filter((path) => path.startsWith("skills/"))
+    .filter((path) => path.startsWith("skills/") && path !== "skills/README.md")
     .sort();
 }
 

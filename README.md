@@ -18,7 +18,8 @@
 | `skills/other/` | `grill-me`、`grill-batch` | `grill-me` 本地维护；`grill-batch` 上游同步 |
 | `skills/ui-ux-pro-max-skill/` | `ui-ux-pro-max`、`design`、`design-system`、`ui-styling`、`banner-design`、`brand`、`slides` | 上游整包同步（`nextlevelbuilder/ui-ux-pro-max-skill`） |
 
-> `private/` 仅表示偏个人用途的来源分类，不代表不公开；其中的受跟踪 Skill 同样随仓库和 npm 包分发。
+- 分组索引与目录说明见 [`skills/README.md`](skills/README.md)。
+- `private/` 仅表示偏个人用途的来源分类，不代表不公开；其中的受跟踪 Skill 同样随仓库和 npm 包分发。
 
 ### 使用前须知
 
@@ -49,11 +50,11 @@ sk
 
 ```text
 sk                                      进入交互界面（TUI）
-sk install   [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
-sk uninstall [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
-sk update    [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
+sk install   [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
+sk uninstall [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
+sk update    [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
 sk update    --self [--yes] [--dry-run] [--json]
-sk list      [-g] [--installed] [--json]
+sk list      [-g] [--group <name>...] [--installed] [--json]
 sk help      [command]
 sk version
 
@@ -66,7 +67,9 @@ sk list -g --installed --json            # 全局已安装项（JSON）
 sk install --yes                         # 安装全部 Skill 到当前项目 .agents/skills/
 sk install --dry-run                     # 仅预览计划，不建目录、不写文件
 sk install claude -g --yes --skill kaf-ebook
-sk uninstall --skill kaf-ebook --yes     # 非交互卸载必须指定 --skill
+sk list --group develop                   # 仅查看 develop 分组
+sk install --group other --yes           # 按分组安装（可与 --skill 取并集）
+sk uninstall --skill kaf-ebook --yes     # 非交互卸载必须指定 --skill 或 --group
 sk update --yes                          # 用内置快照刷新所有有差异的已安装项
 sk update --self --yes                   # 升级 CLI 自身
 ```

@@ -43,6 +43,7 @@ import {
   visibleAgents,
   visibleInstallSkillRows,
   visibleListEntries,
+  visibleListRows,
   visibleUninstallChoices,
   visibleUpdateChoices,
   updateChoices,
@@ -745,9 +746,14 @@ function installAgentsScreen(
     theme.muted(`${INDENT}将写入: ${claudeOn ? '.agents/skills、.claude/skills（universal + claude）' : '.agents/skills（仅 universal）'}`),
     theme.muted(`${INDENT}已选 ${state.selectedSkills.length} 个 Skill`),
   ];
+  const backHint = isSingleFlowEntry(state, ctx)
+    ? 'Esc 取消'
+    : state.backToList
+      ? 'Esc 返回列表'
+      : 'Esc 返回上一步';
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓/k/j 移动', 'Space 切换', 'a 全选', 'n 清空', '/ 过滤', 'Enter 下一步', isSingleFlowEntry(state, ctx) ? 'Esc 取消' : 'Esc 返回上一步'];
+    : ['↑↓/k/j 移动', 'Space 切换', 'a 全选', 'n 清空', '/ 过滤', 'Enter 下一步', backHint];
   return renderLayout({ header, top, items: body, cursor, bottom, footerParts }, ctx);
 }
 
@@ -1013,12 +1019,14 @@ function columnsForWidth(width: number): LocationKind[] {
 function listScreen(state: Extract<TuiState, { kind: 'list' }>, ctx: TuiContext): string[] {
   const { width } = measured(ctx);
   const entries = visibleListEntries(state, ctx);
-  const cursor = Math.min(state.cursor, Math.max(0, entries.length - 1));
+  const rows = visibleListRows(state, ctx);
+  const cursor = Math.min(state.cursor, Math.max(0, rows.length - 1));
   const kinds = columnsForWidth(width);
   const statusW = width >= 76 ? 13 : 10;
-  const locW = kinds.reduce((sum, kind) => sum + LOCATION_WIDTHS[kind], 0);
-  const gaps = 2 * kinds.length + 2; // between skill/locs/status plus trailing gaps
-  const fixed = 2 + 2 + locW + gaps - 2 + statusW; // margin + cursor + loc columns + gaps + status
+  const headerCells = kinds.map((kind) => padRight(LOCATION_HEADERS[kind], LOCATION_WIDTHS[kind]));
+  const locBlock = headerCells.join('  ');
+  // Exact column budget: INDENT(2) + marker(2) + skillW + '  '(2) + locBlock + '  '(2) + statusW
+  const fixed = 2 + 2 + 2 + displayWidth(locBlock) + 2 + statusW;
   const skillW = Math.max(8, width - fixed);
   const env = state.scope === 'project' ? ctx.envProject : ctx.envGlobal;
   const installedInfo = buildInstalledHint(entries);
@@ -1035,11 +1043,18 @@ function listScreen(state: Extract<TuiState, { kind: 'list' }>, ctx: TuiContext)
   } else if (entries.length === 0) {
     top.push(`${INDENT}${theme.warning(`没有匹配的 Skill：${state.filterText}`)}`);
   }
-  const headerCells = kinds.map((kind) => padRight(LOCATION_HEADERS[kind], LOCATION_WIDTHS[kind]));
-  top.push(theme.title(`${INDENT}  ${padRight('Skill', skillW)}  ${headerCells.join('  ')}  ${padRight('状态', statusW)}`));
-  const items = entries.map((entry, index) => {
+  top.push(theme.title(`${INDENT}  ${padRight('Skill', skillW)}  ${locBlock}  ${padRight('状态', statusW)}`));
+  const items = rows.map((row, index) => {
     const isCursor = index === cursor;
-    const skillCol = padRight(truncateText(entry.skill.name, skillW), skillW);
+    if (row.kind === 'group') {
+      const installedCount = row.entries.filter((entry) => entry.summary.installed).length;
+      const label = `${row.group}  (${row.entries.length} 个 · 已装 ${installedCount})`;
+      const plain = `${INDENT}${isCursor ? '>' : ' '} ${truncateText(label, Math.max(8, width - 4))}`;
+      return isCursor ? theme.cursor(plain) : theme.accent(plain);
+    }
+    const entry = row.entry;
+    const skillLabel = `  ${entry.skill.name}`;
+    const skillCol = padRight(truncateText(skillLabel, skillW), skillW);
     const cellTexts = kinds.map((kind) => {
       const cell = cellText(entry.cells[kind]?.status);
       return { plain: padRight(cell.text, LOCATION_WIDTHS[kind]), style: cell.style };
@@ -1052,24 +1067,44 @@ function listScreen(state: Extract<TuiState, { kind: 'list' }>, ctx: TuiContext)
           : entry.summary.kind === 'invalid'
             ? 'danger'
             : 'muted';
-    const summaryPlain = padRight(entry.summary.label, statusW);
+    const summaryPlain = padRight(truncateText(entry.summary.label, statusW), statusW);
     const plain = `${INDENT}${isCursor ? '>' : ' '} ${skillCol}  ${cellTexts.map((c) => c.plain).join('  ')}  ${summaryPlain}`;
     if (isCursor) return theme.cursor(plain);
     const cells = cellTexts.map((c) => theme[c.style](c.plain)).join('  ');
     return `${INDENT}  ${skillCol}  ${cells}  ${theme[summaryStyle](summaryPlain)}`;
   });
   const detailLines: string[] = [];
-  const selected = entries[cursor];
-  if (selected) {
+  const selectedRow = rows[cursor];
+  if (selectedRow?.kind === 'group') {
+    const installedCount = selectedRow.entries.filter((entry) => entry.summary.installed).length;
+    detailLines.push(
+      theme.muted(
+        `${INDENT}分组 ${selectedRow.group}: 共 ${selectedRow.entries.length} 个 Skill（已装 ${installedCount}），按 i/Enter 安装整组`,
+      ),
+    );
+  } else if (selectedRow?.kind === 'entry') {
+    const selected = selectedRow.entry;
+    const invalidDetails = kinds
+      .filter((kind) => selected.cells[kind]?.status === 'invalid')
+      .map((kind) => `${LOCATION_HEADERS[kind]}（${invalidReasonText(selected.cells[kind]?.reason)}）`);
     const desc = truncateText(selected.skill.description.replace(/\s+/g, ' '), Math.max(8, width - 20));
-    detailLines.push(theme.muted(`${INDENT}[${selected.skill.group}] `) + theme.title(selected.skill.name) + (desc ? `  ${theme.muted(desc)}` : ''));
+    detailLines.push(
+      theme.muted(`${INDENT}[${selected.skill.group}] `) +
+        theme.title(selected.skill.name) +
+        (desc ? `  ${theme.muted(desc)}` : ''),
+    );
+    if (invalidDetails.length > 0) {
+      detailLines.push(theme.danger(`${INDENT}无效: ${truncateText(invalidDetails.join('；'), Math.max(8, width - 10))}`));
+    }
   } else {
-    detailLines.push(theme.muted(`${INDENT}没有匹配的 Skill，按 Esc 清除过滤或按 Q 返回。`));
+    detailLines.push(theme.muted(`${INDENT}没有匹配的 Skill，按 Esc 清除过滤或按 q 返回。`));
   }
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓/k/j 移动', 'Tab 切换项目/全局', '/ 过滤', 'Enter 返回', 'Q/Esc 返回'];
-  if (entries.length === 0) {
+    : ['↑↓ 移动', 'i/Enter 安装', 'Tab 作用域', '/ 过滤', 'q/Esc 返回'];
+  let ordinal = 0;
+  const rangeIndex = rows.map((row) => (row.kind === 'entry' ? ++ordinal : null));
+  if (rows.length === 0) {
     return renderLayout(
       {
         header,
@@ -1082,7 +1117,7 @@ function listScreen(state: Extract<TuiState, { kind: 'list' }>, ctx: TuiContext)
       ctx,
     );
   }
-  return renderLayout({ header, top, items, cursor, bottom: detailLines, footerParts }, ctx);
+  return renderLayout({ header, top, items, cursor, bottom: detailLines, footerParts, rangeIndex }, ctx);
 }
 
 function buildInstalledHint(entries: readonly ListEntry[]): string {

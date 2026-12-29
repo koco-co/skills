@@ -42,7 +42,7 @@ import {
   buildInstallPlan,
   buildUninstallPlan,
   buildUpdatePlan,
-  selectSkills,
+  resolveSkillSelection,
 } from './plan.js';
 import { createRuntime, type Runtime } from './runtime.js';
 import { buildSelfReport, detectSelfUpdate, type SelfUpdatePlan } from './self-update.js';
@@ -282,6 +282,7 @@ export async function runCli(
         options.global ||
         options.installed ||
         options.skillNames.length > 0 ||
+        options.groups.length > 0 ||
         options.positionals.length > 0;
       if (hasOtherOptions) {
         return reportFailure(
@@ -354,13 +355,27 @@ async function runList(options: ParsedOptions, runtime: Runtime): Promise<number
     return reportFailure(runtime, toAppError(err, 'E_SNAPSHOT'), context);
   }
   const env = scopeEnvFor(runtime, scope);
-  const rows = buildListRows(snapshot, env, ALL_LOCATION_KINDS);
+  let filteredSnapshot = snapshot;
+  if (options.groups.length > 0) {
+    try {
+      const selected = resolveSkillSelection(snapshot, null, options.groups, 'list');
+      const names = new Set(selected.map((skill) => skill.name));
+      filteredSnapshot = {
+        ...snapshot,
+        skills: selected,
+        getSkill: (name: string) => (names.has(name) ? snapshot.getSkill(name) : undefined),
+      };
+    } catch (err) {
+      return reportFailure(runtime, toAppError(err), context);
+    }
+  }
+  const rows = buildListRows(filteredSnapshot, env, ALL_LOCATION_KINDS);
   if (options.json) {
     const visible = options.installed ? installedRows(rows) : rows;
     runtime.stdout.write(`${JSON.stringify(buildListJson(visible, scope))}\n`);
     return EXIT.OK;
   }
-  runtime.stdout.write(`${formatListText(snapshot, env, rows, options.installed)}\n`);
+  runtime.stdout.write(`${formatListText(filteredSnapshot, env, rows, options.installed)}\n`);
   return EXIT.OK;
 }
 
@@ -395,6 +410,7 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
   const equivalentOptions = {
     global: options.global,
     skillNames: options.skillNames,
+    groups: options.groups,
     force: options.force,
     yes: true,
   };
@@ -418,9 +434,9 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
     );
   }
 
-  if (command === 'uninstall' && !interactive && options.skillNames.length === 0) {
+  if (command === 'uninstall' && !interactive && options.skillNames.length === 0 && options.groups.length === 0) {
     return fail(
-      new AppError('E_USAGE', '非交互卸载必须使用 --skill 指定要卸载的 Skill', {
+      new AppError('E_USAGE', '非交互卸载必须使用 --skill 或 --group 指定要卸载的 Skill', {
         exitCode: EXIT.USAGE,
         hint: `示例: ${equivalentCommand('uninstall', options.agents, equivalentOptions)}`,
       }),
@@ -475,6 +491,7 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
         interactive: false,
         agentIds,
         skillNames: options.skillNames.length > 0 ? options.skillNames : null,
+        groups: options.groups.length > 0 ? options.groups : null,
       });
     } else if (command === 'uninstall') {
       plan = buildUninstallPlan({
@@ -483,7 +500,8 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
         force: options.force,
         interactive: false,
         agentIds,
-        skillNames: options.skillNames,
+        skillNames: options.skillNames.length > 0 ? options.skillNames : null,
+        groups: options.groups.length > 0 ? options.groups : null,
       });
     } else {
       plan = buildUpdatePlan({
@@ -493,6 +511,7 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
         interactive: false,
         agentIds,
         skillNames: options.skillNames.length > 0 ? options.skillNames : null,
+        groups: options.groups.length > 0 ? options.groups : null,
       });
     }
   } catch (err) {
@@ -560,9 +579,14 @@ async function runInteractiveWriteCommand(
   };
 
   let requestedSkills: string[] | null = null;
-  if (options.skillNames.length > 0) {
+  if (options.skillNames.length > 0 || options.groups.length > 0) {
     try {
-      requestedSkills = selectSkills(snapshot, options.skillNames, command).map((s) => s.name);
+      requestedSkills = resolveSkillSelection(
+        snapshot,
+        options.skillNames.length > 0 ? options.skillNames : null,
+        options.groups.length > 0 ? options.groups : null,
+        command,
+      ).map((s) => s.name);
     } catch (err) {
       return fail(toAppError(err));
     }

@@ -28,11 +28,11 @@ export function rootHelp(): string {
     '',
     '用法:',
     '  sk                                   进入交互界面 (TUI)',
-    '  sk install   [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]',
-    '  sk uninstall [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]',
-    '  sk update    [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]',
+    '  sk install   [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]',
+    '  sk uninstall [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]',
+    '  sk update    [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]',
     '  sk update    --self [--yes] [--dry-run] [--json]',
-    '  sk list      [-g] [--installed] [--json]',
+    '  sk list      [-g] [--group <name>...] [--installed] [--json]',
     '  sk help      [command]',
     '  sk version',
     '',
@@ -49,7 +49,8 @@ export function rootHelp(): string {
     '',
     '写命令选项:',
     '  -g, --global    使用全局目录（默认使用当前目录作为项目根，不向上查找 Git 根）',
-    '  --skill <name>  仅处理指定 Skill，可重复（非交互卸载必须指定）',
+    '  --group <name>  仅处理指定分组内的 Skill，可重复；与 --skill 同传时取并集',
+    '  --skill <name>  仅处理指定 Skill，可重复（非交互卸载须指定 --skill 或 --group）',
     '  --force         覆盖内容不一致的目标；无效目标（符号链接/非目录/缺 SKILL.md）始终不可覆盖',
     '  --yes           非交互执行，跳过选择与确认使用默认值',
     '  --dry-run       只输出计划，不写入磁盘',
@@ -66,7 +67,7 @@ export function rootHelp(): string {
 const INSTALL_HELP = `sk install — 安装 Skill
 
 用法:
-  sk install [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
+  sk install [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
 
 说明:
   将内置快照中的 Skill 安装到当前项目（默认）或全局（-g）。
@@ -77,6 +78,7 @@ const INSTALL_HELP = `sk install — 安装 Skill
 
 选项:
   -g, --global        安装到全局目录（$HOME 下对应目录）
+  --group <name>      仅安装指定分组内的 Skill，可重复（与 --skill 取并集）
   --skill <name>      仅安装指定 Skill，可重复
   --force             覆盖内容不一致 (differs) 的已安装目录；invalid 目标仍拒绝
   --yes               非交互执行，跳过选择与确认
@@ -94,6 +96,7 @@ const INSTALL_HELP = `sk install — 安装 Skill
   sk install                                # 交互安装（项目）
   sk install claude --yes                   # 写 .agents 与 .claude
   sk install -g codex --yes                 # 全局安装，仅写 ~/.agents/skills
+  sk install --group develop --yes
   sk install --skill git-dev-workflow --yes
   sk install --dry-run --json
   npx @koco-co/skills install --yes         # 免全局安装直接运行`;
@@ -101,7 +104,7 @@ const INSTALL_HELP = `sk install — 安装 Skill
 const UNINSTALL_HELP = `sk uninstall — 卸载 Skill
 
 用法:
-  sk uninstall [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
+  sk uninstall [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
 
 说明:
   只删除目录名与 SKILL.md frontmatter name 都与内置快照匹配的目录；不跟随符号链接，
@@ -110,11 +113,12 @@ const UNINSTALL_HELP = `sk uninstall — 卸载 Skill
   指定 codex 只删除 .agents/skills；指定 cursor/gemini/opencode 会删除 .agents/skills
   并同步清理其对应的历史自有目录（.cursor/skills、.gemini/skills、.opencode/skills），
   可能影响其他共享 .agents 的 agent，命令会给出提示。
-  非交互模式必须用 --skill 指定要卸载的 Skill。
+  非交互模式必须用 --skill 或 --group 指定要卸载的 Skill。
 
 选项:
   -g, --global        仅处理全局目录
-  --skill <name>      要卸载的 Skill，可重复（非交互必填）
+  --group <name>      要卸载的分组，可重复（与 --skill 取并集）
+  --skill <name>      要卸载的 Skill，可重复（与 --group 至少指定其一）
   --force             允许删除内容不一致 (differs) 的目录（可能包含本地修改或同名第三方 Skill）
   --yes               非交互执行，跳过选择与确认
   --dry-run           只输出计划与预检结果，不写入磁盘
@@ -133,7 +137,7 @@ const UNINSTALL_HELP = `sk uninstall — 卸载 Skill
 const UPDATE_HELP = `sk update — 更新已安装 Skill / 自更新 CLI
 
 用法:
-  sk update [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
+  sk update [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]
   sk update --self [--yes] [--dry-run] [--json]
 
 说明:
@@ -148,6 +152,7 @@ const UPDATE_HELP = `sk update — 更新已安装 Skill / 自更新 CLI
 
 选项:
   -g, --global        更新全局目录
+  --group <name>      仅更新指定分组内的 Skill，可重复（与 --skill 取并集）
   --skill <name>      仅更新指定 Skill，可重复
   --force             为与 install/uninstall 保持参数对称而保留；update 在确认或带 --yes 后本就会覆盖差异目标（始终跳过无效目标）
   --yes               非交互执行，跳过选择与确认
@@ -166,7 +171,7 @@ const UPDATE_HELP = `sk update — 更新已安装 Skill / 自更新 CLI
 const LIST_HELP = `sk list — 查看内置与已安装 Skill
 
 用法:
-  sk list [-g] [--installed] [--json]
+  sk list [-g] [--group <name>...] [--installed] [--json]
 
 说明:
   按 group 展示内置 Skill 及其在各位置的当前状态；--installed 只显示已安装的项。
@@ -174,11 +179,13 @@ const LIST_HELP = `sk list — 查看内置与已安装 Skill
 
 选项:
   -g, --global      查看全局位置
+  --group <name>    仅查看指定分组，可重复
   --installed       只显示已安装的 Skill
   --json            输出单个 JSON 对象到 stdout
 
 示例:
   sk list
+  sk list --group develop
   sk list --installed
   sk list -g --json`;
 

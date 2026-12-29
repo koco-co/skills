@@ -82,39 +82,86 @@ function conflictMessageDiffers(inspection: TargetInspection, forceHint: string)
   return `目标内容与内置版本不一致${detail}，${forceHint}`;
 }
 
+/** List distinct groups present in the snapshot in sorted order. */
+export function listSnapshotGroups(snapshot: Snapshot): string[] {
+  return [...new Set(snapshot.skills.map((skill) => skill.group))].sort();
+}
+
+/**
+ * Resolve requested `--skill` and `--group` filters into snapshot skills (preserving snapshot order).
+ * When both are provided, returns their deduplicated union.
+ */
+export function resolveSkillSelection(
+  snapshot: Snapshot,
+  skillNames: readonly string[] | null,
+  groups: readonly string[] | null,
+  command: WriteCommand | 'list',
+): SnapshotSkill[] {
+  const hasSkills = skillNames !== null && skillNames.length > 0;
+  const hasGroups = groups !== null && groups.length > 0;
+  if (!hasSkills && !hasGroups) return [...snapshot.skills];
+
+  const selectedNames = new Set<string>();
+
+  if (hasGroups) {
+    const validGroups = listSnapshotGroups(snapshot);
+    const validSet = new Set(validGroups);
+    const unknownGroups: string[] = [];
+    for (const group of groups) {
+      if (!validSet.has(group) && !unknownGroups.includes(group)) unknownGroups.push(group);
+    }
+    if (unknownGroups.length > 0) {
+      throw new AppError(
+        'E_UNKNOWN_GROUP',
+        `未知的分组: ${unknownGroups.join('、')}（可用分组: ${validGroups.join('、')}）`,
+        { exitCode: EXIT.USAGE },
+      );
+    }
+    const wantedGroups = new Set(groups);
+    for (const skill of snapshot.skills) {
+      if (wantedGroups.has(skill.group)) selectedNames.add(skill.name);
+    }
+  }
+
+  if (hasSkills) {
+    const seen = new Set<string>();
+    for (const name of skillNames) {
+      if (seen.has(name)) {
+        throw new AppError('E_DUPLICATE_SKILL', `待处理清单中出现重复的 Skill: ${name}`, {
+          skill: name,
+          exitCode: EXIT.USAGE,
+        });
+      }
+      seen.add(name);
+    }
+    const unknown: string[] = [];
+    for (const name of skillNames) {
+      if (!snapshot.getSkill(name)) unknown.push(name);
+      else selectedNames.add(name);
+    }
+    if (unknown.length > 0) {
+      throw new AppError(
+        'E_UNKNOWN_SKILL',
+        `未知的 Skill: ${unknown.join('、')}（可用 \`sk list\` 查看内置 Skill）`,
+        { skill: unknown[0] ?? null, exitCode: EXIT.USAGE },
+      );
+    }
+  }
+
+  const selected = snapshot.skills.filter((skill) => selectedNames.has(skill.name));
+  if (selected.length !== selectedNames.size) {
+    throw new AppError('E_DUPLICATE_SKILL', `待处理清单中存在重名 Skill（${command}）`, { exitCode: EXIT.USAGE });
+  }
+  return selected;
+}
+
 /** Resolve requested skill names against the snapshot. Duplicate names are an error. */
 export function selectSkills(
   snapshot: Snapshot,
   skillNames: readonly string[] | null,
   command: WriteCommand,
 ): SnapshotSkill[] {
-  if (skillNames === null) return [...snapshot.skills];
-  const seen = new Set<string>();
-  for (const name of skillNames) {
-    if (seen.has(name)) {
-      throw new AppError('E_DUPLICATE_SKILL', `待处理清单中出现重复的 Skill: ${name}`, {
-        skill: name,
-        exitCode: EXIT.USAGE,
-      });
-    }
-    seen.add(name);
-  }
-  const requested = new Set(skillNames);
-  const known: string[] = [];
-  for (const name of skillNames) {
-    if (!snapshot.getSkill(name)) known.push(name);
-  }
-  if (known.length > 0) {
-    throw new AppError('E_UNKNOWN_SKILL', `未知的 Skill: ${known.join('、')}（可用 \`sk list\` 查看内置 Skill）`, {
-      skill: known[0] ?? null,
-      exitCode: EXIT.USAGE,
-    });
-  }
-  const selected = snapshot.skills.filter((skill) => requested.has(skill.name));
-  if (selected.length !== requested.size) {
-    throw new AppError('E_DUPLICATE_SKILL', `待处理清单中存在重名 Skill（${command}）`, { exitCode: EXIT.USAGE });
-  }
-  return selected;
+  return resolveSkillSelection(snapshot, skillNames, null, command);
 }
 
 function basePlan(
@@ -168,6 +215,7 @@ function assertUniqueTargets(plan: Plan): void {
 export interface InstallPlanOptions extends BasePlanOptions {
   agentIds?: readonly AgentId[] | null;
   skillNames?: readonly string[] | null;
+  groups?: readonly string[] | null;
   locationKinds?: readonly LocationKind[];
 }
 
@@ -182,7 +230,7 @@ export function buildInstallPlan(options: InstallPlanOptions): Plan {
   const locations = options.locationKinds
     ? canonicalKinds(options.locationKinds)
     : installLocationKinds(agentIds ?? []);
-  const skills = selectSkills(snapshot, options.skillNames ?? null, 'install');
+  const skills = resolveSkillSelection(snapshot, options.skillNames ?? null, options.groups ?? null, 'install');
   const plan = basePlan('install', env, locations, force, interactive, []);
 
   for (const skill of skills) {
@@ -224,6 +272,7 @@ export function buildInstallPlan(options: InstallPlanOptions): Plan {
 export interface UninstallPlanOptions extends BasePlanOptions {
   agentIds?: readonly AgentId[] | null;
   skillNames?: readonly string[] | null;
+  groups?: readonly string[] | null;
   locationKinds?: readonly LocationKind[];
 }
 
@@ -238,7 +287,7 @@ export function buildUninstallPlan(options: UninstallPlanOptions): Plan {
   const locations = options.locationKinds
     ? canonicalKinds(options.locationKinds)
     : agentScopedLocationKinds(agentIds);
-  const skills = selectSkills(snapshot, options.skillNames ?? null, 'uninstall');
+  const skills = resolveSkillSelection(snapshot, options.skillNames ?? null, options.groups ?? null, 'uninstall');
   const warnings = options.locationKinds ? [] : sharedDirWarnings(agentIds);
   const plan = basePlan('uninstall', env, locations, force, interactive, warnings);
 
@@ -291,6 +340,7 @@ export function buildUninstallPlan(options: UninstallPlanOptions): Plan {
 export interface UpdatePlanOptions extends BasePlanOptions {
   agentIds?: readonly AgentId[] | null;
   skillNames?: readonly string[] | null;
+  groups?: readonly string[] | null;
   locationKinds?: readonly LocationKind[];
 }
 
@@ -305,7 +355,7 @@ export function buildUpdatePlan(options: UpdatePlanOptions): Plan {
   const locations = options.locationKinds
     ? canonicalKinds(options.locationKinds)
     : agentScopedLocationKinds(agentIds);
-  const skills = selectSkills(snapshot, options.skillNames ?? null, 'update');
+  const skills = resolveSkillSelection(snapshot, options.skillNames ?? null, options.groups ?? null, 'update');
   const warnings = options.locationKinds ? [] : sharedDirWarnings(agentIds);
   const plan = basePlan('update', env, locations, force, interactive, warnings);
 

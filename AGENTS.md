@@ -30,6 +30,7 @@ skills/
 ```
 
 - 分组目录（`private`、`develop`、`other`）本身不是 Skill，不能含 `SKILL.md`；上游整包目录同理。
+- `skills/` 根目录允许保留索引文件 `skills/README.md`（仅作仓库浏览，不进入 CLI 快照或 `dist` 扁平产物），其余非目录文件会被校验拒绝。
 - 单 Skill 路径为 `skills/<group>/<name>/SKILL.md`；整包内每个 Skill 为 `skills/<bundle>/<name>/SKILL.md`。
 - Skill 名称全局唯一，`SKILL.md` frontmatter 的 `name` 与目录名一致（上游同步时自动归一为目录名）。
 - 全新克隆应恰有 15 个受跟踪 Skill；本机额外私有 Skill 仅存在于 `skills/private/` 中并被 `.gitignore` 忽略。
@@ -64,7 +65,7 @@ skills/
 - `npm run build` 编译并确保 `cli/dist/cli.js` 可执行，`npm run typecheck` 类型检查；`npm test` 会先构建 CLI、由已跟踪的 `skills/` 生成快照，再运行 `cli/test/**/*.test.mjs`（含单元、集成与伪终端测试）。
 - `node scripts/sync-skills.mjs --assets` 从 **Git 已跟踪** 的 `skills/` 生成 `cli/assets/skills/` 与 `cli/assets/snapshot.json`；`--assets --check` 校验快照与源一致。`cli/assets/` 不进入 Git，`prepack` 会自动重新生成并校验。
 - 发布前必须提交全部 `skills/` 变更并清理工作区，确保快照的 `commit` 字段对应已提交状态、可追溯。修改 Skill 后如影响已发布 CLI，需提升 `package.json` 的 CLI 版本并同步 `cli/src/version.ts` 中的兜底版本。
-- 命令：`sk install|uninstall|update [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]`、`sk update --self [--yes] [--dry-run] [--json]`、`sk list [-g] [--installed] [--json]`、`sk help [command]`、`sk version`；全局选项 `-h/--help`、`-v/--version`、`--no-color`。`--json` 可与任一命令组合；推荐使用 `sk`，三个 bin 别名指向同一入口。
+- 命令：`sk install|uninstall|update [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]`、`sk update --self [--yes] [--dry-run] [--json]`、`sk list [-g] [--group <name>...] [--installed] [--json]`、`sk help [command]`、`sk version`；全局选项 `-h/--help`、`-v/--version`、`--no-color`。`--json` 可与任一命令组合；推荐使用 `sk`，三个 bin 别名指向同一入口。
 - 作用域：默认以当前工作目录为根（不向上查找 Git 根），`-g/--global` 以 `$HOME` 为根。agent 作为位置参数传入：`universal` 始终写 `.agents/skills/`；`codex`、`cursor`、`gemini`、`opencode` 在 `install` 时只写 `.agents/skills/`，它们的自有目录用于检测、列出与卸载历史安装；`uninstall` 指定 `cursor` / `gemini` / `opencode` 时会删 `.agents/skills/` 并同步清理对应历史自有目录（并给出警告）；`claude` 安装时写 `.agents/skills/` 与 `.claude/skills/`，卸载时只删 `.claude/skills/`；`opencode` 全局目录遵循 `XDG_CONFIG_HOME`。`--yes` 且未指定 agent 时只写 `.agents/skills/`。
 - 安全约定：写操作在非交互/`--json` 下必须带 `--yes` 或 `--dry-run`，非 TTY 缺参报错而不是挂起；`--dry-run` 不得创建目录或写入任何文件；同名且内容不同的目录非交互下报错，必须 `--force` 才覆盖；符号链接、普通文件或缺少可解析 `SKILL.md` 的 `invalid` 状态连 `--force` 也不覆盖；非交互卸载必须带 `--skill`。安装采用临时目录 + 备份回滚，瞬时文件错误重试最多 3 次，单项失败不影响其它项；Ctrl+C/SIGTERM 清理临时目录并恢复原状；不跟随符号链接。
 - `--self` 不能与 agent、`--skill`、`-g` 同用，按当前安装方式升级 CLI；经 `npx` 运行或无法判断时只打印升级命令。`update` 只刷新 `differs` 项，快照中已移除的 Skill 不自动删除。

@@ -14,6 +14,7 @@ export type AppErrorCode =
   | 'E_USAGE'
   | 'E_UNKNOWN_COMMAND'
   | 'E_UNKNOWN_SKILL'
+  | 'E_UNKNOWN_GROUP'
   | 'E_UNKNOWN_AGENT'
   | 'E_OPTION_CONFLICT'
   | 'E_CONFIRM_REQUIRED'
@@ -66,6 +67,7 @@ export function defaultExitCode(code: string): number {
     case 'E_USAGE':
     case 'E_UNKNOWN_COMMAND':
     case 'E_UNKNOWN_SKILL':
+    case 'E_UNKNOWN_GROUP':
     case 'E_UNKNOWN_AGENT':
     case 'E_OPTION_CONFLICT':
     case 'E_CONFIRM_REQUIRED':

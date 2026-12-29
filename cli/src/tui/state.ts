@@ -28,6 +28,7 @@ import type { ExecutionReport } from '../executor.js';
 import type {
   AgentId,
   DiffCounts,
+  InvalidReason,
   ListRow,
   LocationKind,
   Plan,
@@ -119,6 +120,7 @@ export type TuiState =
       skillCursor: number;
       skillFilterText: string;
       skillFilterActive: boolean;
+      backToList?: ListState;
     }
   | {
       kind: 'install-preview';
@@ -201,6 +203,7 @@ export type TuiState =
   | { kind: 'result'; report: ExecutionReport; cursor: number }
   | { kind: 'notice'; title: string; lines: string[]; cursor: number; exitCode: number };
 
+export type ListState = Extract<TuiState, { kind: 'list' }>;
 export type InstallPreviewState = Extract<TuiState, { kind: 'install-preview' }>;
 export type UninstallPreviewState = Extract<TuiState, { kind: 'uninstall-preview' }>;
 
@@ -329,9 +332,13 @@ export function visibleInstallSkillRows(
 
 export interface ListEntry {
   skill: SnapshotSkill;
-  cells: Partial<Record<LocationKind, { status: TargetStatus; counts?: DiffCounts }>>;
+  cells: Partial<Record<LocationKind, { status: TargetStatus; counts?: DiffCounts; reason?: InvalidReason }>>;
   summary: SkillStatusSummary;
 }
+
+export type ListPickerRow =
+  | { kind: 'group'; group: string; entries: ListEntry[] }
+  | { kind: 'entry'; entry: ListEntry; group: string };
 
 /** Build the per-skill table rows for the installed view of a scope. */
 export function buildListEntries(snapshot: Snapshot, env: ScopeEnv): ListEntry[] {
@@ -346,10 +353,32 @@ export function buildListEntries(snapshot: Snapshot, env: ScopeEnv): ListEntry[]
     const skillRows = bySkill.get(skill.name) ?? [];
     const cells: ListEntry['cells'] = {};
     for (const row of skillRows) {
-      cells[row.locationKind] = { status: row.status, counts: row.counts };
+      cells[row.locationKind] = { status: row.status, counts: row.counts, reason: row.reason };
     }
     return { skill, cells, summary: summarizeSkillStatus(skillRows) };
   });
+}
+
+export function groupedListRows(entries: readonly ListEntry[]): ListPickerRow[] {
+  const rows: ListPickerRow[] = [];
+  let current: Extract<ListPickerRow, { kind: 'group' }> | null = null;
+  for (const entry of entries) {
+    const group = entry.skill.group;
+    if (!current || current.group !== group) {
+      current = { kind: 'group', group, entries: [] };
+      rows.push(current);
+    }
+    current.entries.push(entry);
+    rows.push({ kind: 'entry', entry, group });
+  }
+  return rows;
+}
+
+export function visibleListRows(
+  state: Extract<TuiState, { kind: 'list' }>,
+  ctx: TuiContext,
+): ListPickerRow[] {
+  return groupedListRows(visibleListEntries(state, ctx));
 }
 
 export function filterEntries(entries: readonly ListEntry[], filterText: string): ListEntry[] {
@@ -943,20 +972,23 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
         const filtered = reduceFilterInput(state, key, () => visibleAgents(state.filterText).length);
         return { state: filtered };
       }
-      const backToSkills = (): TuiTransition => ({
-        state: {
-          kind: 'install-skills',
-          scope: state.scope,
-          cursor: state.skillCursor,
-          selected: state.selectedSkills,
-          filterText: state.skillFilterText,
-          filterActive: state.skillFilterActive,
-          agentCursor: state.cursor,
-          claudeSelected: state.claudeSelected,
-          agentFilterText: state.filterText,
-          agentFilterActive: state.filterActive,
-        },
-      });
+      const backToSkills = (): TuiTransition => {
+        if (state.backToList) return { state: state.backToList };
+        return {
+          state: {
+            kind: 'install-skills',
+            scope: state.scope,
+            cursor: state.skillCursor,
+            selected: state.selectedSkills,
+            filterText: state.skillFilterText,
+            filterActive: state.skillFilterActive,
+            agentCursor: state.cursor,
+            claudeSelected: state.claudeSelected,
+            agentFilterText: state.filterText,
+            agentFilterActive: state.filterActive,
+          },
+        };
+      };
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
         return { state: { ...base, cursor: wrap(state.cursor, -1, visible.length) } };
       }
@@ -1447,18 +1479,18 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
     }
 
     case 'list': {
-      const visible = visibleListEntries(state, ctx);
+      const rows = visibleListRows(state, ctx);
       if (state.filterActive) {
-        return { state: reduceFilterInput(state, key, () => visibleListEntries(state, ctx).length) };
+        return { state: reduceFilterInput(state, key, () => visibleListRows(state, ctx).length) };
       }
       if (key.name === 'tab') {
         return { state: { ...state, scope: otherScope(state.scope), cursor: 0 } };
       }
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
-        return { state: { ...state, cursor: wrap(state.cursor, -1, visible.length) } };
+        return { state: { ...state, cursor: wrap(state.cursor, -1, rows.length) } };
       }
       if (key.name === 'down' || (key.name === 'char' && key.ch === 'j')) {
-        return { state: { ...state, cursor: wrap(state.cursor, 1, visible.length) } };
+        return { state: { ...state, cursor: wrap(state.cursor, 1, rows.length) } };
       }
       if (key.name === 'char' && key.ch === '/') {
         return { state: { ...state, filterActive: true, cursor: 0 } };
@@ -1468,7 +1500,36 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
         return enterMain();
       }
       if (key.name === 'char' && (key.ch === 'q' || key.ch === 'Q')) return enterMain();
-      if (key.name === 'enter') return enterMain();
+      if (key.name === 'enter' || (key.name === 'char' && (key.ch === 'i' || key.ch === 'I'))) {
+        const row = rows[clamp(state.cursor, rows.length)];
+        if (!row) return { state };
+        let selectedSkills: string[];
+        if (row.kind === 'group') {
+          const compat = row.entries
+            .map((entry) => entry.skill)
+            .filter((skill) => isSkillCompatible(skill, ctx.platform))
+            .map((skill) => skill.name);
+          selectedSkills = compat.length > 0 ? compat : row.entries.map((entry) => entry.skill.name);
+        } else {
+          selectedSkills = [row.entry.skill.name];
+        }
+        const env = envForScope(ctx, state.scope);
+        return {
+          state: {
+            kind: 'install-agents',
+            scope: state.scope,
+            cursor: 0,
+            claudeSelected: isAgentDetected('claude', env),
+            filterText: '',
+            filterActive: false,
+            selectedSkills,
+            skillCursor: 0,
+            skillFilterText: '',
+            skillFilterActive: false,
+            backToList: state,
+          },
+        };
+      }
       return { state };
     }
 

@@ -58,6 +58,9 @@ export async function scanLocalSkills(root) {
       continue;
     }
     if (!entry.isDirectory()) {
+      if (entry.name === "README.md" && entry.isFile()) {
+        continue;
+      }
       errors.push(`skills/ 根目录只允许分组目录：skills/${entry.name}`);
       continue;
     }

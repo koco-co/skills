@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, appendFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, appendFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -750,9 +750,40 @@ test('list screen supports filtering and Tab scope switching; empty project/glob
   assert.match(filtered, /skill-01/);
   assert.ok(!filtered.includes('skill-15'));
 
-  // Esc clears the filter, then Esc again returns to main.
+  // Clear filter first so group-a contains all its skills for the group-install assertion.
   state = press(state, KEY.esc, ctx).state;
   assert.equal(state.filterText, '');
+
+  // Verify grouped display, no right-edge truncation ellipsis at 80/120 cols, and invalid reason detail.
+  const invalidDir = path.join(envProject.cwd, '.claude', 'skills', 'skill-01');
+  mkdirSync(invalidDir, { recursive: true });
+  writeFileSync(path.join(invalidDir, 'SKILL.md'), '# invalid frontmatter\n');
+  const wideListLines = renderPlain(state, { ...ctx, columns: 120, rows: 30 });
+  assert.ok(wideListLines.some((line) => line.includes('group-a')), 'group header rendered');
+  for (const line of wideListLines) {
+    assert.ok(!/最新\s+…$/.test(line) && !/状态\s+…$/.test(line), `unexpected right-edge truncation: ${line}`);
+  }
+  const eightyListLines = renderPlain(state, { ...ctx, columns: 80, rows: 30 });
+  for (const line of eightyListLines) {
+    assert.ok(!/最新\s+…$/.test(line) && !/状态\s+…$/.test(line), `unexpected 80-col truncation: ${line}`);
+  }
+  // Cursor starts on group header "group-a"; pressing i/Enter jumps to install-agents with whole group selected.
+  const groupJump = press(state, ch('i'), ctx).state;
+  assert.equal(groupJump.kind, 'install-agents');
+  assert.ok(groupJump.selectedSkills.includes('skill-01'));
+  assert.ok(groupJump.selectedSkills.length > 1, 'whole group selected');
+  assert.equal(press(groupJump, KEY.esc, ctx).state.kind, 'list', 'Esc returns back to list');
+
+  // Moving down onto skill-01 shows invalid detail reason for .claude.
+  const onSkill = press(state, KEY.down, ctx).state;
+  const skillText = renderPlain(onSkill, { ...ctx, columns: 120, rows: 30 }).join('\n');
+  assert.match(skillText, /无效:.*\.claude/);
+  // Pressing Enter on a skill row jumps to install-agents for just that single skill.
+  const singleJump = press(onSkill, KEY.enter, ctx).state;
+  assert.equal(singleJump.kind, 'install-agents');
+  assert.deepEqual(singleJump.selectedSkills, ['skill-01']);
+
+  // Esc from list returns to main.
   state = press(state, KEY.esc, ctx).state;
   assert.equal(state.kind, 'main');
 });

@@ -16,6 +16,7 @@ export interface ParsedOptions {
   installed: boolean;
   json: boolean;
   skillNames: string[];
+  groups: string[];
   force: boolean;
   yes: boolean;
   dryRun: boolean;
@@ -45,6 +46,7 @@ export function createDefaultOptions(): ParsedOptions {
     installed: false,
     json: false,
     skillNames: [],
+    groups: [],
     force: false,
     yes: false,
     dryRun: false,
@@ -125,6 +127,26 @@ export function parseArgs(argv: readonly string[]): ParseResult {
         if (value !== undefined) options.skillNames.push(value);
         continue;
       }
+      if (token === '--group' || token.startsWith('--group=')) {
+        let value: string | undefined;
+        if (token === '--group') {
+          const next = argv[i + 1];
+          if (next === undefined || next === '' || next.startsWith('-')) {
+            recordError(usageError('--group 需要一个分组名称', '示例: sk install --group develop --yes'));
+          } else {
+            value = next;
+            i += 1;
+          }
+        } else {
+          value = token.slice('--group='.length);
+          if (value === '') {
+            recordError(usageError('--group 需要一个分组名称', '示例: sk install --group develop --yes'));
+            value = undefined;
+          }
+        }
+        if (value !== undefined) options.groups.push(value);
+        continue;
+      }
       const flag = LONG_FLAGS[token];
       if (flag) {
         (options[flag] as boolean) = true;
@@ -191,12 +213,12 @@ export function parseArgs(argv: readonly string[]): ParseResult {
           error: conflictError('E_OPTION_CONFLICT', '--self 仅适用于 update 命令', '示例: sk update --self'),
         };
       }
-      if (options.global || options.skillNames.length > 0 || options.agents.length > 0) {
+      if (options.global || options.skillNames.length > 0 || options.groups.length > 0 || options.agents.length > 0) {
         return {
           options,
           error: conflictError(
             'E_OPTION_CONFLICT',
-            '--self 不能与 agent、--skill、-g 同时使用',
+            '--self 不能与 agent、--skill、--group、-g 同时使用',
             '示例: sk update --self',
           ),
         };
@@ -244,10 +266,19 @@ export function parseArgs(argv: readonly string[]): ParseResult {
 export function equivalentCommand(
   command: 'install' | 'uninstall' | 'update',
   agents: readonly string[],
-  options: { global?: boolean; skillNames?: readonly string[]; force?: boolean; yes?: boolean },
+  options: {
+    global?: boolean;
+    skillNames?: readonly string[];
+    groups?: readonly string[];
+    force?: boolean;
+    yes?: boolean;
+  },
 ): string {
   const parts: string[] = ['sk', command, ...agents];
   if (options.global) parts.push('-g');
+  for (const group of options.groups ?? []) {
+    parts.push('--group', group);
+  }
   for (const name of options.skillNames ?? []) {
     parts.push('--skill', name);
   }
