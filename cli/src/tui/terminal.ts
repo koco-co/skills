@@ -149,7 +149,10 @@ export class NodeTerminal {
     let out = ansi.home;
     const count = Math.min(lines.length, rows);
     for (let i = 0; i < count; i += 1) {
-      out += `${ansi.moveTo(i + 1, 1)}${lines[i] ?? ''}${ansi.clearLine}`;
+      // Clear the row BEFORE writing its new content. `clearLine` is ESC[2K,
+      // which erases the entire row; placing it after the text would wipe the
+      // frame we just rendered and leave a blank screen in a real terminal.
+      out += `${ansi.moveTo(i + 1, 1)}${ansi.clearLine}${lines[i] ?? ''}`;
     }
     out += `${ansi.moveTo(count + 1, 1)}${ansi.eraseDown}`;
     this.writeRaw(out);

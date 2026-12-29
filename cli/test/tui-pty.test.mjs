@@ -16,6 +16,7 @@ import {
   sandboxEnv,
   tempDir,
 } from './helpers/cli.mjs';
+import { renderAltScreens } from './helpers/ansi-screen.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PTY_DRIVER = path.join(HERE, 'helpers', 'pty_driver.py');
@@ -197,6 +198,14 @@ test('PTY: install flow walks main -> scope -> skills -> agents -> preview -> ex
   assert.ok(run.log.includes('安装完成'), 'result screen title was rendered');
   assert.ok(run.log.includes('[x] claude'), 'claude checkbox was toggled');
   assert.ok(run.log.includes('[!] ') || run.log.includes('已选'), 'selection summary rendered');
+
+  // Visible-screen regression: raw text appearing before an erase sequence is
+  // not enough. The final alternate-screen frame must still show the menu.
+  const visibleScreens = renderAltScreens(run.log, { cols: 80, rows: 24 });
+  const visibleMain = visibleScreens.at(-1) ?? '';
+  assert.match(visibleMain, /AGENT SKILLS/, 'main menu banner is visible in the rendered screen');
+  assert.match(visibleMain, /安装 Skill/, 'main menu items are visible in the rendered screen');
+  assert.match(visibleMain, /退出/, 'main menu quit item is visible in the rendered screen');
 });
 
 // ---------------------------------------------------------------------------
