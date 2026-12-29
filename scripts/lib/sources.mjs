@@ -14,9 +14,17 @@ export const REF_NAME_PATTERN = /^[A-Za-z0-9._/-]+$/;
 export const SOURCE_FIELDS = new Set(["repo", "ref", "path", "group"]);
 export const IGNORED_METADATA = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
 export const IGNORED_METADATA_DIRS = new Set(["__MACOSX"]);
+export const PUBLIC_GROUPS = Object.freeze(["develop", "docs", "plan", "agent"]);
+export const PRIVATE_GROUP = "private";
+export const LOCAL_GROUPS = Object.freeze([...PUBLIC_GROUPS, PRIVATE_GROUP]);
+export const PRIVATE_PLACEHOLDER = ".gitkeep";
 
 export function isGroupName(name) {
   return typeof name === "string" && NAME_PATTERN.test(name);
+}
+
+export function isPublicGroup(name) {
+  return PUBLIC_GROUPS.includes(name);
 }
 
 export function isSkillName(name) {
@@ -83,6 +91,10 @@ function validateSourceEntry(key, entry, errors) {
   if (Object.hasOwn(entry, "group")) {
     if (typeof entry.group !== "string" || !isGroupName(entry.group)) {
       fail("group 必须是非空的小写分组名（仅小写字母、数字与连字符）");
+    } else if (!isPublicGroup(entry.group)) {
+      fail(
+        `group 仅支持公开分组：${PUBLIC_GROUPS.join("、")}；${entry.group === PRIVATE_GROUP ? "private 仅供本机使用，不得写入 sources.json" : `不支持 ${entry.group}`}`,
+      );
     }
     kind = "single";
     if (!isSkillName(key)) {
@@ -94,6 +106,8 @@ function validateSourceEntry(key, entry, errors) {
     kind = "bundle";
     if (!isGroupName(key)) {
       fail("整包键名必须是合法的 group 名（仅小写字母、数字与连字符）");
+    } else if (LOCAL_GROUPS.includes(key)) {
+      fail(`整包键名不得使用保留分组名：${key}`);
     }
   }
 

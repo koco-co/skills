@@ -1,6 +1,6 @@
 # Agent Skills
 
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](plugin.json)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](plugin.json)
 [![Sync Workflow](https://github.com/koco-co/skills/actions/workflows/sync-skills.yml/badge.svg)](https://github.com/koco-co/skills/actions/workflows/sync-skills.yml)
 [![CLI CI](https://github.com/koco-co/skills/actions/workflows/cli.yml/badge.svg)](https://github.com/koco-co/skills/actions/workflows/cli.yml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -11,15 +11,16 @@
 
 仓库采用 `skills/<分组或整包>/<skill>/` 两级结构，共 17 个受跟踪 Skill：
 
-| 目录 | Skill | 来源 |
-| --- | --- | --- |
-| `skills/private/` | `gemini-app`、`kaf-ebook` | 本地维护（`gemini-app` 为随仓分发第三方） |
-| `skills/develop/` | `git-dev-workflow`、`markitdown`、`repo-health-check`、`archify`、`playwright-cli`、`skill-creator` | 前三个本地维护；后三个上游同步 |
-| `skills/other/` | `grill-me`、`grill-batch` | `grill-me` 本地维护；`grill-batch` 上游同步 |
-| `skills/ui-ux-pro-max-skill/` | `ui-ux-pro-max`、`design`、`design-system`、`ui-styling`、`banner-design`、`brand`、`slides` | 上游整包同步（`nextlevelbuilder/ui-ux-pro-max-skill`） |
+| 目录 | 定位 | Skill | 来源 |
+| --- | --- | --- | --- |
+| `skills/develop/` | 写代码、测代码 | `git-dev-workflow`、`repo-health-check`、`playwright-cli` | 前两个本地维护；`playwright-cli` 上游同步 |
+| `skills/docs/` | 内容与文档的处理、呈现 | `markitdown`、`archify`、`kaf-ebook` | `markitdown` 与 `kaf-ebook` 本地维护；`archify` 上游同步 |
+| `skills/plan/` | 动手前把想法问清楚 | `grill-me`、`grill-batch` | `grill-me` 本地维护；`grill-batch` 上游同步 |
+| `skills/agent/` | 扩展和调度 AI 代理 | `skill-creator`、`gemini-app` | `skill-creator` 上游同步；`gemini-app` 随仓分发第三方 |
+| `skills/ui-ux-pro-max-skill/` | 上游整包，保持不动 | `ui-ux-pro-max`、`design`、`design-system`、`ui-styling`、`banner-design`、`brand`、`slides` | 上游整包同步（`nextlevelbuilder/ui-ux-pro-max-skill`） |
 
 - 分组索引与目录说明见 [`skills/README.md`](skills/README.md)。
-- `private/` 仅表示偏个人用途的来源分类，不代表不公开；其中的受跟踪 Skill 同样随仓库和 npm 包分发。
+- `skills/private/` 仅本机使用：目录通过 `skills/private/.gitkeep` 纳入版本控制，其中其他内容全部被 Git 忽略；私有 Skill 不计入 17 个受跟踪 Skill，不进入 CLI 快照、npm 包、`dist` 或 Plugin，但源码方式运行 `--install` 时仍会同步到本机 `~/.agents/skills/`。
 
 ### 使用前须知
 
@@ -68,7 +69,7 @@ sk install --yes                         # 安装全部 Skill 到当前项目 .a
 sk install --dry-run                     # 仅预览计划，不建目录、不写文件
 sk install claude -g --yes --skill kaf-ebook
 sk list --group develop                   # 仅查看 develop 分组
-sk install --group other --yes           # 按分组安装（可与 --skill 取并集）
+sk install --group plan --yes            # 按分组安装（可与 --skill 取并集）
 sk uninstall --skill kaf-ebook --yes     # 非交互卸载必须指定 --skill 或 --group
 sk update --yes                          # 用内置快照刷新所有有差异的已安装项
 sk update --self --yes                   # 升级 CLI 自身
@@ -114,7 +115,7 @@ echo "$PATH"
 /plugin install agent-skills@skills
 ```
 
-`.claude-plugin/plugin.json` 通过 `skills` 数组声明四个分组/整包目录，安装后自动发现全部 17 个 Skill。
+`.claude-plugin/plugin.json` 通过 `skills` 数组声明四个公开分组与整包目录，安装后自动发现全部 17 个受跟踪 Skill；本机 `private/` 不在此列。
 
 ### 方式三：根 `plugin.json`（Agent Plugins 规范）
 
@@ -129,7 +130,7 @@ node scripts/sync-skills.mjs --install          # 离线展平复制到 ~/.agent
 node scripts/sync-skills.mjs --sync --install   # 先联网同步上游，再安装
 ```
 
-`--install` 只写入 `~/.agents/skills/`，不会删除其中已有的外部 Skill，也不会修改 `~/.claude/` 或 `~/.gemini/`。
+`--install` 只写入 `~/.agents/skills/`，不会删除其中已有的外部 Skill，也不会修改 `~/.claude/` 或 `~/.gemini/`；它会同步本机 `skills/private/` 中有效的私有 Skill，而快照、打包与扁平产物始终排除整个 `private/` 内容。
 
 ## 交互界面（TUI）
 

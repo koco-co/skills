@@ -11,6 +11,8 @@ import { join } from "node:path";
 import {
   IGNORED_METADATA,
   IGNORED_METADATA_DIRS,
+  PRIVATE_GROUP,
+  PRIVATE_PLACEHOLDER,
   SKILL_NAME_MAX_LENGTH,
   isGroupName,
   isSkillName,
@@ -68,7 +70,7 @@ export async function scanLocalSkills(root) {
     const group = entry.name;
     if (!isGroupName(group)) {
       errors.push(
-        `分组名不合法：${group}（仅小写字母、数字与连字符，例如 develop、other）`,
+        `分组名不合法：${group}（仅小写字母、数字与连字符，例如 develop、docs、plan、agent）`,
       );
       continue;
     }
@@ -95,6 +97,9 @@ export async function scanLocalSkills(root) {
         continue;
       }
       if (!child.isDirectory()) {
+        if (group === PRIVATE_GROUP && child.name === PRIVATE_PLACEHOLDER) {
+          continue;
+        }
         if (child.name === "SKILL.md") {
           errors.push(`group 目录不得包含 SKILL.md：${groupRel}`);
         } else {

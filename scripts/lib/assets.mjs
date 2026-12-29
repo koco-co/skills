@@ -8,6 +8,7 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { parseFrontmatter } from "./frontmatter.mjs";
+import { PRIVATE_GROUP, PRIVATE_PLACEHOLDER } from "./sources.mjs";
 import { scanLocalSkills } from "./structure.mjs";
 import { normalizeMode, readTree, writeTree } from "./tree.mjs";
 
@@ -78,9 +79,21 @@ export async function buildAssets(root, options = {}) {
 
   const skillByPath = new Map(scan.skills.map((skill) => [skill.relPath, skill]));
   const trackedFiles = await listTrackedSkillFiles(root);
+  const privatePlaceholder = `skills/${PRIVATE_GROUP}/${PRIVATE_PLACEHOLDER}`;
+  if (!trackedFiles.includes(privatePlaceholder)) {
+    throw new Error(`skills/${PRIVATE_GROUP}/ 缺少 Git 跟踪的占位文件：${PRIVATE_PLACEHOLDER}`);
+  }
   const trackedBySkill = new Map();
 
   for (const path of trackedFiles) {
+    if (path === privatePlaceholder) {
+      continue;
+    }
+    if (path.startsWith(`skills/${PRIVATE_GROUP}/`)) {
+      throw new Error(
+        `skills/${PRIVATE_GROUP}/ 仅允许 Git 跟踪占位文件 ${PRIVATE_PLACEHOLDER}，发现：${path}`,
+      );
+    }
     const match = path.match(/^(skills\/[^/]+\/[^/]+)\/(.+)$/);
     if (!match || !skillByPath.has(match[1])) {
       throw new Error(`skills/ 下存在不属于任何有效 skill 的跟踪文件：${path}`);

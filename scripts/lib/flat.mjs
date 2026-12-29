@@ -122,7 +122,6 @@ const FORBIDDEN_SEGMENTS = new Set([
   "__pycache__",
   ".pytest_cache",
   ".cache",
-  "jav-code-info",
 ]);
 
 function forbiddenReason(path) {
@@ -132,6 +131,9 @@ function forbiddenReason(path) {
   const base = path.split("/").pop();
   if (base === ".env" || base.startsWith(".env.")) {
     return "包含 .env 环境文件";
+  }
+  if (base === ".gitkeep") {
+    return "包含不应分发的占位文件";
   }
   if (IGNORED_METADATA.has(base)) {
     return "包含系统元数据文件";

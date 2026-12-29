@@ -921,9 +921,10 @@ test('conflict JSON stays clean while human diagnostics go to stderr', (t) => {
 
 test('--group filters list, installs/uninstalls by group, unions with --skill, and rejects unknown groups', (t) => {
   const sb = createSandbox(t);
-  const otherSkills = SKILLS.filter((skill) => skill.group === 'other').map((skill) => skill.name);
-  assert.ok(otherSkills.length > 0);
-  const extraSkill = SKILLS.find((skill) => skill.group !== 'other');
+  const group = GRILL.group;
+  const groupSkills = SKILLS.filter((skill) => skill.group === group).map((skill) => skill.name);
+  assert.ok(groupSkills.length > 0);
+  const extraSkill = SKILLS.find((skill) => skill.group !== group);
   assert.ok(extraSkill);
 
   // Unknown group fails with exit 2 and E_UNKNOWN_GROUP.
@@ -932,22 +933,22 @@ test('--group filters list, installs/uninstalls by group, unions with --skill, a
   assert.equal(parseJson(bad).errors[0].code, 'E_UNKNOWN_GROUP');
 
   // list --group returns only skills from that group.
-  const listed = run(sb, ['list', '--group', 'other', '--json']);
+  const listed = run(sb, ['list', '--group', group, '--json']);
   assert.equal(listed.status, 0);
   const listedPayload = parseJson(listed);
   assert.ok(listedPayload.results.length > 0);
-  assert.ok(listedPayload.results.every((row) => row.group === 'other'));
+  assert.ok(listedPayload.results.every((row) => row.group === group));
 
   // install --group + --skill takes deduplicated union.
-  const install = run(sb, ['install', '--yes', '--group', 'other', '--skill', extraSkill.name, '--json']);
+  const install = run(sb, ['install', '--yes', '--group', group, '--skill', extraSkill.name, '--json']);
   assert.equal(install.status, 0, install.stderr);
   const installedNames = new Set(parseJson(install).results.map((row) => row.skill));
-  for (const name of otherSkills) assert.ok(installedNames.has(name), `missing group skill ${name}`);
+  for (const name of groupSkills) assert.ok(installedNames.has(name), `missing group skill ${name}`);
   assert.ok(installedNames.has(extraSkill.name), 'missing union --skill entry');
 
   // Non-interactive uninstall accepts --group without --skill.
-  const uninstall = run(sb, ['uninstall', '--yes', '--group', 'other', '--json']);
+  const uninstall = run(sb, ['uninstall', '--yes', '--group', group, '--json']);
   assert.equal(uninstall.status, 0, uninstall.stderr);
-  for (const name of otherSkills) assert.ok(!existsSync(projectSkill(sb, name)));
+  for (const name of groupSkills) assert.ok(!existsSync(projectSkill(sb, name)));
   assert.ok(existsSync(projectSkill(sb, extraSkill.name)), 'skill outside group should stay installed');
 });

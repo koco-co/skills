@@ -130,7 +130,7 @@ Behavior:
 
 Examples:
   sk uninstall --skill git-dev-workflow --yes
-  sk uninstall --group other --yes
+  sk uninstall --group plan --yes
   sk uninstall claude --skill git-dev-workflow --dry-run --json
   sk uninstall -g --skill git-dev-workflow --force --yes`;
 

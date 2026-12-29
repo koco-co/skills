@@ -8,7 +8,7 @@
     "repo": "mattpocock/skills",
     "ref": "main",
     "path": "skills/productivity/grilling",
-    "group": "other"
+    "group": "plan"
   },
   "playwright-cli": {
     "repo": "microsoft/playwright-cli",
@@ -20,12 +20,12 @@
     "repo": "anthropics/skills",
     "ref": "main",
     "path": "skills/skill-creator",
-    "group": "develop"
+    "group": "agent"
   },
   "archify": {
     "repo": "tt-a1i/archify",
     "ref": "main",
     "path": "archify",
-    "group": "develop"
+    "group": "docs"
   }
 }

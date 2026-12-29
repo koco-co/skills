@@ -7,15 +7,15 @@
 Skill 来源分为三类：
 
 - **本地自建**：直接维护在 `skills/<group>/<name>/`，无需登记到 `sources.json`：
-  - `develop/`：`git-dev-workflow`、`markitdown`、`repo-health-check`
-  - `other/`：`grill-me`
-  - `private/`：`kaf-ebook`
-- **随仓分发第三方**：`gemini-app`（`skills/private/gemini-app/`），由外部归档解压收录，直接维护；来源与许可证见 `THIRD_PARTY_NOTICES.md`。
+  - `develop/`：`git-dev-workflow`、`repo-health-check`
+  - `docs/`：`markitdown`、`kaf-ebook`
+  - `plan/`：`grill-me`
+- **随仓分发第三方**：`gemini-app`（`skills/agent/gemini-app/`），由外部归档解压收录，直接维护；来源与许可证见 `THIRD_PARTY_NOTICES.md`。
 - **上游同步**：在 `sources.json` 中登记来源，由 `scripts/sync-skills.mjs` 生成：
-  - 单 Skill：`archify`（`develop`）、`grill-batch`（`other`）、`playwright-cli`（`develop`）、`skill-creator`（`develop`）
+  - 单 Skill：`archify`（`docs`）、`grill-batch`（`plan`）、`playwright-cli`（`develop`）、`skill-creator`（`agent`）
   - 整包：`ui-ux-pro-max-skill`，生成 `skills/ui-ux-pro-max-skill/` 下的 `ui-ux-pro-max`、`design`、`design-system`、`ui-styling`、`banner-design`、`brand`、`slides`
 
-`skills/private/` 下可存放仅本机使用、被 `.gitignore` 忽略的私有 Skill：不跟踪、不入库、不打进 npm 包；`--install` 仍会把它复制到 `~/.agents/skills/`。
+`skills/private/` 仅本机使用：目录通过 `skills/private/.gitkeep` 纳入版本控制，其他内容全部被 `.gitignore` 忽略。私有 Skill 不跟踪、不入库、不计入 17 个受跟踪 Skill，也不进入 CLI 快照、npm 包、`dist` 或 Claude Plugin；`--install` 仍会把它们复制到 `~/.agents/skills/`。禁止用 `git add -f` 将私有 Skill 纳入版本控制。
 
 ## 目录与事实来源
 
@@ -23,17 +23,20 @@ Skill 来源分为三类：
 
 ```text
 skills/
-  private/                自建或随仓分发、偏个人用途（不代表不公开）
-  develop/                研发流程
-  other/                   其他
+  develop/                写代码、测代码
+  docs/                   内容与文档的处理、呈现
+  plan/                   动手前把想法问清楚
+  agent/                  扩展和调度 AI 代理
+  private/                仅本机使用，目录仅跟踪 .gitkeep
   ui-ux-pro-max-skill/    上游整包，子目录才是 Skill
 ```
 
-- 分组目录（`private`、`develop`、`other`）本身不是 Skill，不能含 `SKILL.md`；上游整包目录同理。
+- 公开分组固定为 `develop`、`docs`、`plan`、`agent`；`private` 是保留的本机分组；其他整包目录只能来自 `sources.json` 登记的整包条目。仓库校验拒绝上述以外的顶层目录。
+- 分组目录本身不是 Skill，不能含 `SKILL.md`；上游整包目录同理。`skills/private/` 除子 Skill 目录外仅允许占位文件 `.gitkeep`，其他分组不允许放置占位文件。
 - `skills/` 根目录允许保留索引文件 `skills/README.md`（仅作仓库浏览，不进入 CLI 快照或 `dist` 扁平产物），其余非目录文件会被校验拒绝。
 - 单 Skill 路径为 `skills/<group>/<name>/SKILL.md`；整包内每个 Skill 为 `skills/<bundle>/<name>/SKILL.md`。
 - Skill 名称全局唯一，`SKILL.md` frontmatter 的 `name` 与目录名一致（上游同步时自动归一为目录名）。
-- 全新克隆应恰有 17 个受跟踪 Skill；本机额外私有 Skill 仅存在于 `skills/private/` 中并被 `.gitignore` 忽略。
+- 全新克隆应恰有 17 个受跟踪 Skill 与 `skills/private/.gitkeep`；本机额外私有 Skill 仅存在于 `skills/private/` 中并被 `.gitignore` 忽略。
 
 以下生成内容不应手动编辑：
 
@@ -49,7 +52,7 @@ skills/
 - `repo`：`owner/repo`，必填。
 - `ref`：Git ref，必填。
 - `path`：上游目录在仓库内的相对路径，必填。单 Skill 时该目录必须直接含 `SKILL.md`；整包时该目录下至少有一个直接子目录含 `SKILL.md`。
-- `group`：仅单 Skill 支持，必填；须为小写字母、数字与连字符组成的分组名（当前使用 `private`、`develop`、`other`）。整包条目禁止写 `group`；未知字段、非法分组名、`path` 与条目形态不匹配都会在校验阶段报错。
+- `group`：仅单 Skill 支持，必填；只能取公开分组 `develop`、`docs`、`plan`、`agent`。`private` 仅供本机使用，写入 `sources.json` 会被拒绝。整包条目禁止写 `group`，整包键名也不得使用公开分组或 `private` 等保留分组名；未知字段、非法分组名、`path` 与条目形态不匹配都会在校验阶段报错。
 
 同步语义：
 
@@ -63,7 +66,7 @@ skills/
 
 - CLI 源码位于 `cli/src/`（TypeScript，ESM，Node.js >= 22），构建产物为 `cli/dist/`；不要手改构建产物或快照。
 - `npm run build` 编译并确保 `cli/dist/cli.js` 可执行，`npm run typecheck` 类型检查；`npm test` 会先构建 CLI、由已跟踪的 `skills/` 生成快照，再运行 `cli/test/**/*.test.mjs`（含单元、集成与伪终端测试）。
-- `node scripts/sync-skills.mjs --assets` 从 **Git 已跟踪** 的 `skills/` 生成 `cli/assets/skills/` 与 `cli/assets/snapshot.json`；`--assets --check` 校验快照与源一致。`cli/assets/` 不进入 Git，`prepack` 会自动重新生成并校验。
+- `node scripts/sync-skills.mjs --assets` 从 **Git 已跟踪** 的 `skills/` 生成 `cli/assets/skills/` 与 `cli/assets/snapshot.json`；它要求 `skills/private/.gitkeep` 已被 Git 跟踪，跳过该占位文件与 `skills/README.md`，并拒绝 `private/` 下其他受跟踪文件。`--assets --check` 校验快照与源一致。`cli/assets/` 不进入 Git，`prepack` 会自动重新生成并校验。
 - 发布前必须提交全部 `skills/` 变更并清理工作区，确保快照的 `commit` 字段对应已提交状态、可追溯。修改 Skill 后如影响已发布 CLI，需提升 `package.json` 的 CLI 版本并同步 `cli/src/version.ts` 中的兜底版本。
 - 命令：`sk install|uninstall|update [agent...] [-g] [--group <name>...] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]`、`sk update --self [--yes] [--dry-run] [--json]`、`sk list [-g] [--group <name>...] [--installed] [--json]`、`sk help [command]`、`sk version`；全局选项 `-h/--help`、`-v/--version`、`--no-color`。`--json` 可与任一命令组合；推荐使用 `sk`，三个 bin 别名指向同一入口。
 - 作用域：默认以当前工作目录为根（不向上查找 Git 根），`-g/--global` 以 `$HOME` 为根。agent 作为位置参数传入：`universal` 始终写 `.agents/skills/`；`codex`、`cursor`、`gemini`、`opencode` 在 `install` 时只写 `.agents/skills/`，它们的自有目录用于检测、列出与卸载历史安装；`uninstall` 指定 `cursor` / `gemini` / `opencode` 时会删 `.agents/skills/` 并同步清理对应历史自有目录（并给出警告）；`claude` 安装时写 `.agents/skills/` 与 `.claude/skills/`，卸载时只删 `.claude/skills/`；`opencode` 全局目录遵循 `XDG_CONFIG_HOME`。`--yes` 且未指定 agent 时只写 `.agents/skills/`。
@@ -81,15 +84,15 @@ skills/
 
 ## Manifest 与版本
 
-以下文件应保持 Plugin 名称 `agent-skills`；Plugin manifest 的 `version` 统一为 `0.6.0`，Plugin 的 `description` 使用同一段合集级文案，`keywords` 同时包含 Skill 名与 CLI 入口词 `skills`、`cli`：
+以下文件应保持 Plugin 名称 `agent-skills`；Plugin manifest 的 `version` 统一为 `0.7.0`，Plugin 的 `description` 使用同一段合集级文案，`keywords` 同时包含 Skill 名与 CLI 入口词 `skills`、`cli`：
 
 - `plugin.json`：Agent Plugins manifest。
-- `.claude-plugin/plugin.json`：Claude Code Plugin；`skills` 数组列出四个分组/整包目录：`./skills/private`、`./skills/develop`、`./skills/other`、`./skills/ui-ux-pro-max-skill`。
+- `.claude-plugin/plugin.json`：Claude Code Plugin；`skills` 数组列出四个公开分组与整包目录：`./skills/develop`、`./skills/docs`、`./skills/plan`、`./skills/agent`、`./skills/ui-ux-pro-max-skill`；不得包含 `./skills/private`。
 - `.claude-plugin/marketplace.json`：Claude Code Marketplace；Plugin 源为 `./`，其 plugin 条目描述与合集级文案保持一致。
 
 根 `plugin.json` 按 Agent Plugins 规范读取扁平 `skills/<name>/SKILL.md`，不识别仓库内的两级分组。该产物由 `scripts/build-flat.mjs --out <仓库外目录>` 生成，`scripts/validate-flat.mjs` 校验；`publish-flat.yml` 发布到 `dist` 分支，**不得提交进 `main`**。Manifest 描述整个合集，不为单个 Skill 单独添加 Manifest；请勿为不同客户端复制 Skill：`skills/` 是仓库内唯一的 Skill 源。
 
-CLI 的 npm 版本独立于 Plugin 版本，当前为 `0.2.1`；不执行 `npm publish`，除非用户明确要求。
+CLI 的 npm 版本独立于 Plugin 版本，当前为 `0.3.0`；不执行 `npm publish`，除非用户明确要求。
 
 ## 校验
 
@@ -124,9 +127,9 @@ node scripts/smoke-cli.mjs
 
 ## 新增内容
 
-- 上游单 Skill：在 `sources.json` 增加带 `group` 的条目 → 运行 `node scripts/sync-skills.mjs` → 在 `THIRD_PARTY_NOTICES.md`（必要时 `LICENSES/`）补充来源、许可证与版权信息 → 更新本文件与 README 的收录列表、各 Manifest 的 `keywords` → 按「校验」检查 → `--install` 同步到 `~/.agents/skills/`。
+- 上游单 Skill：在 `sources.json` 增加带 `group`（只能取公开分组 `develop`、`docs`、`plan`、`agent`）的条目 → 运行 `node scripts/sync-skills.mjs` → 在 `THIRD_PARTY_NOTICES.md`（必要时 `LICENSES/`）补充来源、许可证与版权信息 → 更新本文件与 README 的收录列表、各 Manifest 的 `keywords` → 按「校验」检查 → `--install` 同步到 `~/.agents/skills/`。
 - 上游整包：在 `sources.json` 增加不带 `group` 的整包条目 → 同步并核对全部文件 → 逐一审计包内许可证、第三方字体、署名与元数据，更新 `THIRD_PARTY_NOTICES.md`、`LICENSES/` 与 README 安全提示 → 更新 Manifest 的 `skills` 数组、keywords、AGENTS/README → 校验与安装。
-- 自建 Skill：创建 `skills/<group>/<name>/SKILL.md`，可附加 `agents/`、`assets/` 等文件；不得新建未知分组或第三级目录；完成后更新收录列表、校验并运行 `node scripts/sync-skills.mjs --install`。
+- 自建 Skill：要随仓库分发的创建 `skills/<公开分组>/<name>/SKILL.md`，可附加 `agents/`、`assets/` 等文件；不得新建未知分组或第三级目录；完成后更新收录列表、校验并运行 `node scripts/sync-skills.mjs --install`。仅本机使用的放到 `skills/private/<name>/`，确认被 Git 忽略且未跟踪，绝不 `git add -f` 或提交。
 - 请勿添加与 Skill 无关的组件，也请勿将同一个 Skill 复制到多个客户端目录。
 
 ## 同步与发布工作流

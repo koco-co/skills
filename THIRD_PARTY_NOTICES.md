@@ -83,7 +83,7 @@ SOFTWARE.
 
 - https://github.com/tt-a1i/archify/tree/main/archify
 
-上游由 `tt-a1i` 维护，采用 Apache License 2.0（目录内同时保留随附的 `LICENSE`、`LICENSE-MIT`、`NOTICE`、`THIRD_PARTY_NOTICES.md`）。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/develop/archify/LICENSE`](skills/develop/archify/LICENSE)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
+上游由 `tt-a1i` 维护，采用 Apache License 2.0（目录内同时保留随附的 `LICENSE`、`LICENSE-MIT`、`NOTICE`、`THIRD_PARTY_NOTICES.md`）。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/docs/archify/LICENSE`](skills/docs/archify/LICENSE)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
 
 ## anthropics/skills
 
@@ -91,11 +91,11 @@ SOFTWARE.
 
 - https://github.com/anthropics/skills/tree/main/skills/skill-creator
 
-上游由 Anthropic 维护，采用 Apache License 2.0。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/develop/skill-creator/LICENSE.txt`](skills/develop/skill-creator/LICENSE.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
+上游由 Anthropic 维护，采用 Apache License 2.0。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/agent/skill-creator/LICENSE.txt`](skills/agent/skill-creator/LICENSE.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
 
 ## GeminiDock contributors
 
-`gemini-app` Skill 由外部提供的 `gemini-app.skill` 归档解压收录（归档未附上游 GitHub 仓库地址，暂未登记至 `sources.json` 自动同步）。完整许可证原文见 [`skills/private/gemini-app/LICENSE`](skills/private/gemini-app/LICENSE)。
+`gemini-app` Skill 由外部提供的 `gemini-app.skill` 归档解压收录（归档未附上游 GitHub 仓库地址，暂未登记至 `sources.json` 自动同步）。完整许可证原文见 [`skills/agent/gemini-app/LICENSE`](skills/agent/gemini-app/LICENSE)。
 
 以下为随包附带的 MIT License 原文（保留英文，以维持法律效力）：
 

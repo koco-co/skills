@@ -9,11 +9,18 @@
 // - .claude-plugin/plugin.json 的 skills 数组与 skills/* 分组一致；
 // - 三个 Plugin Manifest 的基本字段与版本一致。
 
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseFrontmatter } from "./lib/frontmatter.mjs";
-import { isGroupName, readSources } from "./lib/sources.mjs";
+import {
+  LOCAL_GROUPS,
+  PRIVATE_GROUP,
+  PRIVATE_PLACEHOLDER,
+  PUBLIC_GROUPS,
+  isGroupName,
+  readSources,
+} from "./lib/sources.mjs";
 import { scanLocalSkills } from "./lib/structure.mjs";
 
 const CLIENT_SKILLS_PATTERN = /^\.\/skills\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
@@ -64,6 +71,24 @@ export async function validateRepository(root) {
 
   const local = await scanLocalSkills(root);
   errors.push(...local.errors);
+
+  try {
+    await access(join(root, "skills", PRIVATE_GROUP, PRIVATE_PLACEHOLDER));
+  } catch {
+    errors.push(`缺少本机私有目录占位文件：skills/${PRIVATE_GROUP}/${PRIVATE_PLACEHOLDER}`);
+  }
+
+  const allowedGroups = new Set([
+    ...LOCAL_GROUPS,
+    ...sources.filter((entry) => entry.kind === "bundle").map((entry) => entry.key),
+  ]);
+  for (const group of local.groups) {
+    if (!allowedGroups.has(group)) {
+      errors.push(
+        `未知分组目录：skills/${group}；仅允许公开分组 ${PUBLIC_GROUPS.join("、")}、本机分组 ${PRIVATE_GROUP} 及 sources.json 登记的整包目录`,
+      );
+    }
+  }
 
   // 每个 SKILL.md 的 frontmatter 基本检查。
   for (const skill of local.skills) {
@@ -149,10 +174,18 @@ export async function validateRepository(root) {
           errors.push(`.claude-plugin/plugin.json 的 skills 重复声明分组：${item}`);
           continue;
         }
+        if (group === PRIVATE_GROUP) {
+          errors.push(
+            `.claude-plugin/plugin.json 的 skills 不得包含本机私有分组：./skills/${PRIVATE_GROUP}`,
+          );
+          continue;
+        }
         declaredGroups.add(group);
       }
 
-      const actualGroups = new Set(local.groups);
+      const actualGroups = new Set(
+        local.groups.filter((group) => group !== PRIVATE_GROUP && allowedGroups.has(group)),
+      );
       for (const group of [...actualGroups].sort()) {
         if (!declaredGroups.has(group)) {
           errors.push(

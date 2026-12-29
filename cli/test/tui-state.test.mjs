@@ -943,7 +943,7 @@ test('list screen caps Skill column width on wide terminals and toggles detail d
   const { ctx } = makeCtx(t, {
     skills: [
       { name: 'alpha-skill', group: 'develop', description: fullDesc },
-      { name: 'beta-skill', group: 'other', description: 'Second skill description.' },
+      { name: 'beta-skill', group: 'plan', description: 'Second skill description.' },
     ],
     columns: 160,
     rows: 32,

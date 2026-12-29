@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readSources, validateSources } from '../../scripts/lib/sources.mjs';
+import { PUBLIC_GROUPS, readSources, validateSources } from '../../scripts/lib/sources.mjs';
 import { validateRepository } from '../../scripts/validate-repo.mjs';
 import { REPO_ROOT } from './helpers/cli.mjs';
 
@@ -29,9 +29,9 @@ test('validateSources reports structural errors', () => {
   assert.deepEqual(validateSources([]).errors, ['sources.json 必须是一个以名称为键的对象']);
   const { entries, errors } = validateSources({
     bad: 'not-an-object',
-    missingRepo: { ref: 'main', path: 'skills/x', group: 'other' },
-    missingRef: { repo: 'o/r', path: 'skills/x', group: 'other' },
-    missingPath: { repo: 'o/r', ref: 'main', group: 'other' },
+    missingRepo: { ref: 'main', path: 'skills/x', group: 'plan' },
+    missingRef: { repo: 'o/r', path: 'skills/x', group: 'plan' },
+    missingPath: { repo: 'o/r', ref: 'main', group: 'plan' },
   });
   assert.equal(entries.length, 0);
   assert.ok(errors.length >= 4);
@@ -65,12 +65,35 @@ test('validateSources enforces skill/group naming rules and bundle/single separa
   assert.ok(validateSources({ 'Bad_Name': validSingle }).errors.length > 0);
   // Bundles are keyed by a group-like key (no underscores), without a group field.
   assert.ok(validateSources({ 'Bad_Bundle': validBundle }).errors.length > 0);
-  // A single-skill entry cannot use a bundle's group.
+  // A single-skill entry cannot use a bundle's group; only public groups are allowed.
   const mixed = validateSources({
     'my-bundle': validBundle,
     'inner-skill': { ...validSingle, group: 'my-bundle' },
   });
-  assert.ok(mixed.errors.some((e) => e.includes('整包 group 不得被单 skill 条目混用')));
+  assert.ok(mixed.errors.some((e) => e.includes('group 仅支持公开分组')));
+});
+
+test('validateSources only accepts public groups and reserves local and public names for bundles', () => {
+  for (const group of PUBLIC_GROUPS) {
+    assert.deepEqual(validateSources({ 'my-skill': { ...validSingle, group } }).errors, []);
+  }
+  for (const group of ['private', 'other']) {
+    const { errors } = validateSources({ 'my-skill': { ...validSingle, group } });
+    assert.ok(
+      errors.some((error) => error.includes(`group 仅支持公开分组：${PUBLIC_GROUPS.join('、')}`)),
+      `group ${group} should be rejected, got: ${errors.join(' | ')}`,
+    );
+    if (group === 'private') {
+      assert.ok(errors.some((error) => error.includes('private 仅供本机使用')));
+    }
+  }
+  for (const key of ['private', ...PUBLIC_GROUPS]) {
+    const { errors } = validateSources({ [key]: validBundle });
+    assert.ok(
+      errors.some((error) => error.includes(`整包键名不得使用保留分组名：${key}`)),
+      `bundle key ${key} should be rejected, got: ${errors.join(' | ')}`,
+    );
+  }
 });
 
 test('readSources reads the repository sources.json without errors', async () => {

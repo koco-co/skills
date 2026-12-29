@@ -30,16 +30,16 @@ const keepTmp = process.argv.includes("--keep") || process.env.KEEP_SMOKE_TMP ==
 const allowDirty = process.env.SMOKE_ALLOW_DIRTY === "1";
 
 const EXPECTED_SKILLS = new Map([
-  ["archify", "develop"],
   ["git-dev-workflow", "develop"],
-  ["markitdown", "develop"],
   ["playwright-cli", "develop"],
   ["repo-health-check", "develop"],
-  ["skill-creator", "develop"],
-  ["grill-batch", "other"],
-  ["grill-me", "other"],
-  ["gemini-app", "private"],
-  ["kaf-ebook", "private"],
+  ["archify", "docs"],
+  ["kaf-ebook", "docs"],
+  ["markitdown", "docs"],
+  ["grill-batch", "plan"],
+  ["grill-me", "plan"],
+  ["gemini-app", "agent"],
+  ["skill-creator", "agent"],
   ["banner-design", "ui-ux-pro-max-skill"],
   ["brand", "ui-ux-pro-max-skill"],
   ["design", "ui-ux-pro-max-skill"],
@@ -206,7 +206,8 @@ function walkFiles(root, base = root, out = []) {
 
 function assertNoForbidden(files, label) {
   const rules = [
-    ["jav-code-info", (file) => /jav-code-info/i.test(file)],
+    ["private Skill", (file) => /(^|\/)skills\/private(\/|$)/i.test(file)],
+    ["占位文件", (file) => path.posix.basename(file) === ".gitkeep"],
     [".env", (file) => /^\.env(\.|$)/i.test(path.posix.basename(file))],
     ["缓存", (file) => /(^|\/)(\.cache|cache|__pycache__)(\/|$)/i.test(file) || /\.log$/i.test(file)],
     ["系统元数据", (file) => /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|__MACOSX)(\/|$)/i.test(file)],
