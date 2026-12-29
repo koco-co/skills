@@ -33,9 +33,22 @@ in="$1"
 [ -n "$in" ] && [ -f "$in" ] || { log "找不到输入文件: ${in:-<空>}"; exit 2; }
 in="$(cd "$(dirname "$in")" && pwd)/$(basename "$in")"
 
-out_dir="${2:-$(mktemp -d 2>/dev/null || mktemp -d -t prepmedia)}"
+created_out_dir=0
+if [ -n "$2" ]; then
+  out_dir="$2"
+else
+  out_dir="$(mktemp -d 2>/dev/null || mktemp -d -t prepmedia)"
+  created_out_dir=1
+fi
 mkdir -p "$out_dir" || exit 2
 out_dir="$(cd "$out_dir" && pwd)"
+cleanup_on_fail() {
+  rc=$?
+  if [ "$rc" -ne 0 ] && [ "$created_out_dir" -eq 1 ] && [ -n "$out_dir" ]; then
+    rm -rf "$out_dir"
+  fi
+}
+trap cleanup_on_fail EXIT
 
 name="$(basename "$in")"
 base="${name%.*}"

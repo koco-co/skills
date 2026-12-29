@@ -51,7 +51,15 @@ def main():
     # a.pdf 与 a.docx 同时存在时，保留原扩展名，避免互相覆盖
     stems = Counter(str(target(s, r).with_suffix(".md")).lower() for s, r in files)
 
-    from markitdown import MarkItDown
+    try:
+        from markitdown import MarkItDown
+    except ImportError:
+        print(
+            "缺少 markitdown 依赖，请使用 `uv run convert.py ...` 或先安装："
+            "pip install 'markitdown[pdf,docx,pptx,xlsx,xls,outlook]'",
+            file=sys.stderr,
+        )
+        return 1
     md = MarkItDown(enable_plugins=False)
     failed = attention = 0
     for src, rel in files:

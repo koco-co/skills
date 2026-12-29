@@ -28,7 +28,10 @@ def decode(data):
 
 def opf_info(zf):
     c = ET.fromstring(zf.read('META-INF/container.xml'))
-    opf = c.find('.//{*}rootfile').get('full-path')
+    rootfile = c.find('.//{*}rootfile')
+    opf = rootfile.get('full-path') if rootfile is not None else None
+    if not opf:
+        raise ValueError('EPUB 缺少有效的 META-INF/container.xml rootfile 声明')
     root = ET.fromstring(BARE_AMP.sub('&amp;', zf.read(opf).decode('utf-8-sig')))
     base = posixpath.dirname(opf)
     items = {i.get('id'): posixpath.normpath(posixpath.join(base, unquote(i.get('href'))))
@@ -131,7 +134,7 @@ def inspect(a):
 
 # ---------- 备份 / TXT 转换 ----------
 def backup(a):
-    root = Path('/tmp') if Path('/tmp').is_dir() else Path(tempfile.gettempdir())
+    root = Path(tempfile.gettempdir())
     d = root / 'ebook-backup' / datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     d.mkdir(parents=True)
     src = Path(a.book).resolve()
@@ -158,7 +161,10 @@ def build(a):
                '-cover', cover, '-bookname', title, '-author', a.author or author or '未知', '-out', 'out']
         if a.match:
             cmd += ['-match', a.match]
-        r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True)
+        try:
+            r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=300)
+        except subprocess.TimeoutExpired:
+            sys.exit('kaf-cli 转换超时（>300s）')
         print(r.stdout, r.stderr)
         out = Path(tmp) / 'out.epub'
         if r.returncode or not out.exists():
@@ -255,7 +261,14 @@ def wrap(tokens, spans):
 
 def polish(a):
     path = Path(a.book).resolve()
-    fixes = json.loads(Path(a.fixes).read_text(encoding='utf-8')) if a.fixes else []
+    fixes = []
+    if a.fixes:
+        try:
+            fixes = json.loads(Path(a.fixes).read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError) as e:
+            sys.exit(f'无法读取修正文件 {a.fixes}：{e}')
+        if not isinstance(fixes, list):
+            sys.exit(f'修正文件 {a.fixes} 必须是 JSON 数组')
     hits = [0] * len(fixes)
     stat = {'对话标红': 0, '标点修正': 0, '错字修正': 0, '转义裸&': 0}
     with zipfile.ZipFile(path) as zf:
@@ -369,8 +382,11 @@ def verify(a):
         if old.get('title') and old['title'] != info['title']:
             errors.append('书名发生变化')
         if shutil.which('epubcheck'):
-            r = subprocess.run(['epubcheck', a.book], capture_output=True, text=True)
-            result['epubcheck'] = '通过' if r.returncode == 0 else (r.stdout + r.stderr)[-2000:]
+            try:
+                r = subprocess.run(['epubcheck', a.book], capture_output=True, text=True, timeout=120)
+                result['epubcheck'] = '通过' if r.returncode == 0 else (r.stdout + r.stderr)[-2000:]
+            except subprocess.TimeoutExpired:
+                result['epubcheck'] = '执行超时（>120s）'
     result.update({'通过': not errors, '问题': errors})
     print(json.dumps(result, ensure_ascii=False, indent=2))
     sys.exit(1 if errors else 0)

@@ -30,8 +30,24 @@ gh_version() {
   gh --version 2>/dev/null | head -n1 | sed -nE 's/^gh version ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p'
 }
 
-# ver_ge A B：A >= B
-ver_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]; }
+# ver_ge A B：A >= B（优先 sort -V，缺失时回退到 awk 分段数值比较）
+ver_ge() {
+  if printf '1.0\n2.0\n' | sort -V >/dev/null 2>&1; then
+    [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]
+  else
+    awk -v a="$1" -v b="$2" 'BEGIN {
+      na = split(a, xa, "."); nb = split(b, xb, ".")
+      n = (na > nb ? na : nb)
+      for (i = 1; i <= n; i++) {
+        va = (i <= na ? xa[i] + 0 : 0)
+        vb = (i <= nb ? xb[i] + 0 : 0)
+        if (va > vb) exit 0
+        if (va < vb) exit 1
+      }
+      exit 0
+    }'
+  fi
+}
 
 run() {
   if [ "$DRY" = "1" ]; then log "DRY_RUN: $*"; return 0; fi

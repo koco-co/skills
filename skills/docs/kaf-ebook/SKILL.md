@@ -74,7 +74,7 @@ python3 ebook.py inspect "书.txt"
 python3 ebook.py backup "书.txt"   # 打印备份路径，第 7 步要用
 ```
 
-备份在 `/tmp/ebook-backup/时间戳/`。EPUB 输入会被原地覆盖，所以这一步不能省。
+备份在系统临时目录下的 `ebook-backup/时间戳/`。EPUB 输入会被原地覆盖，所以这一步不能省。
 
 ### 4. 转换（仅 TXT）
 
