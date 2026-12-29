@@ -2,6 +2,7 @@
 node_modules/
 *.log
 *.skill
+__pycache__/
 
 # 本机私有 Skill（目录受版本控制，仅保留占位符）
 skills/private/*
