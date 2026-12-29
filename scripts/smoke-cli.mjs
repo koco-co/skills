@@ -29,26 +29,50 @@ const isWindows = process.platform === "win32";
 const keepTmp = process.argv.includes("--keep") || process.env.KEEP_SMOKE_TMP === "1";
 const allowDirty = process.env.SMOKE_ALLOW_DIRTY === "1";
 
-const EXPECTED_SKILLS = new Map([
-  ["git-dev-workflow", "develop"],
-  ["playwright-cli", "develop"],
-  ["repo-health-check", "develop"],
-  ["archify", "docs"],
-  ["kaf-ebook", "docs"],
-  ["markitdown", "docs"],
-  ["grill-batch", "plan"],
-  ["grill-me", "plan"],
-  ["gemini-app", "agent"],
-  ["skill-creator", "agent"],
-  ["banner-design", "ui-ux-pro-max-skill"],
-  ["brand", "ui-ux-pro-max-skill"],
-  ["design", "ui-ux-pro-max-skill"],
-  ["design-system", "ui-ux-pro-max-skill"],
-  ["slides", "ui-ux-pro-max-skill"],
-  ["ui-styling", "ui-ux-pro-max-skill"],
-  ["ui-ux-pro-max", "ui-ux-pro-max-skill"],
-]);
-const EXPECTED_COUNT = EXPECTED_SKILLS.size;
+let EXPECTED_SKILLS = new Map();
+let EXPECTED_COUNT = 0;
+
+function loadExpectedSkillsFromRepoSnapshot() {
+  const snapshotPath = path.join(repoRoot, "cli", "assets", "snapshot.json");
+  check(existsSync(snapshotPath), "仓库缺少 cli/assets/snapshot.json，请先运行：node scripts/sync-skills.mjs --assets");
+  const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
+  check(Array.isArray(snapshot.skills) && snapshot.skills.length > 0, "snapshot.json 的 skills 必须是非空数组");
+
+  const expected = new Map();
+  for (const skill of snapshot.skills) {
+    check(
+      skill && typeof skill.name === "string" && skill.name !== "" && typeof skill.group === "string" && skill.group !== "",
+      `snapshot.json 中存在非法 skill 条目: ${JSON.stringify(skill)}`,
+    );
+    check(skill.group !== "private", `snapshot.json 不得包含 private 分组: ${skill.name}`);
+    check(!expected.has(skill.name), `snapshot.json 中存在重复 skill: ${skill.name}`);
+    expected.set(skill.name, skill.group);
+  }
+
+  // 与 Git 跟踪的 skills/ 目录交叉核对，防止快照漏收或夹带多余 Skill。
+  const trackedResult = git(["ls-files", "-z", "--", "skills"]);
+  check(trackedResult.status === 0, `git ls-files 失败: ${trackedResult.stderr}`);
+  const trackedSkills = new Map();
+  for (const entry of trackedResult.stdout.split("\0").filter(Boolean)) {
+    if (entry === "skills/README.md" || entry === "skills/private/.gitkeep") continue;
+    const match = /^skills\/([^/]+)\/([^/]+)\/SKILL\.md$/.exec(entry);
+    if (!match) continue;
+    check(match[1] !== "private", `Git 不得跟踪 private Skill: ${entry}`);
+    trackedSkills.set(match[2], match[1]);
+  }
+  check(
+    trackedSkills.size === expected.size,
+    `snapshot.json (${expected.size}) 与 Git 跟踪 Skill 数 (${trackedSkills.size}) 不一致`,
+  );
+  for (const [name, group] of trackedSkills) {
+    check(
+      expected.get(name) === group,
+      `snapshot.json 中 ${name} 的分组 (${expected.get(name) ?? "缺失"}) 与 Git 跟踪目录 (${group}) 不一致`,
+    );
+  }
+
+  return expected;
+}
 
 const REQUIRED_TARBALL_FILES = [
   "package.json",
@@ -345,6 +369,8 @@ function step(title, fn) {
 
 function main() {
   check(Number(process.versions.node.split(".")[0]) >= 22, `需要 Node.js >= 22，当前 ${process.version}`);
+  EXPECTED_SKILLS = loadExpectedSkillsFromRepoSnapshot();
+  EXPECTED_COUNT = EXPECTED_SKILLS.size;
 
   const repoPackage = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
   check(repoPackage.name === "@koco-co/skills", `根 package.json 的 name 应为 @koco-co/skills，实际 ${repoPackage.name}`);

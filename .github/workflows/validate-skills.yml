@@ -43,6 +43,7 @@ jobs:
       - name: 校验脚本语法、JSON 配置与仓库结构
         run: |
           node --check scripts/sync-skills.mjs
+          node --check scripts/sync-manifests.mjs
           node --check scripts/validate-repo.mjs
           node --check scripts/build-flat.mjs
           node --check scripts/validate-flat.mjs

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PUBLIC_GROUPS, readSources, validateSources } from '../../scripts/lib/sources.mjs';
+import { PRIVATE_GROUP, isPublicGroup, readSources, validateSources } from '../../scripts/lib/sources.mjs';
+import {
+  buildExpectedManifestFields,
+  checkManifests,
+  validateManifestDynamicFields,
+} from '../../scripts/lib/manifests.mjs';
 import { validateRepository } from '../../scripts/validate-repo.mjs';
 import { REPO_ROOT } from './helpers/cli.mjs';
 
@@ -70,35 +75,54 @@ test('validateSources enforces skill/group naming rules and bundle/single separa
   assert.ok(validateSources({ 'Bad_Name': validSingle }).errors.length > 0);
   // Bundles are keyed by a group-like key (no underscores), without a group field.
   assert.ok(validateSources({ 'Bad_Bundle': validBundle }).errors.length > 0);
-  // A single-skill entry cannot use a bundle's group; only public groups are allowed.
+  // A single-skill entry cannot use a bundle's group.
   const mixed = validateSources({
     'my-bundle': validBundle,
     'inner-skill': { ...validSingle, group: 'my-bundle' },
   });
-  assert.ok(mixed.errors.some((e) => e.includes('group 仅支持公开分组')));
+  assert.ok(mixed.errors.some((e) => e.includes('整包 group 不得被单 skill 条目混用')));
 });
 
-test('validateSources only accepts public groups and reserves local and public names for bundles', () => {
-  for (const group of PUBLIC_GROUPS) {
+test('validateSources accepts valid dynamic public groups and always reserves private', () => {
+  for (const group of ['develop', 'docs', 'plan', 'agent', 'new-category']) {
+    assert.equal(isPublicGroup(group), true);
     assert.deepEqual(validateSources({ 'my-skill': { ...validSingle, group } }).errors, []);
   }
-  for (const group of ['private', 'other']) {
-    const { errors } = validateSources({ 'my-skill': { ...validSingle, group } });
-    assert.ok(
-      errors.some((error) => error.includes(`group 仅支持公开分组：${PUBLIC_GROUPS.join('、')}`)),
-      `group ${group} should be rejected, got: ${errors.join(' | ')}`,
-    );
-    if (group === 'private') {
-      assert.ok(errors.some((error) => error.includes('private 仅供本机使用')));
-    }
-  }
-  for (const key of ['private', ...PUBLIC_GROUPS]) {
-    const { errors } = validateSources({ [key]: validBundle });
-    assert.ok(
-      errors.some((error) => error.includes(`整包键名不得使用保留分组名：${key}`)),
-      `bundle key ${key} should be rejected, got: ${errors.join(' | ')}`,
-    );
-  }
+  assert.equal(isPublicGroup(PRIVATE_GROUP), false);
+  const { errors } = validateSources({ 'my-skill': { ...validSingle, group: PRIVATE_GROUP } });
+  assert.ok(
+    errors.some((error) => error.includes('private 仅供本机使用')),
+    `group private should be rejected, got: ${errors.join(' | ')}`,
+  );
+  const bundlePrivate = validateSources({ [PRIVATE_GROUP]: validBundle });
+  assert.ok(
+    bundlePrivate.errors.some((error) => error.includes(`整包键名不得使用保留分组名：${PRIVATE_GROUP}`)),
+    `bundle key private should be rejected, got: ${bundlePrivate.errors.join(' | ')}`,
+  );
+});
+
+test('checkManifests matches repository plugin manifests and flags drift', async () => {
+  const result = await checkManifests(REPO_ROOT);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.ok, true);
+
+  const scan = {
+    groups: ['alpha', 'private', 'beta'],
+    skills: [
+      { name: 'tool-b', group: 'beta' },
+      { name: 'tool-a', group: 'alpha' },
+      { name: 'secret', group: 'private' },
+    ],
+  };
+  const expected = buildExpectedManifestFields(scan);
+  assert.deepEqual(expected.skills, ['./skills/alpha', './skills/beta']);
+  assert.deepEqual(expected.keywords, ['agent-skills', 'tool-a', 'tool-b', 'curated', 'skills', 'cli']);
+  const drift = validateManifestDynamicFields(
+    { keywords: ['agent-skills'] },
+    { skills: ['./skills/alpha'], keywords: expected.keywords },
+    scan,
+  );
+  assert.equal(drift.length, 2);
 });
 
 test('readSources reads the repository sources.json without errors', async () => {
