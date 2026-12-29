@@ -154,7 +154,9 @@ function itemLine(item: PlanItem, result: ResultItem | undefined, dryRun: boolea
     const diff = diffSummaryText(item.counts);
     if (diff && !details.some((d) => d.includes('~') || d.includes('directory structure'))) details.push(diff);
   }
-  return `  ${marker} ${name} -> ${path}  (${details.join('; ')})`;
+  let line = `  ${marker} ${name} -> ${path}  (${details.join('; ')})`;
+  if (result?.warning) line += `\n    warning: ${result.warning}`;
+  return line;
 }
 
 function commandTitle(command: Plan['command']): string {
@@ -342,6 +344,7 @@ function toJsonResult(result: ResultItem): JsonResultItem {
     action: result.action,
   };
   if (result.status) item.status = result.status;
+  if (result.warning) item.warning = result.warning;
   return item;
 }
 

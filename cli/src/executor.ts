@@ -509,24 +509,43 @@ async function performReplace(
   }
 }
 
-async function performRemove(item: PlanItem, options: ExecuteOptions): Promise<void> {
+async function performRemove(item: PlanItem, options: ExecuteOptions): Promise<string | undefined> {
   const removeImpl = options.removeTreeImpl ?? removeTree;
   const renameImpl = renameOptions(options);
   const backup = uniqueSibling(item.targetPath, 'bak');
-  await renameWithRetry(item.targetPath, backup, renameImpl);
+  // Register before the rename so a signal during the rename cannot orphan the backup.
   registerBackup(item.targetPath, backup);
   try {
-    await removeImpl(backup);
-    unregisterBackup(backup);
+    await renameWithRetry(item.targetPath, backup, renameImpl);
   } catch (err) {
+    unregisterBackup(backup);
+    throw err;
+  }
+  try {
+    ensureNotAborted(options.signal);
+  } catch (err) {
+    // Nothing was deleted yet: put the complete backup back when interruption is observed here.
     try {
-      if (existsSync(item.targetPath)) await safeRemove(item.targetPath, removeImpl);
-      await renameWithRetry(backup, item.targetPath, renameImpl);
+      if (!existsSync(item.targetPath)) await renameWithRetry(backup, item.targetPath, renameImpl);
       unregisterBackup(backup);
     } catch {
-      // Keep backup registered for interrupt cleanup.
+      // Keep the backup registered so interrupt cleanup can retry.
     }
     throw err;
+  }
+
+  // Once backup deletion starts it may be partial and cannot safely be rolled back. The
+  // uninstall is committed from this point; report cleanup failures as a warning instead.
+  unregisterBackup(backup);
+  try {
+    await removeImpl(backup);
+    return undefined;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    const leftover = existsSync(backup)
+      ? ` Leftover backup data (possibly partial): ${backup}.`
+      : '';
+    return `Removed ${item.displayPath}, but cleaning up its backup failed (${detail}). The uninstall is complete.${leftover}`;
   }
 }
 
@@ -576,13 +595,18 @@ export async function executePlan(plan: Plan, options: ExecuteOptions): Promise<
           const manifest = precheck.manifests.get(item.skill)!;
           if (item.action === 'install') {
             await performReplace(item, manifest, options, emit, item.overwrite && existsSync(item.targetPath));
+            result = baseResult(item);
+            result.action = successAction(item);
           } else if (item.action === 'update') {
             await performReplace(item, manifest, options, emit, true);
+            result = baseResult(item);
+            result.action = successAction(item);
           } else {
-            await performRemove(item, options);
+            const warning = await performRemove(item, options);
+            result = baseResult(item);
+            result.action = successAction(item);
+            if (warning) result.warning = warning;
           }
-          result = baseResult(item);
-          result.action = successAction(item);
         } catch (err) {
           if (err instanceof InterruptedError || isInterrupted()) {
             throw err instanceof InterruptedError ? err : new InterruptedError();

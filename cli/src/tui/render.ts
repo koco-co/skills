@@ -1534,6 +1534,7 @@ export function resultBody(report: ExecutionReport, colorEnabled: boolean, width
         break;
       case 'removed':
         lines.push(theme.danger(`${INDENT}- ${result.skill} -> ${result.displayPath}  (removed)`));
+        if (result.warning) lines.push(theme.warning(`${INDENT}  warning: ${result.warning}`));
         break;
       case 'skipped': {
         let label = 'skipped';

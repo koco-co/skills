@@ -132,6 +132,8 @@ export interface ResultItem {
   action: ResultAction;
   reason?: string;
   error?: ErrorInfo;
+  /** Non-fatal issue after the item's main action committed. */
+  warning?: string;
   counts?: DiffCounts;
   status?: TargetStatus;
 }
@@ -157,6 +159,7 @@ export interface JsonResultItem {
   path: string;
   action?: ResultAction;
   status?: TargetStatus;
+  warning?: string;
 }
 
 export interface SelfUpdateReport {

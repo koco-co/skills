@@ -38,7 +38,7 @@ import {
   buildUpdatePlan,
   selectSkills,
 } from '../dist/plan.js';
-import { formatReportText } from '../dist/output.js';
+import { buildReportJson, formatReportText } from '../dist/output.js';
 import {
   buildSelfReport,
   detectSelfUpdate,
@@ -639,7 +639,7 @@ test('backup rollback restores the original target when the final install rename
   );
 });
 
-test('backup rollback restores the target when backup cleanup fails during uninstall', async (t) => {
+test('backup cleanup failure after uninstall commits reports a warning without rolling back', async (t) => {
   const sandbox = createSandbox(t);
   const { snapshot } = makeFixture(t);
   const env = projectEnv(sandbox);
@@ -654,13 +654,48 @@ test('backup rollback restores the target when backup cleanup fails during unins
       throw Object.assign(new Error('injected remove failure'), { code: 'EIO' });
     },
   });
-  assert.equal(report.exitCode, 1);
-  assert.equal(report.results[0].action, 'failed');
-  assert.equal(readFileSync(path.join(target, 'SKILL.md'), 'utf8').includes('name: beta'), true);
-  assert.deepEqual(
-    listDir(path.dirname(target)).filter((name) => name.includes('.sk-bak-')),
-    [],
-  );
+  assert.equal(report.exitCode, 0);
+  assert.equal(report.results[0].action, 'removed');
+  assert.match(report.results[0].warning, /uninstall is complete/i);
+  assert.match(report.results[0].warning, /injected remove failure/);
+  assert.equal(existsSync(target), false);
+  const leftovers = listDir(path.dirname(target)).filter((name) => name.includes('.sk-bak-'));
+  assert.equal(leftovers.length, 1);
+  assert.equal(readFileSync(path.join(path.dirname(target), leftovers[0], 'SKILL.md'), 'utf8').includes('name: beta'), true);
+
+  const text = formatReportText(report);
+  assert.match(text, new RegExp(`warning: .*${leftovers[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  const json = buildReportJson(report);
+  assert.equal(json.results[0].action, 'removed');
+  assert.equal(json.results[0].warning, report.results[0].warning);
+  assert.deepEqual(json.errors, []);
+});
+
+test('partial backup cleanup failure never restores a partial target during uninstall', async (t) => {
+  const sandbox = createSandbox(t);
+  const { snapshot } = makeFixture(t);
+  const env = projectEnv(sandbox);
+  const target = projectSkillPath(sandbox.project, 'beta');
+  await executePlan(buildInstallPlan({ snapshot, env, skillNames: ['beta'] }), { snapshot, env });
+
+  const plan = buildUninstallPlan({ snapshot, env, skillNames: ['beta'] });
+  const report = await executePlan(plan, {
+    snapshot,
+    env,
+    async removeTreeImpl(backup) {
+      // Simulate cleanup that deleted part of the backup before failing.
+      rmSync(path.join(backup, 'SKILL.md'));
+      throw Object.assign(new Error('injected partial remove failure'), { code: 'EIO' });
+    },
+  });
+
+  assert.equal(report.exitCode, 0);
+  assert.equal(report.results[0].action, 'removed');
+  assert.match(report.results[0].warning, /possibly partial/i);
+  assert.equal(existsSync(target), false, 'must not restore the partially deleted backup to the target');
+  const leftovers = listDir(path.dirname(target)).filter((name) => name.includes('.sk-bak-'));
+  assert.equal(leftovers.length, 1);
+  assert.equal(existsSync(path.join(path.dirname(target), leftovers[0], 'SKILL.md')), false);
 });
 
 test('interrupt cleanup removes temp directories and restores registered backups', (t) => {
