@@ -10,7 +10,7 @@ import { join } from "node:path";
 export const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const SKILL_NAME_MAX_LENGTH = 64;
 export const REPO_NAME_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-export const REF_NAME_PATTERN = /^[A-Za-z0-9._/-]+$/;
+export const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/;
 export const SOURCE_FIELDS = new Set(["repo", "ref", "path", "group"]);
 export const IGNORED_METADATA = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
 export const IGNORED_METADATA_DIRS = new Set(["__MACOSX"]);
@@ -73,13 +73,8 @@ function validateSourceEntry(key, entry, errors) {
   if (!REPO_NAME_PATTERN.test(entry.repo ?? "")) {
     fail('repo 必须是 "owner/repo" 形式');
   }
-  if (
-    typeof entry.ref !== "string" ||
-    !REF_NAME_PATTERN.test(entry.ref) ||
-    entry.ref.includes("..") ||
-    entry.ref.startsWith("/")
-  ) {
-    fail("ref 必须是合法的 Git ref");
+  if (typeof entry.ref !== "string" || !COMMIT_SHA_PATTERN.test(entry.ref)) {
+    fail("ref 必须锁定为完整 40 位小写 Git commit SHA，不能使用分支名或标签");
   }
   try {
     assertRelativePath(entry.path, `${key}.path`);

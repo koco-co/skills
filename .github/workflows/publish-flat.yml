@@ -17,7 +17,6 @@ on:
       - scripts/lib/**
       - .github/workflows/publish-flat.yml
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: write

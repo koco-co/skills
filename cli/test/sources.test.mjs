@@ -4,8 +4,9 @@ import { PUBLIC_GROUPS, readSources, validateSources } from '../../scripts/lib/s
 import { validateRepository } from '../../scripts/validate-repo.mjs';
 import { REPO_ROOT } from './helpers/cli.mjs';
 
-const validSingle = { repo: 'owner/repo', ref: 'main', path: 'skills/foo', group: 'develop' };
-const validBundle = { repo: 'owner/bundle', ref: 'v1.2.3', path: 'packages/tools' };
+const VALID_SHA = '0123456789abcdef0123456789abcdef01234567';
+const validSingle = { repo: 'owner/repo', ref: VALID_SHA, path: 'skills/foo', group: 'develop' };
+const validBundle = { repo: 'owner/bundle', ref: 'fedcba9876543210fedcba9876543210fedcba98', path: 'packages/tools' };
 
 test('validateSources accepts valid single-skill and bundle entries', () => {
   const { entries, errors } = validateSources({
@@ -29,9 +30,9 @@ test('validateSources reports structural errors', () => {
   assert.deepEqual(validateSources([]).errors, ['sources.json 必须是一个以名称为键的对象']);
   const { entries, errors } = validateSources({
     bad: 'not-an-object',
-    missingRepo: { ref: 'main', path: 'skills/x', group: 'plan' },
+    missingRepo: { ref: VALID_SHA, path: 'skills/x', group: 'plan' },
     missingRef: { repo: 'o/r', path: 'skills/x', group: 'plan' },
-    missingPath: { repo: 'o/r', ref: 'main', group: 'plan' },
+    missingPath: { repo: 'o/r', ref: VALID_SHA, group: 'plan' },
   });
   assert.equal(entries.length, 0);
   assert.ok(errors.length >= 4);
@@ -46,6 +47,10 @@ test('validateSources rejects unknown fields, bad repos, bad refs and escaping p
     [{ 'a-skill': { ...validSingle, files: ['x'] } }, '不支持的字段'],
     [{ 'a-skill': { ...validSingle, repo: 'not-a-repo' } }, 'owner/repo'],
     [{ 'a-skill': { ...validSingle, repo: 'owner/repo/extra' } }, 'owner/repo'],
+    [{ 'a-skill': { ...validSingle, ref: 'main' } }, 'ref'],
+    [{ 'a-skill': { ...validSingle, ref: 'v1.2.3' } }, 'ref'],
+    [{ 'a-skill': { ...validSingle, ref: '0123456789abcdef0123456789abcdef0123456' } }, 'ref'],
+    [{ 'a-skill': { ...validSingle, ref: VALID_SHA.toUpperCase() } }, 'ref'],
     [{ 'a-skill': { ...validSingle, ref: '../main' } }, 'ref'],
     [{ 'a-skill': { ...validSingle, ref: '/main' } }, 'ref'],
     [{ 'a-skill': { ...validSingle, ref: 'bad ref' } }, 'ref'],
@@ -103,6 +108,7 @@ test('readSources reads the repository sources.json without errors', async () =>
   for (const entry of entries) {
     assert.ok(['single', 'bundle'].includes(entry.kind));
     assert.ok(entry.target.startsWith('skills/'));
+    assert.match(entry.ref, /^[0-9a-f]{40}$/);
   }
   // The multi-skill bundle is represented as a bundle entry.
   const bundle = entries.find((entry) => entry.key === 'ui-ux-pro-max-skill');

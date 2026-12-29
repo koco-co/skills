@@ -1,4 +1,4 @@
-name: 同步 Skills
+name: 校验 Skills
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
       - scripts/**
       - plugin.json
       - .claude-plugin/*.json
-      - .github/workflows/sync-skills.yml
+      - .github/workflows/validate-skills.yml
   pull_request:
     branches:
       - main
@@ -20,10 +20,7 @@ on:
       - scripts/**
       - plugin.json
       - .claude-plugin/*.json
-      - .github/workflows/sync-skills.yml
-  schedule:
-    # 每天 03:17 UTC 运行。
-    - cron: "17 3 * * *"
+      - .github/workflows/validate-skills.yml
   workflow_dispatch:
 
 permissions:
@@ -73,60 +70,5 @@ jobs:
           print("Shell UTF-8 变量花括号检查通过。")
           PY
 
-  sync:
-    needs: validate
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency:
-      group: sync-skills
-      cancel-in-progress: false
-    steps:
-      - name: 检出 main 分支
-        uses: actions/checkout@v7
-        with:
-          ref: main
-
-      - name: 配置 Node.js 环境
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: 同步上游 Skill
-        id: sync
-        run: node scripts/sync-skills.mjs
-
-      - name: 校验同步后的仓库结构与插件清单
-        run: node scripts/validate-repo.mjs
-
-      - name: 生成并校验 CLI 快照
-        run: |
-          node scripts/sync-skills.mjs --assets
-          node scripts/sync-skills.mjs --assets --check
-
-      - name: 提交同步结果
-        env:
-          SYNC_CHANGED: ${{ steps.sync.outputs.changed }}
-          SYNC_COMMIT_MESSAGE: ${{ steps.sync.outputs.commit_message }}
-        run: |
-          if [ "$SYNC_CHANGED" != "true" ] || [ -z "$(git status --porcelain -- skills)" ]; then
-            echo "没有需要同步的变更。"
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add skills
-          git commit -m "$SYNC_COMMIT_MESSAGE"
-          git pull --rebase origin main
-          git push origin main
-
-  # 默认 GITHUB_TOKEN 推送的提交不会触发其他工作流，
-  # 因此在同步工作流内一并重建扁平产物，保证 dist 分支不落后于 main。
-  publish-flat:
-    needs: sync
-    if: github.event_name != 'pull_request'
-    permissions:
-      contents: write
-    uses: ./.github/workflows/publish-flat.yml
+      - name: 校验上游锁定提交与已提交的 Skill 镜像一致
+        run: node scripts/sync-skills.mjs --check

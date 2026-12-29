@@ -119,7 +119,7 @@ echo "$PATH"
 
 ### 方式三：根 `plugin.json`（Agent Plugins 规范）
 
-仅识别扁平 `skills/<name>/SKILL.md` 的客户端请直接安装自动构建的 [`dist`](https://github.com/koco-co/skills/tree/dist) 分支。`main` 分支保留两级源码目录，CI 在相关文件变更或定时同步后自动重建并发布 `dist`。
+仅识别扁平 `skills/<name>/SKILL.md` 的客户端请直接安装自动构建的 [`dist`](https://github.com/koco-co/skills/tree/dist) 分支。`main` 分支保留两级源码目录；相关文件经人工审查合并后，CI 自动重建并发布 `dist`。
 
 ### 方式四：源码本机同步
 
@@ -147,14 +147,15 @@ npm ci
 npm run typecheck
 npm test                                       # 构建 CLI、生成快照并运行单测/集成/PTY 测试
 node scripts/validate-repo.mjs                 # 校验两级目录、frontmatter 与清单一致性
-node scripts/sync-skills.mjs --check           # 检查上游是否过期（联网）
+node scripts/sync-skills.mjs --check           # 校验锁定提交与已提交镜像一致（联网）
 node scripts/sync-skills.mjs --assets --check  # 校验 CLI 快照与已跟踪源一致
 node scripts/build-flat.mjs --out /tmp/agent-skills-flat
 node scripts/validate-flat.mjs /tmp/agent-skills-flat
 node scripts/smoke-cli.mjs                     # npm pack 后验证 tarball 与临时环境冒烟
 ```
 
-- 上游条目登记在 `sources.json`，每日由 `.github/workflows/sync-skills.yml` 自动同步并触发 `publish-flat.yml` 更新 `dist`。上游同步内容请勿手动修改。
+- 上游条目登记在 `sources.json`，`ref` 必须是已审查的完整 40 位小写 commit SHA。CI 仅通过 `.github/workflows/validate-skills.yml` 校验锁定提交与镜像一致，不修改仓库、不自动推送 `main`，也不会从可变分支拉取内容；`publish-flat.yml` 只根据已审查合并到 `main` 的内容发布 `dist`。
+- 更新上游锁定时，先比较旧、新 SHA 的差异并审查代码、许可证与来源说明，再修改 `sources.json` 的 `ref`，运行 `node scripts/sync-skills.mjs` 拉取并审查 `skills/`、`THIRD_PARTY_NOTICES.md` 与 `LICENSES/` 的差异，最后运行 `node scripts/sync-skills.mjs --check`、`node scripts/validate-repo.mjs` 与 `npm test`，通过 PR 审查后合并。示例：`git ls-remote https://github.com/<owner>/<repo>.git refs/heads/main` 获取候选 SHA；上游同步目录请勿手动修改。
 - CLI 快照（`cli/assets/`）和编译产物（`cli/dist/`）均由脚本生成且不提交 Git；发布新版 npm 包前需先提交 `skills/` 变更并提升版本号。
 - `build-flat --out` 只允许写入仓库外目录：空目录或本工具生成的旧扁平产物会直接重建；已有非空且无法识别的目录默认拒绝覆盖，确认内容后可加 `--force`。构建与校验在当前产物同级临时目录完成后才替换目标，写入失败会保留原目录并清理临时文件。
 - 完整维护约定见 [`AGENTS.md`](AGENTS.md)。

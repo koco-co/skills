@@ -4,9 +4,9 @@
 
 ## nextlevelbuilder/ui-ux-pro-max-skill
 
-`ui-ux-pro-max-skill` 整包由以下上游目录同步（基线 commit `336a501bafa5d34c3d91f39b45d35636d410252b`）：
+`ui-ux-pro-max-skill` 整包由以下上游目录同步（锁定 commit `c5bf3c9af7498dd38ffc0cf74b3c244208d42ea6`）：
 
-- https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/336a501bafa5d34c3d91f39b45d35636d410252b/.claude/skills
+- https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/c5bf3c9af7498dd38ffc0cf74b3c244208d42ea6/.claude/skills
 
 上游主项目采用 MIT License，Copyright (c) 2024 Next Level Builder。完整许可证原文见 [`LICENSES/MIT-ui-ux-pro-max-skill.txt`](LICENSES/MIT-ui-ux-pro-max-skill.txt)。
 
@@ -38,11 +38,11 @@
 
 `grill-batch` Skill 由以下上游目录生成：
 
-- https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling
+- https://github.com/mattpocock/skills/tree/558baad362af1352fb24c7998d758ba15ed8d581/skills/productivity/grilling
 
 上游文档页面：
 
-- https://github.com/mattpocock/skills/blob/main/docs/productivity/grill-me.md
+- https://github.com/mattpocock/skills/blob/558baad362af1352fb24c7998d758ba15ed8d581/docs/productivity/grill-me.md
 
 以下为上游 MIT License 原文（保留英文，以维持法律效力）：
 
@@ -72,8 +72,8 @@ SOFTWARE.
 
 `playwright-cli` Skill 由以下上游文件生成：
 
-- https://github.com/microsoft/playwright-cli/blob/main/skills/playwright-cli/SKILL.md
-- https://github.com/microsoft/playwright-cli/tree/main/skills/playwright-cli/references
+- https://github.com/microsoft/playwright-cli/blob/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5/skills/playwright-cli/SKILL.md
+- https://github.com/microsoft/playwright-cli/tree/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5/skills/playwright-cli/references
 
 上游采用 Apache License 2.0，Copyright (c) Microsoft Corporation。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
 
@@ -81,7 +81,7 @@ SOFTWARE.
 
 `archify` Skill 由以下上游目录生成（仅收录核心 `archify`，未收录 `archify-pr`）：
 
-- https://github.com/tt-a1i/archify/tree/main/archify
+- https://github.com/tt-a1i/archify/tree/4e9bcf344738873b4ae4601aee8be5a47262ddfa/archify
 
 上游由 `tt-a1i` 维护，采用 Apache License 2.0（目录内同时保留随附的 `LICENSE`、`LICENSE-MIT`、`NOTICE`、`THIRD_PARTY_NOTICES.md`）。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/docs/archify/LICENSE`](skills/docs/archify/LICENSE)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
 
@@ -89,7 +89,7 @@ SOFTWARE.
 
 `skill-creator` Skill 由以下上游目录生成：
 
-- https://github.com/anthropics/skills/tree/main/skills/skill-creator
+- https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/skill-creator
 
 上游由 Anthropic 维护，采用 Apache License 2.0。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/agent/skill-creator/LICENSE.txt`](skills/agent/skill-creator/LICENSE.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
 

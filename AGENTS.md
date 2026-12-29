@@ -49,6 +49,12 @@ npm test               # 构建、生成快照并运行测试
 - 未经用户明确要求，不修改 `~/.claude/`、`~/.gemini/`，不执行 `npm publish`。
 - 引入第三方内容时记录来源与许可证：`THIRD_PARTY_NOTICES.md`、`LICENSES/`。
 
+### 上游来源
+
+- `sources.json` 的 `ref` 必须是已审查的完整 40 位小写 commit SHA，禁止分支名与标签。
+- 更新上游时先审查旧、新提交之间的差异与许可证，再修改 `ref`，运行 `node scripts/sync-skills.mjs`，审阅镜像差异并补齐第三方声明，通过 PR 合并后发布。
+- 工作流只做校验，不得自动向 `main` 推送同步内容或发布未经人工审查的产物。
+
 ### CLI 行为
 
 - `--dry-run` 不写任何文件。

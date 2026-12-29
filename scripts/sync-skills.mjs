@@ -15,7 +15,6 @@
 //   node scripts/sync-skills.mjs --sync --install # 先同步上游，再安装到 ~/.agents/skills/
 
 import {
-  appendFile,
   lstat,
   mkdir,
   mkdtemp,
@@ -538,85 +537,7 @@ async function planSync(sources) {
   return { planned, statuses, removed, bundleExpected };
 }
 
-function buildCommitMessage({ added, removed, updated }) {
-  const lines = ["chore: 同步 Skill"];
-  if (!added.length && !removed.length && !updated.length) {
-    return lines[0];
-  }
-
-  const appendSection = (title, items) => {
-    if (!items.length) {
-      return;
-    }
-    lines.push("", `${title}：`);
-    for (const item of items) {
-      lines.push(`- ${item.target}（${item.sourceLabel}）`);
-    }
-  };
-
-  appendSection("新增", added);
-  appendSection("删除", removed.map((item) => ({ ...item, sourceLabel: "上游已移除" })));
-  appendSection("更新", updated);
-  return lines.join("\n");
-}
-
-function buildJobSummary({ added, removed, updated }) {
-  const lines = ["## Skill 同步结果", ""];
-  lines.push(
-    `- 新增：${added.length} 个；删除：${removed.length} 个；更新：${updated.length} 个`,
-  );
-
-  if (added.length) {
-    lines.push("", "### 新增 Skill（请复核许可与命名）", "");
-    for (const item of added) {
-      lines.push(`- \`${item.target}\`（来源 \`${item.sourceLabel}\`）`);
-    }
-  }
-  if (removed.length) {
-    lines.push("", "### 已删除 Skill（上游已移除）", "");
-    for (const item of removed) {
-      lines.push(`- \`${item.target}\``);
-    }
-  }
-  if (updated.length) {
-    lines.push("", "### 已更新 Skill", "");
-    for (const item of updated) {
-      lines.push(`- \`${item.target}\`（来源 \`${item.sourceLabel}\`）`);
-    }
-  }
-  if (!added.length && !removed.length && !updated.length) {
-    lines.push("", "无变更。");
-  }
-
-  return `${lines.join("\n")}\n`;
-}
-
-async function appendGithubOutput(pairs) {
-  const outputFile = process.env.GITHUB_OUTPUT;
-  if (!outputFile) {
-    return;
-  }
-  let text = "";
-  for (const [key, value] of Object.entries(pairs)) {
-    const stringValue = String(value);
-    if (stringValue.includes("\n")) {
-      text += `${key}<<__SKILLS_SYNC_EOF__\n${stringValue}\n__SKILLS_SYNC_EOF__\n`;
-    } else {
-      text += `${key}=${stringValue}\n`;
-    }
-  }
-  await appendFile(outputFile, text, "utf8");
-}
-
-async function appendGithubSummary(summary) {
-  const summaryFile = process.env.GITHUB_STEP_SUMMARY;
-  if (!summaryFile) {
-    return;
-  }
-  await appendFile(summaryFile, summary, "utf8");
-}
-
-async function syncSources({ check, report }) {
+async function syncSources({ check }) {
   const sources = await loadSources(ROOT);
   const { statuses, removed, bundleExpected } = await planSync(sources);
 
@@ -639,8 +560,6 @@ async function syncSources({ check, report }) {
   for (const item of removed) {
     console.log(`需要删除：${item.target}（上游已移除）`);
   }
-
-  const changes = { added, removed, updated };
 
   if (check) {
     if (added.length || removed.length || updated.length) {
@@ -703,13 +622,6 @@ async function syncSources({ check, report }) {
     console.log("同步完成：无变更");
   }
 
-  if (report) {
-    await appendGithubOutput({
-      changed: String(added.length + removed.length + updated.length > 0),
-      commit_message: buildCommitMessage(changes),
-    });
-    await appendGithubSummary(buildJobSummary(changes));
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -865,13 +777,13 @@ async function main() {
       await installSkillsToHome({ force });
       return;
     case "check":
-      await syncSources({ check: true, report: false });
+      await syncSources({ check: true });
       return;
     case "sync":
-      await syncSources({ check: false, report: true });
+      await syncSources({ check: false });
       return;
     case "sync-install":
-      await syncSources({ check: false, report: true });
+      await syncSources({ check: false });
       await installSkillsToHome({ force });
       return;
     default:
