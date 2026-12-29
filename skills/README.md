@@ -4,7 +4,7 @@
 
 > `private/` 仅表示偏个人用途或随仓分发的来源分类，不代表不公开；本机被 `.gitignore` 忽略的私有 Skill 不会入库或进入 npm 包。
 
-## 分组与收录（16 个受跟踪 Skill）
+## 分组与收录（17 个受跟踪 Skill）
 
 ### `develop/`（研发流程）
 
@@ -13,6 +13,7 @@
 | `git-dev-workflow` | 本地维护 | 通用 Git 端到端研发工作流（建单 → 编码 → 验证 → 提交推送 → 回写关单） |
 | `markitdown` | 本地维护 | 用 Microsoft MarkItDown 将非 Markdown 本地文档解析为 Markdown |
 | `repo-health-check` | 本地维护 | 代码仓库系统性体检、分级治理与技术债清理 |
+| `archify` | 上游同步（`tt-a1i/archify`） | 交互式架构/流程/时序/ERD 等 10 类图与代码分析（仅收录核心 `archify`，未含 `archify-pr`） |
 | `playwright-cli` | 上游同步（`microsoft/playwright-cli`） | 浏览器自动化与端到端测试 CLI |
 | `skill-creator` | 上游同步（`anthropics/skills`） | 创建、迭代与评测 Agent Skill |
 

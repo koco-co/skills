@@ -162,7 +162,8 @@ test('PTY: install flow walks main -> scope -> skills -> agents -> preview -> ex
     { wait: 'Enter main menu', send: '\r' },
     { wait: '@koco-co/skills', send: 'q' },
   ];
-  const run = runPty(t, sb, [], steps, { name: 'install' });
+  // Full install copies every snapshot Skill into two directories (archify alone is ~28 MB), so allow more time.
+  const run = runPty(t, sb, [], steps, { name: 'install', timeout: 120, spawnTimeout: 300_000 });
   if (!run) return;
   assert.equal(run.exitCode, 0, 'q exits with 0');
   assert.equal(run.signal, null);

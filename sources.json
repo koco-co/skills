@@ -21,5 +21,11 @@
     "ref": "main",
     "path": "skills/skill-creator",
     "group": "develop"
+  },
+  "archify": {
+    "repo": "tt-a1i/archify",
+    "ref": "main",
+    "path": "archify",
+    "group": "develop"
   }
 }

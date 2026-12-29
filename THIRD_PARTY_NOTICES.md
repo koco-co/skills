@@ -77,6 +77,14 @@ SOFTWARE.
 
 上游采用 Apache License 2.0，Copyright (c) Microsoft Corporation。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
 
+## tt-a1i/archify
+
+`archify` Skill 由以下上游目录生成（仅收录核心 `archify`，未收录 `archify-pr`）：
+
+- https://github.com/tt-a1i/archify/tree/main/archify
+
+上游由 `tt-a1i` 维护，采用 Apache License 2.0（目录内同时保留随附的 `LICENSE`、`LICENSE-MIT`、`NOTICE`、`THIRD_PARTY_NOTICES.md`）。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/develop/archify/LICENSE`](skills/develop/archify/LICENSE)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
+
 ## anthropics/skills
 
 `skill-creator` Skill 由以下上游目录生成：

@@ -5,16 +5,16 @@
 [![CLI CI](https://github.com/koco-co/skills/actions/workflows/cli.yml/badge.svg)](https://github.com/koco-co/skills/actions/workflows/cli.yml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-个人维护的 Agent Skills 合集，同时以 Agent Plugin（`agent-skills`）和离线 CLI（`@koco-co/skills`：`sk` / `skill` / `skills`）两种形态分发。CLI 内置全部 16 个受跟踪 Skill 的只读快照，无需联网或克隆仓库即可安装、更新与卸载。
+个人维护的 Agent Skills 合集，同时以 Agent Plugin（`agent-skills`）和离线 CLI（`@koco-co/skills`：`sk` / `skill` / `skills`）两种形态分发。CLI 内置全部 17 个受跟踪 Skill 的只读快照，无需联网或克隆仓库即可安装、更新与卸载。
 
 ## 收录内容
 
-仓库采用 `skills/<分组或整包>/<skill>/` 两级结构，共 16 个受跟踪 Skill：
+仓库采用 `skills/<分组或整包>/<skill>/` 两级结构，共 17 个受跟踪 Skill：
 
 | 目录 | Skill | 来源 |
 | --- | --- | --- |
 | `skills/private/` | `gemini-app`、`kaf-ebook` | 本地维护（`gemini-app` 为随仓分发第三方） |
-| `skills/develop/` | `git-dev-workflow`、`markitdown`、`repo-health-check`、`playwright-cli`、`skill-creator` | 前三个本地维护；后两个上游同步 |
+| `skills/develop/` | `git-dev-workflow`、`markitdown`、`repo-health-check`、`archify`、`playwright-cli`、`skill-creator` | 前三个本地维护；后三个上游同步 |
 | `skills/other/` | `grill-me`、`grill-batch` | `grill-me` 本地维护；`grill-batch` 上游同步 |
 | `skills/ui-ux-pro-max-skill/` | `ui-ux-pro-max`、`design`、`design-system`、`ui-styling`、`banner-design`、`brand`、`slides` | 上游整包同步（`nextlevelbuilder/ui-ux-pro-max-skill`） |
 
@@ -114,7 +114,7 @@ echo "$PATH"
 /plugin install agent-skills@skills
 ```
 
-`.claude-plugin/plugin.json` 通过 `skills` 数组声明四个分组/整包目录，安装后自动发现全部 16 个 Skill。
+`.claude-plugin/plugin.json` 通过 `skills` 数组声明四个分组/整包目录，安装后自动发现全部 17 个 Skill。
 
 ### 方式三：根 `plugin.json`（Agent Plugins 规范）
 

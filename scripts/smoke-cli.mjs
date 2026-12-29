@@ -30,6 +30,7 @@ const keepTmp = process.argv.includes("--keep") || process.env.KEEP_SMOKE_TMP ==
 const allowDirty = process.env.SMOKE_ALLOW_DIRTY === "1";
 
 const EXPECTED_SKILLS = new Map([
+  ["archify", "develop"],
   ["git-dev-workflow", "develop"],
   ["markitdown", "develop"],
   ["playwright-cli", "develop"],
