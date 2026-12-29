@@ -1,9 +1,41 @@
-# 行为准则
+# Contributor Covenant Code of Conduct
 
-本项目致力于维护开放、尊重、协作的交流环境。参与 Issue、PR 与讨论时，请遵守以下原则：
+## Our Pledge
 
-- **友善与尊重**：对事不对人，欢迎基于事实与代码的技术讨论。
-- **包容与耐心**：尊重不同背景与经验的贡献者，提供建设性反馈。
-- **拒绝骚扰**：不接受人身攻击、歧视性言论、恶意刷屏或未经授权发布他人隐私信息。
+We as members, contributors, and leaders pledge to make participation in our community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, caste, color, religion, or sexual identity and orientation.
 
-如遇不当行为，请通过仓库维护者或 GitHub 平台举报机制联系处理。
+We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
+
+## Our Standards
+
+Examples of behavior that contributes to a positive environment include:
+
+- Demonstrating empathy and kindness toward other people
+- Being respectful of differing opinions, viewpoints, and experiences
+- Giving and gracefully accepting constructive feedback
+- Focusing on facts, code, and what is best for the community
+
+Examples of unacceptable behavior include:
+
+- Harassment, trolling, insulting or derogatory comments, and personal or political attacks
+- Public or private harassment
+- Publishing others' private information, such as a physical or electronic address, without explicit permission
+- Other conduct which could reasonably be considered inappropriate in a professional setting
+
+## Enforcement Responsibilities
+
+Community leaders are responsible for clarifying and enforcing our standards of acceptable behavior and will take appropriate and fair corrective action in response to any behavior that they deem inappropriate, threatening, offensive, or harmful.
+
+## Scope
+
+This Code of Conduct applies within all community spaces, including issues, pull requests, and discussions, and also applies when an individual is officially representing the community in public spaces.
+
+## Enforcement
+
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the repository maintainer (`@koco-co`) via GitHub or through GitHub's built-in reporting tools. All complaints will be reviewed and investigated promptly and fairly.
+
+Community leaders are obligated to respect the privacy and security of the reporter of any incident.
+
+## Attribution
+
+This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org), version 2.1, available at [https://www.contributor-covenant.org/version/2/1/code_of_conduct.html](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html).

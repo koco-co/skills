@@ -1,50 +1,50 @@
-# 第三方声明
+# Third-Party Notices
 
-本文件列出本仓库收录的上游 Skill 及其许可信息；自建 Skill 不在此列出。新增上游 Skill 时，请在此补充来源与版权信息；完整许可证原文统一保存在 `LICENSES/`。
+This file lists upstream and third-party skills included in this repository along with their source and license information. Locally authored skills are not listed here. When adding an upstream or third-party skill, record its provenance and copyright notice here and place full license texts in `LICENSES/`.
 
 ## nextlevelbuilder/ui-ux-pro-max-skill
 
-`ui-ux-pro-max-skill` 整包由以下上游目录同步（锁定 commit `c5bf3c9af7498dd38ffc0cf74b3c244208d42ea6`）：
+The `ui-ux-pro-max-skill` bundle is mirrored from the following upstream directory (pinned at commit `c5bf3c9af7498dd38ffc0cf74b3c244208d42ea6`):
 
-- https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/c5bf3c9af7498dd38ffc0cf74b3c244208d42ea6/.claude/skills
+- <https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/c5bf3c9af7498dd38ffc0cf74b3c244208d42ea6/.claude/skills>
 
-上游主项目采用 MIT License，Copyright (c) 2024 Next Level Builder。完整许可证原文见 [`LICENSES/MIT-ui-ux-pro-max-skill.txt`](LICENSES/MIT-ui-ux-pro-max-skill.txt)。
+The upstream project is licensed under the MIT License, Copyright (c) 2024 Next Level Builder. Full license text: [`LICENSES/MIT-ui-ux-pro-max-skill.txt`](LICENSES/MIT-ui-ux-pro-max-skill.txt).
 
-各子 Skill 的许可信息按各自 `SKILL.md` frontmatter 如实记录：
+Per-skill license metadata as declared in each `SKILL.md` frontmatter:
 
-| Skill | frontmatter | 上游元数据 | 许可说明 |
+| Skill | Frontmatter | Upstream Metadata | License Note |
 | --- | --- | --- | --- |
-| `banner-design` | `license: MIT` | `metadata.author: claudekit`，`version: 1.0.0` | 适用上游根 MIT License |
-| `brand` | 未声明 `license` | `metadata.author: claudekit`，`version: 1.0.0` | 无单独许可声明，按上游根 MIT License 收录 |
-| `design` | `license: MIT` | `metadata.author: claudekit`，`version: 2.1.0` | 适用上游根 MIT License |
-| `design-system` | `license: MIT` | `metadata.author: claudekit`，`version: 1.0.0` | 适用上游根 MIT License |
-| `slides` | 未声明 `license` | `metadata.author: claudekit`，`version: 1.0.0` | 无单独许可声明，按上游根 MIT License 收录 |
-| `ui-styling` | `license: MIT` | `metadata.author: claudekit`，`version: 1.0.0` | 适用上游根 MIT License；另随附 `ui-styling/LICENSE.txt`（Apache License 2.0，原文未标注版权人），完整原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) |
-| `ui-ux-pro-max` | 未声明 `license` | 无 `metadata` | 无单独许可声明，按上游根 MIT License 收录 |
+| `banner-design` | `license: MIT` | `metadata.author: claudekit`, `version: 1.0.0` | Covered by upstream root MIT License |
+| `brand` | no `license` field | `metadata.author: claudekit`, `version: 1.0.0` | No separate license field; covered by upstream root MIT License |
+| `design` | `license: MIT` | `metadata.author: claudekit`, `version: 2.1.0` | Covered by upstream root MIT License |
+| `design-system` | `license: MIT` | `metadata.author: claudekit`, `version: 1.0.0` | Covered by upstream root MIT License |
+| `slides` | no `license` field | `metadata.author: claudekit`, `version: 1.0.0` | No separate license field; covered by upstream root MIT License |
+| `ui-styling` | `license: MIT` | `metadata.author: claudekit`, `version: 1.0.0` | Covered by upstream root MIT License; also bundles `ui-styling/LICENSE.txt` (Apache License 2.0, copyright holder not named in file), full text in [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) |
+| `ui-ux-pro-max` | no `license` field | no `metadata` | No separate license field; covered by upstream root MIT License |
 
-`ui-styling/canvas-fonts/` 随包分发 29 个字体家族、54 个 TTF 文件与 27 份 `*-OFL.txt`，均按 SIL Open Font License 1.1 授权；各 OFL 文件内的版权声明与字体文件原样保留，OFL 1.1 标准原文另存于 [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)。
+`ui-styling/canvas-fonts/` distributes 29 font families, 54 TTF files, and 27 `*-OFL.txt` files under the SIL Open Font License 1.1. Per-font license files and copyright notices are preserved verbatim alongside the font files, and the standard OFL 1.1 text is stored in [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt).
 
-逐字体核对结果：
+Font-by-font verification results:
 
-- 27 个家族（48 个 TTF）在 `canvas-fonts/` 内随附对应的 `*-OFL.txt` 与版权声明。
-- 以下 2 个家族（6 个 TTF）在上游 `nextlevelbuilder/ui-ux-pro-max-skill` 目录中缺少独立的 `*-OFL.txt` 随附文件（按仓库约定不修改上游镜像目录）；经直接读取 TTF 内嵌 `name` 表（`nameID 0 / 13 / 14`）核实，均明确采用 **SIL Open Font License 1.1**（完整原文见 [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)）：
+- 27 families (48 TTF files) include a corresponding `*-OFL.txt` file and copyright notice in `canvas-fonts/`.
+- The following 2 families (6 TTF files) omit a standalone `*-OFL.txt` file in upstream `nextlevelbuilder/ui-ux-pro-max-skill` (mirrored directories are kept unmodified per repository rules). Inspecting the embedded TTF `name` table (`nameID 0 / 13 / 14`) confirms both are licensed under the **SIL Open Font License 1.1** (full text in [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)):
 
-| 字体家族 | 文件 | TTF 内嵌版权声明 | 许可证 / 上游来源 |
+| Font Family | Files | Embedded TTF Copyright Notice | License / Upstream Source |
 | --- | --- | --- | --- |
-| `IBM Plex Serif` | `IBMPlexSerif-Bold.ttf`、`IBMPlexSerif-BoldItalic.ttf`、`IBMPlexSerif-Italic.ttf`、`IBMPlexSerif-Regular.ttf` | `Copyright 2020 IBM Corp. All rights reserved.` | SIL Open Font License 1.1（`http://scripts.sil.org/OFL`）；上游仓库 https://github.com/IBM/plex |
-| `Instrument Serif` | `InstrumentSerif-Italic.ttf`、`InstrumentSerif-Regular.ttf` | `Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)` | SIL Open Font License 1.1（`https://scripts.sil.org/OFL`）；上游仓库 https://github.com/Instrument/instrument-serif |
+| `IBM Plex Serif` | `IBMPlexSerif-Bold.ttf`, `IBMPlexSerif-BoldItalic.ttf`, `IBMPlexSerif-Italic.ttf`, `IBMPlexSerif-Regular.ttf` | `Copyright 2020 IBM Corp. All rights reserved.` | SIL Open Font License 1.1 (`http://scripts.sil.org/OFL`); upstream: <https://github.com/IBM/plex> |
+| `Instrument Serif` | `InstrumentSerif-Italic.ttf`, `InstrumentSerif-Regular.ttf` | `Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)` | SIL Open Font License 1.1 (`https://scripts.sil.org/OFL`); upstream: <https://github.com/Instrument/instrument-serif> |
 
 ## mattpocock/skills
 
-`grill-batch` Skill 由以下上游目录生成：
+The `grill-batch` skill is generated from the following upstream directory:
 
-- https://github.com/mattpocock/skills/tree/558baad362af1352fb24c7998d758ba15ed8d581/skills/productivity/grilling
+- <https://github.com/mattpocock/skills/tree/558baad362af1352fb24c7998d758ba15ed8d581/skills/productivity/grilling>
 
-上游文档页面：
+Upstream documentation page:
 
-- https://github.com/mattpocock/skills/blob/558baad362af1352fb24c7998d758ba15ed8d581/docs/productivity/grill-me.md
+- <https://github.com/mattpocock/skills/blob/558baad362af1352fb24c7998d758ba15ed8d581/docs/productivity/grill-me.md>
 
-以下为上游 MIT License 原文（保留英文，以维持法律效力）：
+Upstream MIT License text (preserved verbatim):
 
 MIT License
 
@@ -70,34 +70,34 @@ SOFTWARE.
 
 ## microsoft/playwright-cli
 
-`playwright-cli` Skill 由以下上游文件生成：
+The `playwright-cli` skill is generated from the following upstream files:
 
-- https://github.com/microsoft/playwright-cli/blob/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5/skills/playwright-cli/SKILL.md
-- https://github.com/microsoft/playwright-cli/tree/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5/skills/playwright-cli/references
+- <https://github.com/microsoft/playwright-cli/blob/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5/skills/playwright-cli/SKILL.md>
+- <https://github.com/microsoft/playwright-cli/tree/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5/skills/playwright-cli/references>
 
-上游采用 Apache License 2.0，Copyright (c) Microsoft Corporation。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
+Licensed under the Apache License 2.0, Copyright (c) Microsoft Corporation. Full license text: [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) (also available at <https://www.apache.org/licenses/LICENSE-2.0>).
 
 ## tt-a1i/archify
 
-`archify` Skill 由以下上游目录生成（仅收录核心 `archify`，未收录 `archify-pr`）：
+The `archify` skill is generated from the following upstream directory (core `archify` only; `archify-pr` is not included):
 
-- https://github.com/tt-a1i/archify/tree/4e9bcf344738873b4ae4601aee8be5a47262ddfa/archify
+- <https://github.com/tt-a1i/archify/tree/4e9bcf344738873b4ae4601aee8be5a47262ddfa/archify>
 
-上游由 `tt-a1i` 维护，采用 Apache License 2.0（目录内同时保留随附的 `LICENSE`、`LICENSE-MIT`、`NOTICE`、`THIRD_PARTY_NOTICES.md`）。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/docs/archify/LICENSE`](skills/docs/archify/LICENSE)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
+Maintained by `tt-a1i` and licensed under the Apache License 2.0 (bundled `LICENSE`, `LICENSE-MIT`, `NOTICE`, and `THIRD_PARTY_NOTICES.md` are preserved inside the skill directory). Full license text: [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) and [`skills/docs/archify/LICENSE`](skills/docs/archify/LICENSE) (also available at <https://www.apache.org/licenses/LICENSE-2.0>).
 
 ## anthropics/skills
 
-`skill-creator` Skill 由以下上游目录生成：
+The `skill-creator` skill is generated from the following upstream directory:
 
-- https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/skill-creator
+- <https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/skill-creator>
 
-上游由 Anthropic 维护，采用 Apache License 2.0。完整许可证原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) 与同步后的 [`skills/agent/skill-creator/LICENSE.txt`](skills/agent/skill-creator/LICENSE.txt)，也可从 https://www.apache.org/licenses/LICENSE-2.0 获取。
+Maintained by Anthropic and licensed under the Apache License 2.0. Full license text: [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) and [`skills/agent/skill-creator/LICENSE.txt`](skills/agent/skill-creator/LICENSE.txt) (also available at <https://www.apache.org/licenses/LICENSE-2.0>).
 
 ## GeminiDock contributors
 
-`gemini-app` Skill 由外部提供的 `gemini-app.skill` 归档解压收录（归档未附上游 GitHub 仓库地址，暂未登记至 `sources.json` 自动同步）。完整许可证原文见 [`skills/agent/gemini-app/LICENSE`](skills/agent/gemini-app/LICENSE)。
+The `gemini-app` skill is extracted from an externally provided `gemini-app.skill` archive (no upstream GitHub repository URL is included in the archive, so it is not registered in `sources.json` for automated sync). Full license text: [`skills/agent/gemini-app/LICENSE`](skills/agent/gemini-app/LICENSE).
 
-以下为随包附带的 MIT License 原文（保留英文，以维持法律效力）：
+Bundled MIT License text (preserved verbatim):
 
 MIT License
 
