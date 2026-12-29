@@ -38,12 +38,14 @@ import {
   buildUpdatePlan,
   selectSkills,
 } from '../dist/plan.js';
+import { formatReportText } from '../dist/output.js';
 import {
   buildSelfReport,
   detectSelfUpdate,
+  formatSelfText,
 } from '../dist/self-update.js';
 import { isPlatformCompatible, loadSnapshot, parseSnapshotObject, platformRestrictionLabel } from '../dist/snapshot.js';
-import { buildListRows, inspectTarget } from '../dist/status.js';
+import { buildListRows, diffSummaryText, inspectTarget } from '../dist/status.js';
 import {
   IS_WINDOWS,
   createFixtureSnapshot,
@@ -215,6 +217,24 @@ test('install plan protects differing targets; --force overwrites but never inva
   assert.equal(report.results[0].action, 'installed');
   assert.equal(readFileSync(path.join(target, 'assets', 'data.txt'), 'utf8'), 'alpha data\n');
   assert.deepEqual(listDir(path.dirname(target)).filter((n) => n.startsWith('.')), []);
+
+  // extra empty directory still counts as differs and describes structure mismatch
+  const targetAlpha = projectSkillPath(sandbox.project, 'alpha');
+  const emptyDir = path.join(targetAlpha, 'extra-empty-dir');
+  mkdirSync(emptyDir, { recursive: true });
+  const emptyDiff = inspectTarget(snapshot.getSkill('alpha'), snapshot.manifest(snapshot.getSkill('alpha')), targetAlpha);
+  assert.equal(emptyDiff.status, 'differs');
+  assert.deepEqual(emptyDiff.counts, { added: 0, modified: 0, removed: 0 });
+  assert.equal(diffSummaryText(emptyDiff.counts), '目录结构有差异');
+  rmSync(emptyDir, { recursive: true, force: true });
+
+  // install dry-run with mixed new (beta) and overwrite (alpha) reports separate counts
+  writeFileSync(path.join(targetAlpha, 'assets', 'data.txt'), 'modified for dry-run\n');
+  const mixedPlan = buildInstallPlan({ snapshot, env, skillNames: ['alpha', 'beta'], force: true });
+  const mixedReport = await executePlan(mixedPlan, { snapshot, env, dryRun: true });
+  const mixedText = formatReportText(mixedReport);
+  assert.match(mixedText, /将安装 1，覆盖 1/);
+  assert.ok(!mixedText.includes('将安装 2'));
 
   // invalid targets are conflicts even with --force
   rmSync(target, { recursive: true, force: true });
@@ -760,6 +780,10 @@ test('self-update detection covers npx, npm/pnpm/yarn/bun global, local and unkn
   assert.equal(failed.executed, true);
   assert.equal(failed.exitCode, 1);
   assert.match(failed.message, /升级命令失败/);
+  const failedText = formatSelfText(npmGlobal, failed);
+  assert.match(failedText, /自更新 CLI/);
+  assert.match(failedText, /失败（退出码 1）/);
+  assert.ok(!failedText.includes('未执行升级'));
   const unsupported = buildSelfReport(npx, { dryRun: false, execute: false });
   assert.equal(unsupported.executed, false);
   assert.match(unsupported.message, /npx @koco-co\/skills@latest/);

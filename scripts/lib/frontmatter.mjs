@@ -26,7 +26,8 @@ function parseScalar(raw) {
  * 支持单行标量、单双引号与简单的 `|` / `>` 块标量。
  */
 export function parseFrontmatter(text) {
-  const match = text.match(FRONTMATTER_PATTERN);
+  const normalized = text.replace(/^\uFEFF/, "");
+  const match = normalized.match(FRONTMATTER_PATTERN);
   if (!match) {
     throw new Error("SKILL.md 缺少 YAML frontmatter");
   }
