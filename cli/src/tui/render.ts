@@ -1371,12 +1371,15 @@ function resultScreen(state: Extract<TuiState, { kind: 'result' }>, ctx: TuiCont
   const report = state.report;
   const header = headerBlock(resultTitle(report.command, report.exitCode), [`作用域: ${scopeLabel(report.scope)}`], width);
   const body = resultBody(report, colorEnabled, width);
+  const footerParts = ctx.singleFlow
+    ? ['↑↓/k/j 滚动', 'Enter/Q/Esc 退出']
+    : ['↑↓/k/j 滚动', 'Enter 返回主菜单', 'Q/Esc 退出'];
   return renderLayout(
     {
       header,
       items: body,
       offset: state.cursor,
-      footerParts: ['↑↓/k/j 滚动', 'Enter 返回主菜单', 'Q/Esc 退出'],
+      footerParts,
     },
     ctx,
   );
@@ -1386,12 +1389,15 @@ function noticeScreen(state: Extract<TuiState, { kind: 'notice' }>, ctx: TuiCont
   const { width } = measured(ctx);
   const header = headerBlock(state.title, [], width);
   const items = state.lines.map((line) => (line === '' ? '' : `${INDENT}${line}`));
+  const footerParts = ctx.singleFlow
+    ? ['↑↓/k/j 滚动', 'Enter/Q/Esc 退出']
+    : ['↑↓/k/j 滚动', 'Enter 返回主菜单', 'Q/Esc 退出'];
   return renderLayout(
     {
       header,
       items,
       offset: state.cursor,
-      footerParts: ['↑↓/k/j 滚动', 'Enter 返回主菜单', 'Q/Esc 退出'],
+      footerParts,
     },
     ctx,
   );

@@ -478,6 +478,48 @@ test('PTY: TUI ends cleanly with exit code 130 and restored terminal on Ctrl+C',
 // 6. Snapshot sanity used by the PTY scenarios
 // ---------------------------------------------------------------------------
 
+test('PTY: single-flow `sk install claude` opens preview directly; q cancels (130), y installs and exits 0', (t) => {
+  if (PTY_UNAVAILABLE) {
+    t.skip(PTY_UNAVAILABLE);
+    return;
+  }
+  const skill = COMPATIBLE_SKILLS[0];
+  if (!skill) {
+    t.skip('snapshot has no compatible skill for this platform');
+    return;
+  }
+  const sbCancel = createSandbox(t, 'sk-pty-single-cancel-');
+  const cancelRun = runPty(
+    t,
+    sbCancel,
+    ['install', 'claude', '--skill', skill.name],
+    [{ wait: '安装预览' }, { wait: '确认安装? [y/N]', send: 'q' }],
+    { name: 'single-install-cancel', cwd: sbCancel.project },
+  );
+  if (!cancelRun) return;
+  assert.equal(cancelRun.exitCode, 130, 'backing out of single-flow preview exits 130');
+  assert.ok(!existsSync(path.join(sbCancel.project, '.agents', 'skills', skill.name)), 'nothing written on cancel');
+  assert.ok(!existsSync(path.join(sbCancel.project, '.claude', 'skills', skill.name)), 'nothing written on cancel');
+
+  const sbOk = createSandbox(t, 'sk-pty-single-ok-');
+  const okRun = runPty(
+    t,
+    sbOk,
+    ['install', 'claude', '--skill', skill.name],
+    [
+      { wait: '安装预览' },
+      { wait: '确认安装? [y/N]', send: 'y' },
+      { wait: '安装完成' },
+      { wait: 'Enter/Q/Esc 退出', send: '\r' },
+    ],
+    { name: 'single-install-ok', cwd: sbOk.project },
+  );
+  if (!okRun) return;
+  assert.equal(okRun.exitCode, 0, 'Enter on single-flow result exits directly with report exit code');
+  assert.ok(existsSync(path.join(sbOk.project, '.agents', 'skills', skill.name, 'SKILL.md')));
+  assert.ok(existsSync(path.join(sbOk.project, '.claude', 'skills', skill.name, 'SKILL.md')));
+});
+
 test('PTY fixture sanity: real snapshot is loadable and has compatible skills to drive', () => {
   assert.ok(Array.isArray(SNAPSHOT.skills) && SNAPSHOT.skills.length > 0);
   assert.ok(EXPECTED_SELECTED > 0, 'at least one snapshot Skill is compatible with this platform');

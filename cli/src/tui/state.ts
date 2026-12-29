@@ -76,6 +76,7 @@ export interface TuiContext {
   platform: NodeJS.Platform;
   columns: number;
   rows: number;
+  singleFlow?: boolean;
 }
 
 export type ConflictChoice = 'skip' | 'overwrite' | 'overwrite-all' | 'skip-all' | 'cancel';

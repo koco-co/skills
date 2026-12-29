@@ -5,6 +5,8 @@ import process from 'node:process';
 import {
   AGENTS,
   ALL_LOCATION_KINDS,
+  agentScopedLocationKinds,
+  isAgentDetected,
   type ScopeEnv,
 } from './agents.js';
 import {
@@ -17,17 +19,7 @@ import {
 import { AppError, EXIT, type AppErrorCode } from './errors.js';
 import { executePlan, type ExecutionReport } from './executor.js';
 import { HELP_TOPICS, helpFor, isHelpTopic, rootHelp } from './help.js';
-import {
-  promptAgentsForInstall,
-  promptConflicts,
-  promptConfirm,
-  promptExtraUninstallConfirm,
-  promptHomeConfirm,
-  promptInstallConfirm,
-  promptUninstallConfirm,
-  promptUninstallSkills,
-  promptUpdateConfirm,
-} from './interactive.js';
+import { promptConfirm, promptHomeConfirm } from './confirm.js';
 import {
   InterruptedError,
   isInterrupted,
@@ -41,7 +33,6 @@ import {
   errorKind,
   formatErrorLine,
   formatListText,
-  formatPlanPreviewText,
   formatReportText,
   formatSelfText,
   installedRows,
@@ -51,12 +42,14 @@ import {
   buildInstallPlan,
   buildUninstallPlan,
   buildUpdatePlan,
+  selectSkills,
 } from './plan.js';
 import { createRuntime, type Runtime } from './runtime.js';
 import { buildSelfReport, detectSelfUpdate, type SelfUpdatePlan } from './self-update.js';
 import { loadSnapshot } from './snapshot.js';
 import { buildListRows } from './status.js';
 import { configureColor } from './style.js';
+import type { TuiContext, TuiState } from './tui/state.js';
 import type {
   AgentId,
   JsonOutput,
@@ -442,7 +435,7 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
       );
     } else if (interactive) {
       try {
-        const accepted = await promptHomeConfirm();
+        const accepted = await promptHomeConfirm(runtime);
         if (!accepted) return cancelled(runtime);
       } catch (err) {
         return handlePromptError(runtime, err, context);
@@ -468,26 +461,8 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
   const agentIds: AgentId[] | null =
     options.agents.length > 0 ? (options.agents as AgentId[]) : null;
 
-  // Interactive selection: agents for install, skills for uninstall.
-  let installAgents: AgentId[] | null = agentIds;
-  let uninstallSkills: string[] | null =
-    command === 'uninstall' && options.skillNames.length > 0 ? [...options.skillNames] : null;
   if (interactive) {
-    try {
-      if (command === 'install' && installAgents === null) {
-        installAgents = await promptAgentsForInstall(env);
-      }
-      if (command === 'uninstall' && uninstallSkills === null) {
-        const picked = await promptUninstallSkills(snapshot, env);
-        if (picked.length === 0) {
-          runtime.stdout.write('没有已安装的 Skill 可卸载。\n');
-          return EXIT.OK;
-        }
-        uninstallSkills = picked;
-      }
-    } catch (err) {
-      return handlePromptError(runtime, err, context);
-    }
+    return runInteractiveWriteCommand(command, options, snapshot, env, agentIds, runtime, fail);
   }
 
   let plan: Plan;
@@ -497,8 +472,8 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
         snapshot,
         env,
         force: options.force,
-        interactive,
-        agentIds: installAgents,
+        interactive: false,
+        agentIds,
         skillNames: options.skillNames.length > 0 ? options.skillNames : null,
       });
     } else if (command === 'uninstall') {
@@ -506,16 +481,16 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
         snapshot,
         env,
         force: options.force,
-        interactive,
+        interactive: false,
         agentIds,
-        skillNames: uninstallSkills,
+        skillNames: options.skillNames,
       });
     } else {
       plan = buildUpdatePlan({
         snapshot,
         env,
         force: options.force,
-        interactive,
+        interactive: false,
         agentIds,
         skillNames: options.skillNames.length > 0 ? options.skillNames : null,
       });
@@ -525,44 +500,6 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
   }
 
   for (const warning of plan.warnings) runtime.stderr.write(`警告: ${warning}\n`);
-
-  if (interactive) {
-    try {
-      if (command === 'update' && plan.items.length === 0) {
-        runtime.stdout.write(
-          '所有已安装 Skill 均与内置版本一致（或尚未安装）。\n提示: 更新 CLI 本体请使用 sk update --self。\n',
-        );
-        return EXIT.OK;
-      }
-      runtime.stdout.write(`${formatPlanPreviewText(plan)}\n\n`);
-      if (command === 'install') {
-        const accepted = await promptInstallConfirm(plan);
-        if (!accepted) return cancelled(runtime);
-        const resolved = await promptConflicts(plan);
-        if (resolved === 'cancelled') return cancelled(runtime);
-      } else if (command === 'update') {
-        const accepted = await promptUpdateConfirm(plan);
-        if (!accepted) return cancelled(runtime);
-      } else {
-        const removals = plan.items.filter((item) => item.action === 'remove');
-        if (removals.length > 0) {
-          const accepted = await promptUninstallConfirm(plan);
-          if (!accepted) return cancelled(runtime);
-        }
-        const resolved = await promptConflicts(plan);
-        if (resolved === 'cancelled') return cancelled(runtime);
-        const extras = plan.items.filter(
-          (item) => item.action === 'remove' && item.requiresExtraConfirm,
-        );
-        if (extras.length > 0) {
-          const accepted = await promptExtraUninstallConfirm(extras);
-          if (!accepted) return cancelled(runtime);
-        }
-      }
-    } catch (err) {
-      return handlePromptError(runtime, err, context);
-    }
-  }
 
   let report: ExecutionReport;
   try {
@@ -590,6 +527,213 @@ async function runWriteCommand(options: ParsedOptions, runtime: Runtime): Promis
     );
   }
   return report.exitCode;
+}
+
+async function runInteractiveWriteCommand(
+  command: WriteCommand,
+  options: ParsedOptions,
+  snapshot: Snapshot,
+  env: ScopeEnv,
+  agentIds: AgentId[] | null,
+  runtime: Runtime,
+  fail: (err: AppError) => number,
+): Promise<number> {
+  const { runTui } = await import('./tui/app.js');
+  const {
+    defaultInstallSelection,
+    uninstallChoices,
+    uninstallLocationKinds,
+    updateChoices,
+  } = await import('./tui/state.js');
+
+  const scope = env.scope;
+  const ctx: TuiContext = {
+    snapshot,
+    envProject: scopeEnvFor(runtime, 'project'),
+    envGlobal: scopeEnvFor(runtime, 'global'),
+    version: CLI_VERSION,
+    cliName: 'sk',
+    nodeVersion: process.versions.node,
+    platform: runtime.platform,
+    columns: runtime.stdout.columns ?? 80,
+    rows: runtime.stdout.rows ?? 24,
+  };
+
+  let requestedSkills: string[] | null = null;
+  if (options.skillNames.length > 0) {
+    try {
+      requestedSkills = selectSkills(snapshot, options.skillNames, command).map((s) => s.name);
+    } catch (err) {
+      return fail(toAppError(err));
+    }
+  }
+
+  let initialState: TuiState;
+  let warnings: string[] = [];
+
+  if (command === 'install') {
+    const selectedSkills = requestedSkills ?? defaultInstallSelection(ctx);
+    const claudeSelected = agentIds ? agentIds.includes('claude') : isAgentDetected('claude', env);
+    if (agentIds !== null) {
+      let plan: Plan;
+      try {
+        plan = buildInstallPlan({
+          snapshot,
+          env,
+          force: options.force,
+          interactive: true,
+          agentIds,
+          skillNames: requestedSkills,
+        });
+      } catch (err) {
+        return fail(toAppError(err));
+      }
+      warnings = plan.warnings;
+      initialState = {
+        kind: 'install-preview',
+        plan,
+        cursor: 0,
+        verbose: true,
+        skillCursor: 0,
+        skillSelected: selectedSkills,
+        skillFilterText: '',
+        skillFilterActive: false,
+        agentCursor: 0,
+        claudeSelected,
+        agentFilterText: '',
+        agentFilterActive: false,
+      };
+    } else {
+      initialState = {
+        kind: 'install-agents',
+        scope,
+        cursor: 0,
+        claudeSelected,
+        filterText: '',
+        filterActive: false,
+        selectedSkills,
+        skillCursor: 0,
+        skillFilterText: '',
+        skillFilterActive: false,
+      };
+    }
+  } else if (command === 'uninstall') {
+    if (requestedSkills === null) {
+      const choices = uninstallChoices(ctx, scope);
+      if (choices.length === 0) {
+        runtime.stdout.write('没有已安装的 Skill 可卸载。\n');
+        return EXIT.OK;
+      }
+      initialState = {
+        kind: 'uninstall-skills',
+        scope,
+        cursor: 0,
+        selected: [choices[0]!.skill.name],
+        filterText: '',
+        filterActive: false,
+      };
+    } else if (agentIds === null) {
+      const kinds = uninstallLocationKinds(ctx, scope, requestedSkills);
+      if (kinds.length === 0) {
+        runtime.stdout.write('没有可卸载的 Skill。\n');
+        return EXIT.OK;
+      }
+      initialState = {
+        kind: 'uninstall-locations',
+        scope,
+        cursor: 0,
+        selectedKinds: kinds,
+        skillNames: requestedSkills,
+        backSkillCursor: 0,
+        backSkillFilterText: '',
+        backSkillFilterActive: false,
+      };
+    } else {
+      let plan: Plan;
+      try {
+        plan = buildUninstallPlan({
+          snapshot,
+          env,
+          force: options.force,
+          interactive: true,
+          agentIds,
+          skillNames: requestedSkills,
+        });
+      } catch (err) {
+        return fail(toAppError(err));
+      }
+      warnings = plan.warnings;
+      if (plan.items.length === 0) {
+        for (const w of warnings) runtime.stderr.write(`警告: ${w}\n`);
+        runtime.stdout.write('没有可卸载的 Skill。\n');
+        return EXIT.OK;
+      }
+      initialState = {
+        kind: 'uninstall-preview',
+        plan,
+        cursor: 0,
+        selectedKinds: agentScopedLocationKinds(agentIds),
+        skillNames: requestedSkills,
+        backSkillCursor: 0,
+        backSkillFilterText: '',
+        backSkillFilterActive: false,
+      };
+    }
+  } else {
+    if (requestedSkills === null && agentIds === null) {
+      const choices = updateChoices(ctx, scope);
+      if (choices.length === 0) {
+        runtime.stdout.write(
+          '所有已安装 Skill 均与内置版本一致（或尚未安装）。\n提示: 更新 CLI 本体请使用 sk update --self。\n',
+        );
+        return EXIT.OK;
+      }
+      initialState = {
+        kind: 'update-skills',
+        scope,
+        cursor: 0,
+        selected: choices.map((c) => c.skill.name),
+        filterText: '',
+        filterActive: false,
+      };
+    } else {
+      let plan: Plan;
+      try {
+        plan = buildUpdatePlan({
+          snapshot,
+          env,
+          force: options.force,
+          interactive: true,
+          agentIds,
+          skillNames: requestedSkills,
+        });
+      } catch (err) {
+        return fail(toAppError(err));
+      }
+      warnings = plan.warnings;
+      if (plan.items.length === 0) {
+        for (const w of warnings) runtime.stderr.write(`警告: ${w}\n`);
+        runtime.stdout.write(
+          '所有已安装 Skill 均与内置版本一致（或尚未安装）。\n提示: 更新 CLI 本体请使用 sk update --self。\n',
+        );
+        return EXIT.OK;
+      }
+      initialState = {
+        kind: 'update-preview',
+        plan,
+        cursor: 0,
+        verbose: true,
+        skillSelected: requestedSkills ?? [...new Set(plan.items.map((item) => item.skill))],
+        skillCursor: 0,
+        skillFilterText: '',
+        skillFilterActive: false,
+      };
+    }
+  }
+
+  const exitCode = await runTui(runtime, { initialState, singleFlow: true, snapshot });
+  for (const w of warnings) runtime.stderr.write(`警告: ${w}\n`);
+  return exitCode;
 }
 
 async function runSelfUpdate(options: ParsedOptions, runtime: Runtime): Promise<number> {
@@ -646,6 +790,7 @@ async function runSelfUpdate(options: ParsedOptions, runtime: Runtime): Promise<
   if (interactive) {
     try {
       const accepted = await promptConfirm(
+        runtime,
         `将执行升级命令替换当前 CLI 本体：\n  ${selfPlan.command}\n确认继续吗？`,
         false,
       );

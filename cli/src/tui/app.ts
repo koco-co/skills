@@ -12,7 +12,7 @@ import { InterruptedError, isInterrupted, markInterrupted } from '../interrupt.j
 import { loadSnapshot } from '../snapshot.js';
 import { isColorEnabled } from '../style.js';
 import type { ExecutionReport } from '../executor.js';
-import type { Plan } from '../types.js';
+import type { Plan, Snapshot } from '../types.js';
 import type { Runtime } from '../runtime.js';
 import { CLI_VERSION } from '../version.js';
 import { renderTui } from './render.js';
@@ -41,18 +41,56 @@ function writeStderrLine(runtime: Runtime, text: string): void {
   }
 }
 
+export interface TuiRunOptions {
+  /** Override the initial screen (used by `sk install|uninstall|update` in TTY). */
+  initialState?: TuiState;
+  /** Exit immediately after completing or backing out of the initial flow instead of entering the main menu. */
+  singleFlow?: boolean;
+  /** Preloaded snapshot to avoid reading disk twice. */
+  snapshot?: Snapshot;
+}
+
+const FLOW_RANKS: Readonly<Partial<Record<TuiState['kind'], number>>> = {
+  main: -1,
+  'install-scope': 0,
+  'install-skills': 1,
+  'install-agents': 2,
+  'install-preview': 3,
+  'install-conflict': 4,
+  'uninstall-scope': 0,
+  'uninstall-skills': 1,
+  'uninstall-locations': 2,
+  'uninstall-preview': 3,
+  'uninstall-conflict': 4,
+  'uninstall-extra': 5,
+  'update-scope': 0,
+  'update-skills': 1,
+  'update-preview': 2,
+  progress: 99,
+  result: 99,
+  notice: 99,
+};
+
+function flowRankOf(kind: TuiState['kind']): number {
+  return FLOW_RANKS[kind] ?? -1;
+}
+
 /**
  * Run the interactive TUI. Resolves with the process exit code once the user
  * exits, the terminal is restored, or an execution is interrupted.
  */
-export async function runTui(runtime: Runtime): Promise<number> {
-  let snapshot;
-  try {
-    snapshot = loadSnapshot(runtime.assetsDir);
-  } catch (err) {
-    const info = errorInfoFromUnknown(err, { code: 'E_SNAPSHOT' });
-    writeStderrLine(runtime, `[失败] ${info.code}: ${info.message}`);
-    return err instanceof Error && 'exitCode' in err ? ((err as { exitCode?: number }).exitCode ?? EXIT.RUNTIME) : EXIT.RUNTIME;
+export async function runTui(runtime: Runtime, options: TuiRunOptions = {}): Promise<number> {
+  let snapshot: Snapshot;
+  if (options.snapshot) {
+    snapshot = options.snapshot;
+  } else {
+    try {
+      snapshot = loadSnapshot(runtime.assetsDir);
+    } catch (err) {
+      const info = errorInfoFromUnknown(err, { code: 'E_SNAPSHOT' });
+      writeStderrLine(runtime, `[失败] ${info.code}: ${info.message}`);
+      return err instanceof Error && 'exitCode' in err ? ((err as { exitCode?: number }).exitCode ?? EXIT.RUNTIME) : EXIT.RUNTIME;
+    }
   }
 
   if (!runtime.isTTY) {
@@ -71,9 +109,12 @@ export async function runTui(runtime: Runtime): Promise<number> {
     platform: runtime.platform,
     columns: terminal.columns,
     rows: terminal.rows,
+    singleFlow: options.singleFlow ?? false,
   };
 
-  let state: TuiState = initialTuiState();
+  const singleFlow = options.singleFlow ?? false;
+  let state: TuiState = options.initialState ?? initialTuiState();
+  const entryRank = flowRankOf(state.kind);
   let finished = false;
   let executing = false;
   let pendingAbort = false;
@@ -205,9 +246,24 @@ export async function runTui(runtime: Runtime): Promise<number> {
       }
       return;
     }
+    const prevState = state;
     const transition = reduceTui(state, key, ctx);
     state = transition.state;
     const intent = transition.intent;
+    if (singleFlow) {
+      if (prevState.kind === 'result' && (intent?.type === 'exit' || state.kind === 'main')) {
+        finish(prevState.report.exitCode);
+        return;
+      }
+      if (prevState.kind === 'notice' && (intent?.type === 'exit' || state.kind === 'main')) {
+        finish(prevState.exitCode);
+        return;
+      }
+      if (!intent && (state.kind === 'main' || flowRankOf(state.kind) < entryRank)) {
+        finish(EXIT.INTERRUPTED);
+        return;
+      }
+    }
     if (intent) {
       if (intent.type === 'exit') {
         finish(intent.code);
