@@ -1,0 +1,26 @@
+name: 缺陷报告
+description: 报告 CLI、脚本或 Skill 收录清单中的问题
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述
+      description: 简明说明实际发生了什么，以及预期行为是什么。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 命令、环境或最小复现步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境信息
+      placeholder: |
+        - OS:
+        - Node.js 版本:
+        - 分支 / Commit 或 CLI 版本:
