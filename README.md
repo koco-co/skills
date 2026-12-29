@@ -1,7 +1,7 @@
 # Agent Skills
 
 [![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](plugin.json)
-[![Sync Workflow](https://github.com/koco-co/skills/actions/workflows/sync-skills.yml/badge.svg)](https://github.com/koco-co/skills/actions/workflows/sync-skills.yml)
+[![Validate Skills](https://github.com/koco-co/skills/actions/workflows/validate-skills.yml/badge.svg)](https://github.com/koco-co/skills/actions/workflows/validate-skills.yml)
 [![CLI CI](https://github.com/koco-co/skills/actions/workflows/cli.yml/badge.svg)](https://github.com/koco-co/skills/actions/workflows/cli.yml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -131,7 +131,12 @@ node scripts/sync-skills.mjs --install --force  # 覆盖同名差异目录（原
 node scripts/sync-skills.mjs --sync --install   # 先联网同步上游，再安装
 ```
 
-`--install` 只写入 `~/.agents/skills/`，不会删除其中不同名的外部 Skill，也不会修改 `~/.claude/` 或 `~/.gemini/`；它会同步本机 `skills/private/` 中有效的私有 Skill，而快照、打包与扁平产物始终排除整个 `private/` 内容。若目标位置已有同名 Skill 且内容与仓库源不同，脚本默认拒绝覆盖并列出冲突，已有内容保持不动；确认后使用 `--force` 才会替换，替换前会把原目录移入 `~/.agents/skill-backups/<名称>-<时间>` 供恢复，内容完全相同的目录始终跳过。
+`--install` 只写入 `~/.agents/skills/`，不会修改 `~/.claude/` 或 `~/.gemini/`；它会同步本机 `skills/private/` 中有效的私有 Skill，而快照、打包与扁平产物始终排除整个 `private/` 内容。同名目标按内容处理：
+
+- 内容完全相同：跳过。
+- 内容不同：默认在修改任何目标前退出并列出冲突，已有内容保持不动；确认覆盖后才使用 `--force`（例如 `--install --force`）。脚本会先把原目标移入 `~/.agents/skill-backups/<名称>-<时间>` 再替换，备份不会自动清理，可手动恢复或删除。
+- 不同名的外部 Skill：无论是否使用 `--force` 都不会被删除或修改。
+- `--force` 必须与 `--install` 同用；单独传入 `--force` 会被参数校验拒绝。
 
 ## 交互界面（TUI）
 
@@ -157,7 +162,9 @@ node scripts/smoke-cli.mjs                     # npm pack 后验证 tarball 与�
 - 上游条目登记在 `sources.json`，`ref` 必须是已审查的完整 40 位小写 commit SHA。CI 仅通过 `.github/workflows/validate-skills.yml` 校验锁定提交与镜像一致，不修改仓库、不自动推送 `main`，也不会从可变分支拉取内容；`publish-flat.yml` 只根据已审查合并到 `main` 的内容发布 `dist`。
 - 更新上游锁定时，先比较旧、新 SHA 的差异并审查代码、许可证与来源说明，再修改 `sources.json` 的 `ref`，运行 `node scripts/sync-skills.mjs` 拉取并审查 `skills/`、`THIRD_PARTY_NOTICES.md` 与 `LICENSES/` 的差异，最后运行 `node scripts/sync-skills.mjs --check`、`node scripts/validate-repo.mjs` 与 `npm test`，通过 PR 审查后合并。示例：`git ls-remote https://github.com/<owner>/<repo>.git refs/heads/main` 获取候选 SHA；上游同步目录请勿手动修改。
 - CLI 快照（`cli/assets/`）和编译产物（`cli/dist/`）均由脚本生成且不提交 Git；发布新版 npm 包前需先提交 `skills/` 变更并提升版本号。
-- `build-flat --out` 只允许写入仓库外目录：空目录或本工具生成的旧扁平产物会直接重建；已有非空且无法识别的目录默认拒绝覆盖，确认内容后可加 `--force`。构建与校验在当前产物同级临时目录完成后才替换目标，写入失败会保留原目录并清理临时文件。
+- `build-flat --out` 只允许写入仓库外目录，并且总是以完整产物替换目标，不会向已有目录增量合并或清理其中的额外文件。不存在的路径、空目录，或能通过结构标记识别为本工具旧产物的目录会直接重建；已有非空但无法识别的目录默认拒绝覆盖，确认其中没有需要保留的内容后才可加 `--force`。
+- `--force` 可能替换整个目标路径（包括其中的额外文件），并可能造成数据丢失，执行前请自行备份。无论是否加 `--force`，脚本都先在目标同级的临时目录写完产物，再换入目标；写入失败会保留或恢复原目标并清理临时文件，成功后旧目标不会作为备份保留。
+- `build-flat` 不自动执行产物校验，生成后需运行 `node scripts/validate-flat.mjs <输出目录>`；`publish-flat` 工作流会在发布前执行该校验。
 - 完整维护约定见 [`AGENTS.md`](AGENTS.md)。
 
 ## 许可证
