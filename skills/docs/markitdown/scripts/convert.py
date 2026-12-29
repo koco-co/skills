@@ -34,6 +34,9 @@ def collect(inputs):
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("inputs", nargs="+", help="文件或目录")
     ap.add_argument("-o", "--out-dir", help="输出目录（默认写在源文件旁）")
