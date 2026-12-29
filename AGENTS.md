@@ -2,12 +2,12 @@
 
 ## 仓库定位
 
-本仓库是由个人维护的 Agent Skills 合集，以单一 Agent Plugin 的形式分发，同时提供离线 CLI。Plugin 名为 `agent-skills`；npm 包 `@koco-co/skills` 提供 `sk`、`skill`、`skills` 三个命令，内置全部 15 个 Skill 的只读快照，无需联网即可安装、更新与卸载。
+本仓库是由个人维护的 Agent Skills 合集，以单一 Agent Plugin 的形式分发，同时提供离线 CLI。Plugin 名为 `agent-skills`；npm 包 `@koco-co/skills` 提供 `sk`、`skill`、`skills` 三个命令，内置全部 16 个 Skill 的只读快照，无需联网即可安装、更新与卸载。
 
 Skill 来源分为三类：
 
 - **本地自建**：直接维护在 `skills/<group>/<name>/`，无需登记到 `sources.json`：
-  - `develop/`：`git-dev-workflow`、`repo-health-check`
+  - `develop/`：`git-dev-workflow`、`markitdown`、`repo-health-check`
   - `other/`：`grill-me`
   - `private/`：`kaf-ebook`
 - **随仓分发第三方**：`gemini-app`（`skills/private/gemini-app/`），由外部归档解压收录，直接维护；来源与许可证见 `THIRD_PARTY_NOTICES.md`。
@@ -33,7 +33,7 @@ skills/
 - `skills/` 根目录允许保留索引文件 `skills/README.md`（仅作仓库浏览，不进入 CLI 快照或 `dist` 扁平产物），其余非目录文件会被校验拒绝。
 - 单 Skill 路径为 `skills/<group>/<name>/SKILL.md`；整包内每个 Skill 为 `skills/<bundle>/<name>/SKILL.md`。
 - Skill 名称全局唯一，`SKILL.md` frontmatter 的 `name` 与目录名一致（上游同步时自动归一为目录名）。
-- 全新克隆应恰有 15 个受跟踪 Skill；本机额外私有 Skill 仅存在于 `skills/private/` 中并被 `.gitignore` 忽略。
+- 全新克隆应恰有 16 个受跟踪 Skill；本机额外私有 Skill 仅存在于 `skills/private/` 中并被 `.gitignore` 忽略。
 
 以下生成内容不应手动编辑：
 
