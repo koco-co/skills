@@ -521,6 +521,40 @@ test('PTY: single-flow `sk install claude` opens preview directly; q cancels (13
   assert.ok(existsSync(path.join(sbOk.project, '.claude', 'skills', skill.name, 'SKILL.md')));
 });
 
+test('PTY: install-skills opens full description drawer with d and closes with Esc before going back', (t) => {
+  if (PTY_UNAVAILABLE) {
+    t.skip(PTY_UNAVAILABLE);
+    return;
+  }
+  const sb = createSandbox(t, 'sk-pty-detail-drawer-');
+  const firstSkill = SNAPSHOT.skills[0];
+  assert.ok(firstSkill, 'snapshot has at least one skill');
+  const steps = [
+    { wait: '@koco-co/skills', send: '1' },
+    { wait: 'Install skills — Select scope', send: '\r' },
+    { wait: 'Install skills — Select skills' },
+    { wait: 'd detail', send: '\x1b[B' },
+    // Move down from first group header to first skill row, then press d to open drawer.
+    { send: 'd' },
+    { wait: 'd/Esc close' },
+    { wait: `[${firstSkill.group}] ${firstSkill.name}` },
+    // First Esc closes the drawer without leaving install-skills.
+    { send: '\x1b' },
+    { wait: 'd detail' },
+    // Second Esc returns to install-scope; third Esc returns to main menu; q quits.
+    { send: '\x1b' },
+    { wait: 'Install skills — Select scope', send: '\x1b' },
+    { wait: '@koco-co/skills', send: 'q' },
+  ];
+  const run = runPty(t, sb, [], steps, { name: 'detail-drawer', cols: 120, rows: 32 });
+  if (!run) return;
+  assert.equal(run.exitCode, 0);
+  const plainLog = run.log.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
+  assert.ok(plainLog.includes('d/Esc close'), 'footer switches to d/Esc close while drawer is open');
+  assert.ok(plainLog.includes(`[${firstSkill.group}] ${firstSkill.name}`), 'drawer displays selected skill header');
+  assert.match(run.log, /\x1b\[\?1049l/, 'terminal restored after quitting');
+});
+
 test('PTY fixture sanity: real snapshot is loadable and has compatible skills to drive', () => {
   assert.ok(Array.isArray(SNAPSHOT.skills) && SNAPSHOT.skills.length > 0);
   assert.ok(EXPECTED_SELECTED > 0, 'at least one snapshot Skill is compatible with this platform');

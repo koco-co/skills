@@ -146,6 +146,7 @@ export type TuiState =
       selected: string[];
       filterText: string;
       filterActive: boolean;
+      detailOpen?: boolean;
       hint?: string;
     }
   | {
@@ -179,6 +180,7 @@ export type TuiState =
       selected: string[];
       filterText: string;
       filterActive: boolean;
+      detailOpen?: boolean;
       hint?: string;
     }
   | {
@@ -1155,6 +1157,7 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
             selected: choices.length > 0 ? [choices[0]!.skill.name] : [],
             filterText: '',
             filterActive: false,
+            detailOpen: false,
           },
         };
       }
@@ -1167,7 +1170,11 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
       if (key.name === 'char' && key.ch === '/') {
         return { state: { ...base, filterActive: true, cursor: 0 } };
       }
+      if (key.name === 'char' && (key.ch === 'd' || key.ch === 'D')) {
+        return { state: { ...base, detailOpen: !state.detailOpen } };
+      }
       if (key.name === 'escape') {
+        if (state.detailOpen) return { state: { ...base, detailOpen: false } };
         if (state.filterText !== '') return { state: { ...base, filterText: '', cursor: 0 } };
         return backToScope();
       }
@@ -1395,6 +1402,7 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
             selected: choices.map((choice) => choice.skill.name),
             filterText: '',
             filterActive: false,
+            detailOpen: false,
           },
         };
       }
@@ -1407,7 +1415,11 @@ export function reduceTui(state: TuiState, key: KeyEvent, ctx: TuiContext): TuiT
       if (key.name === 'char' && key.ch === '/') {
         return { state: { ...base, filterActive: true, cursor: 0 } };
       }
+      if (key.name === 'char' && (key.ch === 'd' || key.ch === 'D')) {
+        return { state: { ...base, detailOpen: !state.detailOpen } };
+      }
       if (key.name === 'escape') {
+        if (state.detailOpen) return { state: { ...base, detailOpen: false } };
         if (state.filterText !== '') return { state: { ...base, filterText: '', cursor: 0 } };
         return backToScope();
       }

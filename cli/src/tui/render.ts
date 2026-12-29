@@ -852,37 +852,50 @@ function uninstallSkillsScreen(
   ctx: TuiContext,
   colorEnabled: boolean,
 ): string[] {
-  const { width } = measured(ctx);
+  const { width, rows: termRows } = measured(ctx);
   const env = envForScope(ctx, state.scope);
   const rootMeta = state.scope === 'project' ? `root: ${env.cwd}` : 'root: ~';
   const allChoices = uninstallChoices(ctx, state.scope);
+  const visible = visibleUninstallChoices(state, ctx);
+  const cursor = Math.min(state.cursor, Math.max(0, visible.length - 1));
+  let maxName = 10;
+  let maxLocs = displayWidth('Installed in');
+  for (const choice of visible) {
+    maxName = Math.max(maxName, displayWidth(choice.skill.name));
+    maxLocs = Math.max(maxLocs, displayWidth(choice.installedKinds.map(shortLocationLabel).join(' ')));
+  }
+  const nameW = Math.max(10, Math.min(maxName, Math.max(10, Math.floor(width * 0.4))));
+  const locW = Math.max(12, Math.min(maxLocs, Math.max(12, width - 10 - nameW - 2)));
+  const tableWidth = 6 + nameW + 2 + locW;
   const header = headerBlock(
     'Uninstall skills — Select skills',
     [
       `Step 2/4 · Scope: ${SCOPE_LABELS[state.scope]} · ${rootMeta}`,
-      'Sorted by name · Space toggle · a/n all/none · / filter · Tab scope · Enter next',
+      'Sorted by name · Space toggle · a/n all/none · d detail · / filter · Tab scope · Enter next',
     ],
     width,
+    tableWidth,
   );
-  const visible = visibleUninstallChoices(state, ctx);
-  const cursor = Math.min(state.cursor, Math.max(0, visible.length - 1));
   const top: string[] = [];
   if (state.hint !== undefined) top.push(`${INDENT}${theme.warning(state.hint)}`);
   if (state.filterActive || state.filterText !== '') top.push(filterLine(state.filterText, state.filterActive, width));
-  let maxName = 5;
-  for (const choice of visible) maxName = Math.max(maxName, displayWidth(choice.skill.name));
-  const nameW = Math.max(10, Math.min(maxName, Math.max(10, Math.floor(width * 0.4))));
+  if (visible.length > 0) {
+    const colHeader = `${INDENT}      ${padRight('Skill', nameW)}  ${padRight('Installed in', locW)}`;
+    top.push(colorEnabled ? theme.title(colHeader) : colHeader);
+  }
   const items = visible.map((choice, index) => {
     const isCursor = index === cursor;
     const selected = state.selected.includes(choice.skill.name);
     const box = selected ? '[x]' : '[ ]';
+    const nameCol = padRight(truncateText(choice.skill.name, nameW), nameW);
     const kinds = choice.installedKinds.map(shortLocationLabel).join(' ');
-    const plain = `${INDENT}${isCursor ? '>' : ' '} ${box} ${padRight(truncateText(choice.skill.name, nameW), nameW)}  ${kinds}`;
+    const kindsCol = padRight(truncateText(kinds, locW), locW);
+    const plain = `${INDENT}${isCursor ? '>' : ' '} ${box} ${nameCol}  ${kindsCol}`;
     if (isCursor) return theme.cursor(truncateAnsi(plain, width));
     if (!colorEnabled) return truncateAnsi(plain, width);
     const boxStyled = selected ? theme.selected(box) : theme.muted(box);
     return truncateAnsi(
-      `${INDENT}  ${boxStyled} ${theme.title(padRight(truncateText(choice.skill.name, nameW), nameW))}  ${theme.accent(kinds)}`,
+      `${INDENT}  ${boxStyled} ${theme.title(nameCol)}  ${theme.accent(kindsCol)}`,
       width,
     );
   });
@@ -896,10 +909,29 @@ function uninstallSkillsScreen(
   } else {
     body = [theme.muted(`${INDENT}No matching skills. Press Esc to clear filter.`)];
   }
-  const bottom = [`${INDENT}${theme.muted(`Selected ${state.selected.length} / ${allChoices.length} skill(s)${state.selected.length === 0 ? ' (select at least 1)' : ''}`)}`];
+  const bottom: string[] = [];
+  const current = visible[cursor];
+  if (state.detailOpen && current) {
+    const kinds = current.installedKinds.map(shortLocationLabel).join(' ');
+    const detailTitle = colorEnabled
+      ? `${INDENT}${theme.muted(`[${current.skill.group}] `)}${theme.title(current.skill.name)}  ${theme.accent(`(${kinds})`)}`
+      : `${INDENT}[${current.skill.group}] ${current.skill.name}  (${kinds})`;
+    bottom.push(
+      ...detailDrawerLines({
+        title: detailTitle,
+        description: current.skill.description ?? '',
+        width,
+        rows: termRows,
+        ruleWidth: tableWidth,
+      }),
+    );
+  }
+  bottom.push(`${INDENT}${theme.muted(`Selected ${state.selected.length} / ${allChoices.length} skill(s)${state.selected.length === 0 ? ' (select at least 1)' : ''}`)}`);
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓ move', 'Space', 'a/n', '/ filter', 'Tab scope', 'Enter next', isSingleFlowEntry(state, ctx) ? 'Esc cancel' : 'Esc back'];
+    : state.detailOpen
+      ? ['↑↓ move', 'Space', 'a/n', 'd/Esc close', 'Tab scope', 'Enter next']
+      : ['↑↓ move', 'Space', 'a/n', 'd detail', '/ filter', 'Tab scope', 'Enter next', isSingleFlowEntry(state, ctx) ? 'Esc cancel' : 'Esc back'];
   return renderLayout({ header, top, items: body, cursor, bottom, footerParts }, ctx);
 }
 
@@ -1014,38 +1046,53 @@ function updateSkillsScreen(
   ctx: TuiContext,
   colorEnabled: boolean,
 ): string[] {
-  const { width } = measured(ctx);
+  const { width, rows: termRows } = measured(ctx);
   const env = envForScope(ctx, state.scope);
   const rootMeta = state.scope === 'project' ? `root: ${env.cwd}` : 'root: ~';
   const allChoices = updateChoices(ctx, state.scope);
+  const visible = visibleUpdateChoices(state, ctx);
+  const cursor = Math.min(state.cursor, Math.max(0, visible.length - 1));
+  let maxName = 10;
+  let maxDiff = displayWidth('Diff');
+  for (const choice of visible) {
+    maxName = Math.max(maxName, displayWidth(choice.skill.name));
+    maxDiff = Math.max(maxDiff, displayWidth(diffSummaryText(choice.counts) || 'content differs'));
+  }
+  const nameW = Math.max(10, Math.min(maxName, Math.max(10, Math.floor(width * 0.36))));
+  const locW = 16;
+  const diffW = Math.max(10, Math.min(maxDiff, Math.max(10, width - 10 - nameW - 2 - locW - 2)));
+  const tableWidth = 6 + nameW + 2 + locW + 2 + diffW;
   const header = headerBlock(
     'Update skills — Select skills',
     [
       `Step 2/3 · Scope: ${SCOPE_LABELS[state.scope]} · ${rootMeta}`,
-      'Sorted by name · only differing copies shown · Space toggle · a/n all/none · Tab scope',
+      'Sorted by name · only differing copies shown · Space toggle · a/n all/none · d detail · Tab scope',
     ],
     width,
+    tableWidth,
   );
-  const visible = visibleUpdateChoices(state, ctx);
-  const cursor = Math.min(state.cursor, Math.max(0, visible.length - 1));
   const top: string[] = [];
   if (state.hint !== undefined) top.push(`${INDENT}${theme.warning(state.hint)}`);
   if (state.filterActive || state.filterText !== '') top.push(filterLine(state.filterText, state.filterActive, width));
-  let maxName = 5;
-  for (const choice of visible) maxName = Math.max(maxName, displayWidth(choice.skill.name));
-  const nameW = Math.max(10, Math.min(maxName, Math.max(10, Math.floor(width * 0.36))));
+  if (visible.length > 0) {
+    const colHeader = `${INDENT}      ${padRight('Skill', nameW)}  ${padRight('Installed in', locW)}  ${padRight('Diff', diffW)}`;
+    top.push(colorEnabled ? theme.title(colHeader) : colHeader);
+  }
   const items = visible.map((choice, index) => {
     const isCursor = index === cursor;
     const selected = state.selected.includes(choice.skill.name);
     const box = selected ? '[x]' : '[ ]';
+    const nameCol = padRight(truncateText(choice.skill.name, nameW), nameW);
     const dirs = choice.dirs.map(shortLocationLabel).join(' ');
+    const dirsCol = padRight(truncateText(dirs, locW), locW);
     const detail = diffSummaryText(choice.counts) || 'content differs';
-    const plain = `${INDENT}${isCursor ? '>' : ' '} ${box} ${padRight(truncateText(choice.skill.name, nameW), nameW)}  ${padRight(dirs, 16)} ${detail}`;
+    const detailCol = padRight(truncateText(detail, diffW), diffW);
+    const plain = `${INDENT}${isCursor ? '>' : ' '} ${box} ${nameCol}  ${dirsCol}  ${detailCol}`;
     if (isCursor) return theme.cursor(truncateAnsi(plain, width));
     if (!colorEnabled) return truncateAnsi(plain, width);
     const boxStyled = selected ? theme.selected(box) : theme.muted(box);
     return truncateAnsi(
-      `${INDENT}  ${boxStyled} ${theme.title(padRight(truncateText(choice.skill.name, nameW), nameW))}  ${theme.accent(padRight(dirs, 16))} ${theme.warning(detail)}`,
+      `${INDENT}  ${boxStyled} ${theme.title(nameCol)}  ${theme.accent(dirsCol)}  ${theme.warning(detailCol)}`,
       width,
     );
   });
@@ -1060,13 +1107,31 @@ function updateSkillsScreen(
     body = [theme.muted(`${INDENT}No matching skills. Press Esc to clear filter.`)];
   }
   const bottom: string[] = [];
+  const current = visible[cursor];
+  if (state.detailOpen && current) {
+    const detail = diffSummaryText(current.counts) || 'content differs';
+    const detailTitle = colorEnabled
+      ? `${INDENT}${theme.muted(`[${current.skill.group}] `)}${theme.title(current.skill.name)}  ${theme.warning(`(${detail})`)}`
+      : `${INDENT}[${current.skill.group}] ${current.skill.name}  (${detail})`;
+    bottom.push(
+      ...detailDrawerLines({
+        title: detailTitle,
+        description: current.skill.description ?? '',
+        width,
+        rows: termRows,
+        ruleWidth: tableWidth,
+      }),
+    );
+  }
   if (allChoices.length > 0) {
     bottom.push(`${INDENT}${theme.warning('[!] Updating overwrites local changes')}`);
   }
   bottom.push(`${INDENT}${theme.muted(`Selected ${state.selected.length} / ${allChoices.length} differing skill(s)${state.selected.length === 0 ? ' (select at least 1)' : ''}`)}`);
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓ move', 'Space', 'a/n', '/ filter', 'Tab scope', 'Enter preview', isSingleFlowEntry(state, ctx) ? 'Esc cancel' : 'Esc back'];
+    : state.detailOpen
+      ? ['↑↓ move', 'Space', 'a/n', 'd/Esc close', 'Tab scope', 'Enter preview']
+      : ['↑↓ move', 'Space', 'a/n', 'd detail', '/ filter', 'Tab scope', 'Enter preview', isSingleFlowEntry(state, ctx) ? 'Esc cancel' : 'Esc back'];
   return renderLayout({ header, top, items: body, cursor, bottom, footerParts }, ctx);
 }
 
@@ -1253,7 +1318,7 @@ const TUI_SHORTCUTS: string[] = [
   '  ↑/↓ or k/j     Move cursor (wraps around menus and lists)',
   '  Space          Toggle item (group header toggles entire group; [*] is locked)',
   '  a / n          Select all / none (locked items unchanged)',
-  '  d              Toggle full description drawer (install skills / list)',
+  '  d              Toggle full description drawer (skill lists)',
   '  /              Filter list (letters do not trigger shortcuts; Esc clears)',
   '  Enter          Confirm / next / install from list',
   '  q / Esc        Go back (exits on main menu)',

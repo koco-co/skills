@@ -1,6 +1,6 @@
 {
   "name": "@koco-co/skills",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "离线可用的 Agent Skills 合集 CLI（sk / skill / skills）与内置快照",
   "license": "MIT",
   "type": "module",

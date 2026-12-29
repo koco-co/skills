@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const CLI_NAME = '@koco-co/skills';
-export const FALLBACK_VERSION = '0.2.0';
+export const FALLBACK_VERSION = '0.2.1';
 
 /** Read the CLI version from the package manifest that owns dist/cli.js (fallback to constant). */
 export function readCliVersion(): string {
