@@ -192,7 +192,7 @@ test('loadArchive fetches locked archive URLs and surfaces HTTP errors after ret
     return new Response(tgz, { status: 200 });
   });
 
-  const archive = await loadArchive('owner/repo', VALID_SHA_A);
+  const archive = await loadArchive('owner/repo', VALID_SHA_A, { retryDelayMs: 0 });
   assert.equal(archive.root, 'repo-sha');
   assert.deepEqual(calls, [
     `https://codeload.github.com/owner/repo/tar.gz/${VALID_SHA_A}`,
@@ -200,7 +200,10 @@ test('loadArchive fetches locked archive URLs and surfaces HTTP errors after ret
   ]);
 
   mockFetch(t, async () => new Response('missing', { status: 404, statusText: 'Not Found' }));
-  await assert.rejects(() => loadArchive('owner/repo', VALID_SHA_B), /已重试 3 次.*404/);
+  await assert.rejects(
+    () => loadArchive('owner/repo', VALID_SHA_B, { retryDelayMs: 0 }),
+    /已重试 3 次.*404/,
+  );
 });
 
 test('listBundleSkillNames scans valid sorted skills, skips metadata/helpers and rejects invalid entries', () => {

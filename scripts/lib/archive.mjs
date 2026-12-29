@@ -7,7 +7,7 @@ function fail(message) {
   throw new Error(message);
 }
 
-async function fetchBuffer(url) {
+async function fetchBuffer(url, { retryDelayMs = 1000 } = {}) {
   let lastError;
 
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -22,8 +22,8 @@ async function fetchBuffer(url) {
       return Buffer.from(await response.arrayBuffer());
     } catch (error) {
       lastError = error;
-      if (attempt < 3) {
-        await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+      if (attempt < 3 && retryDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * retryDelayMs));
       }
     }
   }
@@ -201,9 +201,9 @@ export function parseArchive(buffer) {
 /**
  * 拉取并解析指定 GitHub 仓库锁定 commit 的 tar.gz 归档。
  */
-export async function loadArchive(repo, ref) {
+export async function loadArchive(repo, ref, options = {}) {
   const url = `https://codeload.github.com/${repo}/tar.gz/${ref}`;
-  const buffer = await fetchBuffer(url);
+  const buffer = await fetchBuffer(url, options);
   try {
     return parseArchive(buffer);
   } catch (error) {
