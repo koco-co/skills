@@ -89,7 +89,7 @@ function itemLine(item: PlanItem, result: ResultItem | undefined, dryRun: boolea
   if (result) {
     switch (result.action) {
       case 'installed':
-        marker = dryRun ? '+' : '+';
+        marker = '+';
         details.push(dryRun ? '将安装' : '已安装');
         if (item.overwrite) details.push('覆盖');
         break;
@@ -223,7 +223,7 @@ export function formatReportText(report: ExecutionReport): string {
   if (report.dryRun) {
     const parts: string[] = [];
     if (report.command === 'install') {
-      parts.push(`将安装 ${summary.installed}`);
+      parts.push(`将安装 ${planSummary.newCount}`);
       if (planSummary.overwriteCount > 0) parts.push(`覆盖 ${planSummary.overwriteCount}`);
     } else if (report.command === 'update') {
       parts.push(`将更新 ${summary.updated}`);

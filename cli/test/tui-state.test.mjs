@@ -639,18 +639,20 @@ test('renderTui shows [x]/[ ] boxes, [*] locked agents, ANSI only when color is 
 });
 
 test('layout hides the banner below 60 columns, truncates long lines and keeps every line within the terminal width', (t) => {
-  // Wide main menu: banner + description line.
+  // Wide main menu: ASCII banner + version/count line.
   const wide = makeCtx(t, { columns: 80, rows: 24 });
   const wideText = renderTui(initialTuiState(), wide.ctx, { color: false }).join('\n');
-  assert.match(wideText, /AGENT SKILLS  ·  sk v0\.1\.0/);
+  assert.match(wideText, /@koco-co\/skills/);
+  assert.match(wideText, /v0\.1\.0/);
   assert.match(wideText, /内置 15 个 Skill/);
+  assert.match(wideText, /\/ ___\|/);
 
-  // Narrow main menu: compact title, no banner/description, all lines fit.
+  // Narrow main menu: compact title, no ASCII banner or count subtitle, all lines fit.
   const narrow = makeCtx(t, { columns: 50, rows: 24 });
   const narrowLines = renderTui(initialTuiState(), narrow.ctx, { color: false });
   const narrowText = narrowLines.join('\n');
-  assert.match(narrowText, /Agent Skills  ·  sk v0\.1\.0/);
-  assert.ok(!narrowText.includes('AGENT SKILLS'));
+  assert.match(narrowText, /@koco-co\/skills  v0\.1\.0/);
+  assert.ok(!narrowText.includes('/ ___|'));
   assert.ok(!narrowText.includes('内置 15 个 Skill'));
   for (const line of narrowLines) {
     assert.ok(displayWidth(stripAnsi(line)) <= 50, `line wider than 50 columns: ${JSON.stringify(line)}`);
@@ -727,7 +729,8 @@ test('list screen supports filtering and Tab scope switching; empty project/glob
   assert.equal(state.kind, 'list');
   assert.equal(state.scope, 'project');
   const projectText = stripAnsi(renderTui(state, ctx, { color: false }).join('\n'));
-  assert.match(projectText, /已安装|缺失|已装|最新/);
+  assert.match(projectText, /\byes\b/);
+  assert.match(projectText, /最新/);
   assert.match(projectText, /skill-01/);
 
   // Tab switches to global scope (nothing installed there).

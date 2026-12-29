@@ -368,7 +368,6 @@ export function summarizePlan(plan: Plan): PlanSummary {
     } else if (item.action === 'skip') {
       if (item.skippedConflict) {
         skippedConflictCount++;
-        if (item.status === 'differs') overwriteCount += 0;
       } else if (item.skipReason === 'already-current') {
         sameSkipCount++;
       }

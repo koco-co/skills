@@ -756,6 +756,10 @@ test('self-update detection covers npx, npm/pnpm/yarn/bun global, local and unkn
   assert.equal(executed.executed, true);
   assert.equal(executed.exitCode, 0);
   assert.match(executed.message, /已执行/);
+  const failed = buildSelfReport(npmGlobal, { dryRun: false, execute: true, exitCode: 1 });
+  assert.equal(failed.executed, true);
+  assert.equal(failed.exitCode, 1);
+  assert.match(failed.message, /升级命令失败/);
   const unsupported = buildSelfReport(npx, { dryRun: false, execute: false });
   assert.equal(unsupported.executed, false);
   assert.match(unsupported.message, /npx @koco-co\/skills@latest/);

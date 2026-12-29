@@ -228,8 +228,7 @@ export async function copySnapshotEntries(
     const target = path.join(destRoot, ...entry.rel.split('/'));
     await mkdir(path.dirname(target), { recursive: true });
     await copyFile(entry.abs, target);
-    const exec = checkExec ? entry.exec : entry.exec;
-    await chmod(target, exec ? 0o755 : 0o644);
+    await chmod(target, entry.exec ? 0o755 : 0o644);
     await options.onFile?.(entry.rel, index, files.length);
   }
 }

@@ -137,7 +137,7 @@ export async function runTui(runtime: Runtime): Promise<number> {
               entry.copyText = undefined;
             } else if (event.type === 'copy') {
               entry.state = 'working';
-              entry.copyText = `复制 ${event.index + 1}/${event.total}`;
+              entry.copyText = `复制 ${event.index}/${event.total}`;
             } else if (event.type === 'item-finish') {
               entry.result = event.result;
               entry.copyText = undefined;

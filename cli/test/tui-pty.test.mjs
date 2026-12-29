@@ -144,7 +144,7 @@ function runPty(t, sb, args, steps, options = {}) {
 test('PTY: install flow walks main -> scope -> skills -> agents -> preview -> execute -> result -> main and exits cleanly with q', (t) => {
   const sb = createSandbox(t, 'sk-pty-install-');
   const steps = [
-    { wait: 'AGENT SKILLS' },
+    { wait: '@koco-co/skills' },
     { wait: '安装 Skill', send: '\r' },
     { wait: '安装 Skill — 选择作用域', send: '\r' },
     { wait: '安装 Skill — 选择 Skill' },
@@ -159,7 +159,7 @@ test('PTY: install flow walks main -> scope -> skills -> agents -> preview -> ex
     { wait: '安装预览', send: 'y' },
     { wait: '安装完成' },
     { wait: 'Enter 返回主菜单', send: '\r' },
-    { wait: 'AGENT SKILLS', send: 'q' },
+    { wait: '@koco-co/skills', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'install' });
   if (!run) return;
@@ -203,7 +203,8 @@ test('PTY: install flow walks main -> scope -> skills -> agents -> preview -> ex
   // not enough. The final alternate-screen frame must still show the menu.
   const visibleScreens = renderAltScreens(run.log, { cols: 80, rows: 24 });
   const visibleMain = visibleScreens.at(-1) ?? '';
-  assert.match(visibleMain, /AGENT SKILLS/, 'main menu banner is visible in the rendered screen');
+  assert.match(visibleMain, /@koco-co\/skills/, 'main menu banner is visible in the rendered screen');
+  assert.match(visibleMain, /\/ ___\|/, 'ASCII banner is visible in the rendered screen');
   assert.match(visibleMain, /安装 Skill/, 'main menu items are visible in the rendered screen');
   assert.match(visibleMain, /退出/, 'main menu quit item is visible in the rendered screen');
 });
@@ -234,9 +235,10 @@ test('PTY: update flow lists modified installs with a warning, preview returns o
   writeFileSync(installed, `${snapshotSkill}\nlocal modification before update\n`);
 
   const steps = [
-    { wait: 'AGENT SKILLS' },
+    { wait: '@koco-co/skills' },
     { wait: '更新 Skill', send: '3' },
-    { wait: '更新 Skill — 选择作用域', send: '\r' },
+    { wait: '更新 Skill — 选择作用域' },
+    { wait: '步骤 1/3', send: '\r' },
     { wait: '更新 Skill — 选择要更新的 Skill' },
     { wait: '更新会覆盖本地修改' },
     { wait: `已选 1 / 1 个有差异的 Skill`, send: '\r' },
@@ -246,7 +248,7 @@ test('PTY: update flow lists modified installs with a warning, preview returns o
     { wait: '更新预览', send: 'y' },
     { wait: '更新完成' },
     { wait: 'Enter 返回主菜单', send: '\r' },
-    { wait: 'AGENT SKILLS', send: 'q' },
+    { wait: '@koco-co/skills', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'update', cwd: sb.project });
   if (!run) return;
@@ -281,7 +283,7 @@ test('PTY: uninstall extra confirmation defaults to No (Enter returns to preview
   writeFileSync(installedFile, modifiedContent);
 
   const steps = [
-    { wait: 'AGENT SKILLS' },
+    { wait: '@koco-co/skills' },
     { send: '2' },
     { wait: '卸载 Skill — 选择作用域', send: '\r' },
     { wait: '卸载 Skill — 选择要卸载的 Skill', send: '\r' },
@@ -328,7 +330,7 @@ test('PTY: uninstall extra confirmation with Y deletes the modified Skill, shows
   writeFileSync(installedFile, `${readFileSync(installedFile, 'utf8')}\nlocal change before delete\n`);
 
   const steps = [
-    { wait: 'AGENT SKILLS' },
+    { wait: '@koco-co/skills' },
     { send: '2' },
     { wait: '卸载 Skill — 选择作用域', send: '\r' },
     { wait: '卸载 Skill — 选择要卸载的 Skill', send: '\r' },
@@ -339,7 +341,7 @@ test('PTY: uninstall extra confirmation with Y deletes the modified Skill, shows
     { wait: '确认删除? [y/N]', send: 'Y' },
     { wait: '卸载完成' },
     { wait: 'Enter 返回主菜单', send: '\r' },
-    { wait: 'AGENT SKILLS', send: 'q' },
+    { wait: '@koco-co/skills', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'uninstall-confirm', cwd: sb.project });
   if (!run) return;
@@ -360,7 +362,7 @@ test('PTY: --no-color and NO_COLOR suppress SGR colors while control sequences s
   }
   const sb = createSandbox(t, 'sk-pty-nocolor-');
   const steps = [
-    { wait: 'AGENT SKILLS' },
+    { wait: '@koco-co/skills' },
     { wait: '安装 Skill', send: 'q' },
   ];
   const run = runPty(t, sb, ['--no-color'], steps, { name: 'no-color-flag', env: {} });
@@ -383,14 +385,14 @@ test('PTY: narrow 50-column terminal shows the compact title without the banner 
   }
   const sb = createSandbox(t, 'sk-pty-narrow-');
   const steps = [
-    { wait: 'Agent Skills  ·  sk v0.1.0' },
+    { wait: '@koco-co/skills  v0.1.0' },
     { wait: '安装 Skill', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'narrow', cols: 50, rows: 24 });
   if (!run) return;
   assert.equal(run.exitCode, 0);
-  assert.ok(run.log.includes('Agent Skills  ·  sk v0.1.0'), 'compact title rendered');
-  assert.ok(!run.log.includes('AGENT SKILLS'), 'full banner hidden below 60 columns');
+  assert.ok(run.log.includes('@koco-co/skills  v0.1.0'), 'compact title rendered');
+  assert.ok(!run.log.includes('/ ___|'), 'ASCII banner hidden below 60 columns');
   assert.ok(!run.log.includes('内置 15 个 Skill'), 'banner subtitle hidden below 60 columns');
 });
 
@@ -401,7 +403,7 @@ test('PTY: arrow keys, j/k navigation and Esc/q return keys work in the real ter
   }
   const sb = createSandbox(t, 'sk-pty-keys-');
   const steps = [
-    { wait: 'AGENT SKILLS' },
+    { wait: '@koco-co/skills' },
     // Move down twice with j to reach the update row (index 2), then up with arrow key to index 1.
     { send: 'j' },
     { send: 'j' },
@@ -410,9 +412,9 @@ test('PTY: arrow keys, j/k navigation and Esc/q return keys work in the real ter
     { wait: '卸载 Skill' },
     { send: '\r' },
     { wait: '卸载 Skill — 选择作用域', send: '\x1b' },
-    { wait: 'AGENT SKILLS', send: '5' },
+    { wait: '@koco-co/skills', send: '5' },
     { wait: '帮助', send: 'q' },
-    { wait: 'AGENT SKILLS', send: '\x03' },
+    { wait: '@koco-co/skills', send: '\x03' },
   ];
   // Note: Enter on index 1 opens uninstall; Esc returns to main. Then 5 opens help; q returns; Ctrl+C exits 130.
   const run = runPty(t, sb, [], steps, { name: 'keys' });
@@ -433,17 +435,17 @@ test('PTY: version (6) and installed list (4) screens render in the real TUI and
   }
   const sb = createSandbox(t, 'sk-pty-version-list-');
   const steps = [
-    { wait: 'AGENT SKILLS' },
+    { wait: '@koco-co/skills' },
     { send: '6' },
     { wait: '版本信息' },
     { wait: `Skill 数量: ${TOTAL_SKILLS} 个` },
     { wait: 'CLI 版本: 0.1.0' },
     { wait: '三个命令别名指向同一入口', send: 'q' },
-    { wait: 'AGENT SKILLS', send: '4' },
+    { wait: '@koco-co/skills', send: '4' },
     { wait: '尚无已安装的 Skill' },
     { wait: '查看已安装' },
     { send: 'q' },
-    { wait: 'AGENT SKILLS', send: 'q' },
+    { wait: '@koco-co/skills', send: 'q' },
   ];
   const run = runPty(t, sb, [], steps, { name: 'version-list' });
   if (!run) return;
@@ -464,7 +466,7 @@ test('PTY: TUI ends cleanly with exit code 130 and restored terminal on Ctrl+C',
   // Ctrl+C is delivered as a raw byte by the PTY driver; a real SIGINT is covered by the
   // interrupt unit/integration tests for the non-TUI path. Here verify Ctrl+C from main menu.
   const sb = createSandbox(t, 'sk-pty-ctrl-c-');
-  const steps = [{ wait: 'AGENT SKILLS' }, { send: '\x03' }];
+  const steps = [{ wait: '@koco-co/skills' }, { send: '\x03' }];
   const run = runPty(t, sb, [], steps, { name: 'ctrl-c-main' });
   if (!run) return;
   assert.equal(run.exitCode, 130);

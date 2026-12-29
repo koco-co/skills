@@ -128,23 +128,23 @@ export async function promptConflicts(plan: Plan): Promise<'cancelled' | 'resolv
       applySkip(item);
       continue;
     }
-    const invalid = item.conflictCode === 'E_INVALID_TARGET';
-    if (overwriteAll && !invalid) {
+    const canOverwrite =
+      plan.command === 'install' && item.status === 'differs' && item.conflictCode === 'E_CONFLICT';
+    if (overwriteAll && canOverwrite) {
       item.action = 'install';
       item.overwrite = true;
-      
       continue;
     }
-    const choices: { name: string; value: string }[] = invalid
+    const choices: { name: string; value: string }[] = canOverwrite
       ? [
           { name: '跳过此项（保留原样）', value: 'skip' },
+          { name: '覆盖此项', value: 'overwrite' },
+          { name: '覆盖全部可覆盖冲突', value: 'overwrite-all' },
           { name: '跳过全部冲突项', value: 'skip-all' },
           { name: `取消本次${label}`, value: 'cancel' },
         ]
       : [
           { name: '跳过此项（保留原样）', value: 'skip' },
-          { name: '覆盖此项', value: 'overwrite' },
-          { name: '覆盖全部可覆盖冲突', value: 'overwrite-all' },
           { name: '跳过全部冲突项', value: 'skip-all' },
           { name: `取消本次${label}`, value: 'cancel' },
         ];
@@ -156,15 +156,13 @@ export async function promptConflicts(plan: Plan): Promise<'cancelled' | 'resolv
     );
     if (answer === 'cancel') return 'cancelled';
     if (answer === 'skip') applySkip(item);
-    else if (answer === 'overwrite') {
+    else if (answer === 'overwrite' && canOverwrite) {
       item.action = 'install';
       item.overwrite = true;
-      
-    } else if (answer === 'overwrite-all') {
+    } else if (answer === 'overwrite-all' && canOverwrite) {
       overwriteAll = true;
       item.action = 'install';
       item.overwrite = true;
-      
     } else if (answer === 'skip-all') {
       skipAll = true;
       applySkip(item);

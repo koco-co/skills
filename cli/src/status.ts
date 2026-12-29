@@ -78,6 +78,7 @@ export function invalidReasonText(reason: string | undefined): string {
 
 export function diffSummaryText(counts: { added: number; modified: number; removed: number } | undefined): string {
   if (!counts) return '';
+  if (counts.added === 0 && counts.modified === 0 && counts.removed === 0) return '目录结构有差异';
   return `改 ${counts.modified}  增 ${counts.added}  删 ${counts.removed}`;
 }
 

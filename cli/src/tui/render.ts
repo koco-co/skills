@@ -12,10 +12,10 @@ import {
   xdgConfigHomeOf,
 } from '../agents.js';
 import { summarizeResults } from '../executor.js';
-import { rootHelp } from '../help.js';
+import { BANNER_LINES, MENU_ITEMS, rootHelp } from '../help.js';
 import { formatErrorLine, scopeLabel } from '../output.js';
 import { summarizePlan } from '../plan.js';
-import { diffSummaryText } from '../status.js';
+import { diffSummaryText, invalidReasonText } from '../status.js';
 import { theme } from '../style.js';
 import type { ExecutionReport } from '../executor.js';
 import type {
@@ -56,24 +56,14 @@ import { displayWidth, padRight, truncateAnsi, truncateText, wrapText } from './
 
 const INDENT = '  ';
 
-const MAIN_MENU_ITEMS: Record<MainMenuAction, { label: string; desc: string }> = {
-  install: { label: '安装 Skill', desc: '选择 Agent 并安装内置 Skill' },
-  uninstall: { label: '卸载 Skill', desc: '移除当前项目中已安装的 Skill' },
-  update: { label: '更新 Skill', desc: '将已安装的 Skill 更新为内置最新版本' },
-  list: { label: '查看已安装', desc: '按 Agent 目录查看当前安装状态' },
-  help: { label: '帮助', desc: '快捷键、菜单说明与命令示例' },
-  version: { label: '版本', desc: '查看 CLI 与内置快照信息' },
-  quit: { label: '退出', desc: '退出交互界面' },
-};
-
-const MAIN_MENU_DIGIT: Record<MainMenuAction, string> = {
-  install: '1',
-  uninstall: '2',
-  update: '3',
-  list: '4',
-  help: '5',
-  version: '6',
-  quit: '0',
+const MENU_ACTION_BY_ID: Record<(typeof MENU_ITEMS)[number]['id'], MainMenuAction> = {
+  install: 'install',
+  uninstall: 'uninstall',
+  update: 'update',
+  installed: 'list',
+  help: 'help',
+  version: 'version',
+  exit: 'quit',
 };
 
 const AGENT_NOTES: Record<AgentId, string> = {
@@ -96,7 +86,7 @@ function shortLocationLabel(kind: LocationKind): string {
     case 'gemini':
       return '.gemini';
     case 'opencode':
-      return 'opencode';
+      return '.opencode';
   }
 }
 
@@ -234,7 +224,7 @@ function planLinePlain(item: PlanItem, cursor: boolean, nameW: number, dirW: num
     case 'remove':
       marker = '-';
       detail = item.requiresExtraConfirm
-        ? `删除（内容已修改：${diffSummaryText(item.counts) ?? '有差异'}）`
+        ? `删除（内容已修改：${diffSummaryText(item.counts) || '有差异'}）`
         : '删除（内容一致）';
       break;
     case 'skip':
@@ -303,7 +293,9 @@ function planSummaryLines(plan: Plan, colorEnabled: boolean, width: number): str
   const lines: string[] = [];
   if (plan.command === 'install') {
     const skills = new Set(plan.items.map((item) => item.skill)).size;
-    lines.push(`${INDENT}合计: ${skills} 个 Skill x ${plan.locations.length} 个目录 = ${plan.items.length} 项写入`);
+    lines.push(
+      `${INDENT}合计: ${skills} 个 Skill x ${plan.locations.length} 个目录 = ${plan.items.length} 项（需写入 ${summary.actionableCount} 项）`,
+    );
     const parts = [`新增 ${summary.newCount}`, `相同跳过 ${summary.sameSkipCount}`];
     if (summary.overwriteCount > 0) parts.push(`覆盖 ${summary.overwriteCount}`);
     parts.push(`冲突 ${summary.conflictCount}`);
@@ -426,7 +418,11 @@ function planPreviewScreen(
   const title = isInstall ? '安装预览' : isUpdate ? '更新预览' : '卸载预览';
   const header = headerBlock(
     title,
-    [scopeMeta(plan.scope, ctx), isUninstall ? '步骤 4/4 · 确认删除' : '步骤 4/4 · 预览与确认', dirsMeta(plan, ctx)],
+    [
+      scopeMeta(plan.scope, ctx),
+      isUninstall ? '步骤 4/4 · 确认删除' : isUpdate ? '步骤 3/3 · 预览与确认' : '步骤 4/4 · 预览与确认',
+      dirsMeta(plan, ctx),
+    ],
     width,
   );
   let bodyItems: string[];
@@ -504,8 +500,8 @@ function conflictScreen(
     if (state.kind === 'install-conflict' && item) {
       const statusText =
         item.status === 'differs'
-          ? `有差异（${diffSummaryText(item.counts) ?? '内容不同'}）`
-          : `无效（${item.status === 'invalid' ? '目标不是有效目录' : '目标不可覆盖'}）`;
+          ? `有差异（${diffSummaryText(item.counts) || '内容不同'}）`
+          : `无效（${invalidReasonText(item.invalidReason)}）`;
       top.push(theme.muted(`${INDENT}当前状态: ${statusText}`));
     }
     top.push('');
@@ -547,7 +543,7 @@ function uninstallExtraScreen(
   const cursor = Math.min(state.cursor, Math.max(0, extras.length - 1));
   const items = extras.map((item, index) => {
     const isCursor = index === cursor;
-    const plain = `${INDENT}${isCursor ? '>' : ' '} - ${item.dirDisplay}/${item.skill}  （${diffSummaryText(item.counts) ?? '内容有差异'}）`;
+    const plain = `${INDENT}${isCursor ? '>' : ' '} - ${item.dirDisplay}/${item.skill}  （${diffSummaryText(item.counts) || '内容有差异'}）`;
     if (!colorEnabled) return plain;
     return isCursor ? theme.cursor(plain) : plain;
   });
@@ -576,9 +572,10 @@ function scopeScreen(
 ): string[] {
   const { width } = measured(ctx);
   const kindLabel = state.kind === 'install-scope' ? '安装 Skill' : state.kind === 'uninstall-scope' ? '卸载 Skill' : '更新 Skill';
+  const totalSteps = state.kind === 'update-scope' ? 3 : 4;
   const header = headerBlock(
     `${kindLabel} — 选择作用域`,
-    ['步骤 1/4 · 选择作用域', '项目级以当前目录为根；全局级以用户主目录为根。'],
+    [`步骤 1/${totalSteps} · 选择作用域`, '项目级以当前目录为根；全局级以用户主目录为根。'],
     width,
   );
   const scopes: Scope[] = ['project', 'global'];
@@ -826,7 +823,9 @@ function uninstallLocationsScreen(
     const isCursor = index === cursor;
     const selected = state.selectedKinds.includes(kind);
     const box = selected ? '[x]' : '[ ]';
-    const label = padRight(LOCATION_LABELS[kind], 16);
+    const rawLabel = displayPath(resolveLocationDir(kind, env), env) || LOCATION_LABELS[kind];
+    const labelW = Math.max(16, ...kinds.map((k) => displayWidth(displayPath(resolveLocationDir(k, env), env) || LOCATION_LABELS[k])));
+    const label = padRight(rawLabel, Math.min(labelW, Math.max(16, width - 28)));
     const impact = `影响 ${locationImpact(kind)}`;
     const plain = `${INDENT}${isCursor ? '>' : ' '} ${box} ${label}  ${impact}`;
     if (isCursor) return theme.cursor(truncateAnsi(plain, width));
@@ -860,35 +859,38 @@ function mainScreen(state: Extract<TuiState, { kind: 'main' }>, ctx: TuiContext)
   const lines: string[] = [];
   const skillCount = ctx.snapshot.skills.length;
   if (width >= 60) {
+    for (const bannerLine of BANNER_LINES) {
+      lines.push(theme.accent(bannerLine));
+    }
     lines.push('');
-    lines.push(theme.accent(`${INDENT}AGENT SKILLS  ·  ${ctx.cliName} v${ctx.version}`));
+    lines.push(`${INDENT}${theme.title('@koco-co/skills')}  ${theme.muted(`v${ctx.version} · 内置 ${skillCount} 个 Skill`)}`);
     lines.push(hr(width));
-    lines.push(theme.muted(`${INDENT}内置 ${skillCount} 个 Skill · 离线可用 · 多 Agent 适配`));
-    lines.push('');
   } else {
     lines.push('');
-    lines.push(theme.accent(`${INDENT}Agent Skills  ·  ${ctx.cliName} v${ctx.version}`));
+    lines.push(`${INDENT}${theme.accent(`@koco-co/skills  v${ctx.version}`)}`);
     lines.push(hr(width));
   }
 
+  const orderedMenu = MAIN_MENU_ACTIONS.map(
+    (action) => MENU_ITEMS.find((entry) => MENU_ACTION_BY_ID[entry.id] === action)!,
+  );
   const labelWidth = Math.max(
-    ...MAIN_MENU_ACTIONS.map((action) => displayWidth(`${MAIN_MENU_DIGIT[action]}  ${MAIN_MENU_ITEMS[action].label}`)),
+    ...orderedMenu.map((item) => displayWidth(`${item.key}. ${item.label}`)),
   );
   const descWidth = width - 4 - labelWidth - 2;
-  const cursor = Math.min(state.cursor, MAIN_MENU_ACTIONS.length - 1);
-  MAIN_MENU_ACTIONS.forEach((action, index) => {
-    const item = MAIN_MENU_ITEMS[action];
-    const label = padRight(`${MAIN_MENU_DIGIT[action]}  ${item.label}`, labelWidth);
+  const cursor = Math.min(state.cursor, orderedMenu.length - 1);
+  orderedMenu.forEach((item, index) => {
+    const label = padRight(`${item.key}. ${item.label}`, labelWidth);
     const isCursor = index === cursor;
-    const desc = descWidth >= 6 ? truncateText(item.desc, descWidth) : '';
+    const desc = descWidth >= 6 && item.description ? truncateText(item.description, descWidth) : '';
     if (isCursor) {
       lines.push(theme.cursor(`${INDENT}> ${label}${desc ? `  ${desc}` : ''}`));
     } else {
       lines.push(`${INDENT}  ${label}${desc ? `  ${theme.muted(desc)}` : ''}`);
     }
   });
-  lines.push('');
-  const footer = footerLine(['↑↓/k/j 移动', 'Enter 选择', '1-6/0 直达', 'Q/Esc 退出'], width, null);
+  lines.push(hr(width));
+  const footer = footerLine(['↑↓ 选择', 'Enter 确认', '数字键直达', 'Q 退出'], width, null);
   // Keep the menu compact on short terminals: drop the banner if it does not fit.
   const maxLines = Math.max(6, rows);
   if (lines.length + 1 > maxLines) {
@@ -909,7 +911,7 @@ function updateSkillsScreen(
   const header = headerBlock(
     '更新 Skill — 选择要更新的 Skill',
     [
-      `步骤 2/4 · 作用域: ${SCOPE_LABELS[state.scope]} · ${rootMeta}`,
+      `步骤 2/3 · 作用域: ${SCOPE_LABELS[state.scope]} · ${rootMeta}`,
       '按名称排序 · 仅列出与内置版本有差异的已安装 Skill · Space 勾选 · a 全选 / n 清空 · Tab 切换项目/全局',
     ],
     width,
@@ -927,7 +929,7 @@ function updateSkillsScreen(
     const selected = state.selected.includes(choice.skill.name);
     const box = selected ? '[x]' : '[ ]';
     const dirs = choice.dirs.map(shortLocationLabel).join(' ');
-    const detail = diffSummaryText(choice.counts) ?? '内容有差异';
+    const detail = diffSummaryText(choice.counts) || '内容有差异';
     const plain = `${INDENT}${isCursor ? '>' : ' '} ${box} ${padRight(truncateText(choice.skill.name, nameW), nameW)}  ${padRight(dirs, 16)} ${detail}`;
     if (isCursor) return theme.cursor(truncateAnsi(plain, width));
     if (!colorEnabled) return truncateAnsi(plain, width);
@@ -961,11 +963,11 @@ function updateSkillsScreen(
 function cellText(status: ListRow['status'] | undefined): { text: string; style: StyleName } {
   switch (status) {
     case 'same':
-      return { text: '已装', style: 'success' };
+      return { text: 'yes', style: 'success' };
     case 'differs':
-      return { text: '差异', style: 'warning' };
+      return { text: 'yes*', style: 'warning' };
     case 'invalid':
-      return { text: '无效', style: 'danger' };
+      return { text: '!', style: 'danger' };
     default:
       return { text: '-', style: 'muted' };
   }
@@ -976,7 +978,7 @@ const LOCATION_HEADERS: Record<LocationKind, string> = {
   claude: '.claude',
   cursor: '.cursor',
   gemini: '.gemini',
-  opencode: 'opencode',
+  opencode: '.opencode',
 };
 
 const LOCATION_WIDTHS: Record<LocationKind, number> = {
@@ -984,12 +986,12 @@ const LOCATION_WIDTHS: Record<LocationKind, number> = {
   claude: 7,
   cursor: 7,
   gemini: 7,
-  opencode: 8,
+  opencode: 9,
 };
 
 function columnsForWidth(width: number): LocationKind[] {
-  if (width >= 76) return ['agents', 'claude', 'cursor', 'gemini', 'opencode'];
-  if (width >= 62) return ['agents', 'claude', 'cursor'];
+  if (width >= 82) return ['agents', 'claude', 'cursor', 'gemini', 'opencode'];
+  if (width >= 66) return ['agents', 'claude', 'cursor'];
   return ['agents', 'claude'];
 }
 
@@ -998,7 +1000,7 @@ function listScreen(state: Extract<TuiState, { kind: 'list' }>, ctx: TuiContext)
   const entries = visibleListEntries(state, ctx);
   const cursor = Math.min(state.cursor, Math.max(0, entries.length - 1));
   const kinds = columnsForWidth(width);
-  const statusW = 8;
+  const statusW = width >= 76 ? 13 : 10;
   const locW = kinds.reduce((sum, kind) => sum + LOCATION_WIDTHS[kind], 0);
   const gaps = 2 * kinds.length + 2; // between skill/locs/status plus trailing gaps
   const fixed = 2 + 2 + locW + gaps - 2 + statusW; // margin + cursor + loc columns + gaps + status
@@ -1234,6 +1236,8 @@ function progressLine(entry: ProgressEntry, colorEnabled: boolean, width: number
       const summaryText = err ? `[失败] ${err.skill ?? name} -> ${err.path ?? dir}  (${err.code}: ${err.message})` : `失败 ${name} -> ${dir}`;
       return truncateAnsi(`${base}${styled(summaryText, 'danger', colorEnabled)}`, width);
     }
+    case 'skipped':
+      return theme.muted(`${base}= ${name} -> ${dir}  （已跳过）`);
     default:
       return `${base}= ${name} -> ${dir}`;
   }

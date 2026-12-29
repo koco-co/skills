@@ -107,7 +107,9 @@ const UNINSTALL_HELP = `sk uninstall — 卸载 Skill
   只删除目录名与 SKILL.md frontmatter name 都与内置快照匹配的目录；不跟随符号链接，
   不删除 skills/ 父目录。默认处理项目级，-g 处理全局级。
   省略 agent 时处理该作用域所有已安装位置；指定 claude 只删除 .claude/skills；
-  指定兼容型 agent 会删除 .agents/skills（可能影响其他共享 .agents 的 agent），命令会给出提示。
+  指定 codex 只删除 .agents/skills；指定 cursor/gemini/opencode 会删除 .agents/skills
+  并同步清理其对应的历史自有目录（.cursor/skills、.gemini/skills、.opencode/skills），
+  可能影响其他共享 .agents 的 agent，命令会给出提示。
   非交互模式必须用 --skill 指定要卸载的 Skill。
 
 选项:
@@ -147,7 +149,7 @@ const UPDATE_HELP = `sk update — 更新已安装 Skill / 自更新 CLI
 选项:
   -g, --global        更新全局目录
   --skill <name>      仅更新指定 Skill，可重复
-  --force             与 --yes 类似覆盖 local 修改（不覆盖无效目标）
+  --force             为与 install/uninstall 保持参数对称而保留；update 在确认或带 --yes 后本就会覆盖差异目标（始终跳过无效目标）
   --yes               非交互执行，跳过选择与确认
   --dry-run           只输出计划/升级命令，不写入磁盘或执行升级
   --json              仅输出单个 JSON 对象到 stdout；须同时带 --yes 或 --dry-run

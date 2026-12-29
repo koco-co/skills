@@ -67,9 +67,6 @@ import type {
 } from './types.js';
 import { CLI_NAME, CLI_VERSION } from './version.js';
 
-/** TUI degrades to text when the terminal is narrower than this. */
-export const MIN_TUI_WIDTH = 40;
-
 export function scopeEnvFor(runtime: Runtime, scope: Scope): ScopeEnv {
   return {
     scope,
@@ -680,7 +677,7 @@ async function runSelfUpdate(options: ParsedOptions, runtime: Runtime): Promise<
             exitCode: EXIT.RUNTIME,
           })).toInfo(),
       ];
-  const report = buildSelfReport(selfPlan, { dryRun: false, execute: exitCode === 0, exitCode });
+  const report = buildSelfReport(selfPlan, { dryRun: false, execute: true, exitCode });
   if (json) {
     runtime.stdout.write(`${JSON.stringify(buildSelfJson(report, { dryRun: false, errors }))}\n`);
   } else {

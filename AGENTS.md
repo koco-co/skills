@@ -15,7 +15,7 @@ Skill 来源分为三类：
   - 单 Skill：`grill-batch`（`other`）、`playwright-cli`（`develop`）、`skill-creator`（`develop`）
   - 整包：`ui-ux-pro-max-skill`，生成 `skills/ui-ux-pro-max-skill/` 下的 `ui-ux-pro-max`、`design`、`design-system`、`ui-styling`、`banner-design`、`brand`、`slides`
 
-`skills/private/jav-code-info/` 仅存在于本机，已被 `.gitignore` 忽略，不跟踪、不入库、不打进 npm 包；`--install` 仍会把它复制到 `~/.agents/skills/`。
+`skills/private/` 下可存放仅本机使用、被 `.gitignore` 忽略的私有 Skill：不跟踪、不入库、不打进 npm 包；`--install` 仍会把它复制到 `~/.agents/skills/`。
 
 ## 目录与事实来源
 
@@ -32,7 +32,7 @@ skills/
 - 分组目录（`private`、`develop`、`other`）本身不是 Skill，不能含 `SKILL.md`；上游整包目录同理。
 - 单 Skill 路径为 `skills/<group>/<name>/SKILL.md`；整包内每个 Skill 为 `skills/<bundle>/<name>/SKILL.md`。
 - Skill 名称全局唯一，`SKILL.md` frontmatter 的 `name` 与目录名一致（上游同步时自动归一为目录名）。
-- 全新克隆应恰有 15 个受跟踪 Skill；本机额外的 `jav-code-info` 只存在于被忽略的 `private/jav-code-info/`。
+- 全新克隆应恰有 15 个受跟踪 Skill；本机额外私有 Skill 仅存在于 `skills/private/` 中并被 `.gitignore` 忽略。
 
 以下生成内容不应手动编辑：
 
@@ -65,7 +65,7 @@ skills/
 - `node scripts/sync-skills.mjs --assets` 从 **Git 已跟踪** 的 `skills/` 生成 `cli/assets/skills/` 与 `cli/assets/snapshot.json`；`--assets --check` 校验快照与源一致。`cli/assets/` 不进入 Git，`prepack` 会自动重新生成并校验。
 - 发布前必须提交全部 `skills/` 变更并清理工作区，确保快照的 `commit` 字段对应已提交状态、可追溯。修改 Skill 后如影响已发布 CLI，需提升 `package.json` 的 CLI 版本并同步 `cli/src/version.ts` 中的兜底版本。
 - 命令：`sk install|uninstall|update [agent...] [-g] [--skill <name>...] [--force] [--yes] [--dry-run] [--json]`、`sk update --self [--yes] [--dry-run] [--json]`、`sk list [-g] [--installed] [--json]`、`sk help [command]`、`sk version`；全局选项 `-h/--help`、`-v/--version`、`--no-color`。`--json` 可与任一命令组合；推荐使用 `sk`，三个 bin 别名指向同一入口。
-- 作用域：默认以当前工作目录为根（不向上查找 Git 根），`-g/--global` 以 `$HOME` 为根。agent 作为位置参数传入：`universal` 始终写 `.agents/skills/`；`codex`、`cursor`、`gemini`、`opencode` 读取 `.agents/skills/`，兼容型 agent 的自有目录仅用于检测、列出与卸载历史安装；`claude` 写 `.agents/skills/` 与 `.claude/skills/`；`opencode` 全局目录遵循 `XDG_CONFIG_HOME`。`--yes` 且未指定 agent 时只写 `.agents/skills/`。
+- 作用域：默认以当前工作目录为根（不向上查找 Git 根），`-g/--global` 以 `$HOME` 为根。agent 作为位置参数传入：`universal` 始终写 `.agents/skills/`；`codex`、`cursor`、`gemini`、`opencode` 在 `install` 时只写 `.agents/skills/`，它们的自有目录用于检测、列出与卸载历史安装；`uninstall` 指定 `cursor` / `gemini` / `opencode` 时会删 `.agents/skills/` 并同步清理对应历史自有目录（并给出警告）；`claude` 安装时写 `.agents/skills/` 与 `.claude/skills/`，卸载时只删 `.claude/skills/`；`opencode` 全局目录遵循 `XDG_CONFIG_HOME`。`--yes` 且未指定 agent 时只写 `.agents/skills/`。
 - 安全约定：写操作在非交互/`--json` 下必须带 `--yes` 或 `--dry-run`，非 TTY 缺参报错而不是挂起；`--dry-run` 不得创建目录或写入任何文件；同名且内容不同的目录非交互下报错，必须 `--force` 才覆盖；符号链接、普通文件或缺少可解析 `SKILL.md` 的 `invalid` 状态连 `--force` 也不覆盖；非交互卸载必须带 `--skill`。安装采用临时目录 + 备份回滚，瞬时文件错误重试最多 3 次，单项失败不影响其它项；Ctrl+C/SIGTERM 清理临时目录并恢复原状；不跟随符号链接。
 - `--self` 不能与 agent、`--skill`、`-g` 同用，按当前安装方式升级 CLI；经 `npx` 运行或无法判断时只打印升级命令。`update` 只刷新 `differs` 项，快照中已移除的 Skill 不自动删除。
 - 退出码：`0` 成功或无事可做，`1` 执行失败（含部分失败），`2` 参数或用法错误，`3` 存在未处理的冲突，`130` 被中断。`--json` 时 stdout 只输出一个 JSON 对象（含 `--dry-run`），诊断信息走 stderr，不混入日志或 TUI 控制字符。
@@ -73,7 +73,7 @@ skills/
 
 ## 本机安装约定
 
-- 新增 Skill 或修改插件后，默认运行 `node scripts/sync-skills.mjs --install`：将本地 `skills/` 下全部含 `SKILL.md` 的目录（含本机私有 `jav-code-info`）展平复制同步到 `~/.agents/skills/<name>/`，不删除其中的外部 Skill；验收时对残留旧副本只列出、不删除。
+- 新增 Skill 或修改插件后，默认运行 `node scripts/sync-skills.mjs --install`：将本地 `skills/` 下全部含 `SKILL.md` 的目录（含本机被忽略的私有 Skill）展平复制同步到 `~/.agents/skills/<name>/`，不删除其中的外部 Skill；验收时对残留旧副本只列出、不删除。
 - **除非用户主动要求，不要修改 `~/.gemini/` 或 `~/.claude/` 目录中的内容。**
 - `--install` 默认不联网拉取上游；如需同时同步上游再安装，使用 `node scripts/sync-skills.mjs --sync --install`。CI、测试与默认 `--check` 不触碰 `$HOME`，冒烟测试一律使用临时 HOME/USERPROFILE 与临时目录。
 - CLI 指定 `claude` 或 `-g` 时只在用户明确执行时写入对应 agent 目录；根目录 `AGENTS.md` 的安装约定不授权改动 `~/.claude`、`~/.gemini`。
@@ -132,7 +132,7 @@ node scripts/smoke-cli.mjs
 
 - `.github/workflows/sync-skills.yml` 在每日定时、手动触发、以及 `sources.json`、`skills/`、`scripts/`、Manifest 或相关工作流变更推送到 `main` 时运行。先执行只读校验，再重新生成上游文件；有变更时仅提交 `skills/`（提交信息为中文且列出变更），并汇总到 job summary；随后调用 `publish-flat.yml` 重新发布 `dist` 分支。
 - `.github/workflows/publish-flat.yml` 在 Skill、根 Manifest、License/README 或扁平构建脚本变更时构建扁平产物，校验后强制推送到 `dist` 分支（提交信息含 `main@<sha>`）；也可手动或由同步工作流调用。
-- `.github/workflows/cli.yml` 在 `cli/**`、`skills/**`、`scripts/**`、`package.json`/`package-lock.json`、License/README 及自身变更时运行：Node 22 × Linux/macOS/Windows 矩阵执行 `npm ci`、`typecheck`、`npm test`、构建、快照生成与校验，再运行 `scripts/smoke-cli.mjs` 完成 `npm pack`、tarball 清单校验与临时目录/HOME 安装冒烟（`version` 步骤验证 `sk`/`skill`/`skills` 三个别名，其余步骤用 `sk` 调用完成 `list`、项目内 `install --yes`、`uninstall`、`update`、`--dry-run`、`--json`、冲突与 `--force`、全局安装）；TUI 交互由 `npm test` 中的伪终端测试覆盖（Linux/macOS，Windows 或无 `python3` 时跳过 PTY 用例，状态机测试仍运行）。tarball 校验要求包含许可证/声明/README 且不含 `jav-code-info`、`.env`、缓存。
+- `.github/workflows/cli.yml` 在 `cli/**`、`skills/**`、`scripts/**`、`package.json`/`package-lock.json`、License/README 及自身变更时运行：Node 22 × Linux/macOS/Windows 矩阵执行 `npm ci`、`typecheck`、`npm test`、构建、快照生成与校验，再运行 `scripts/smoke-cli.mjs` 完成 `npm pack`、tarball 清单校验与临时目录/HOME 安装冒烟（`version` 步骤验证 `sk`/`skill`/`skills` 三个别名，其余步骤用 `sk` 调用完成 `list`、项目内 `install --yes`、`uninstall`、`update`、`--dry-run`、`--json`、冲突与 `--force`、全局安装）；TUI 交互由 `npm test` 中的伪终端测试覆盖（Linux/macOS，Windows 或无 `python3` 时跳过 PTY 用例，状态机测试仍运行）。tarball 校验要求包含许可证/声明/README 且不含本机私有 Skill、`.env`、缓存。
 - CI 不发布 npm 包；npm 发布由维护者在本机显式执行。
 
 ## License

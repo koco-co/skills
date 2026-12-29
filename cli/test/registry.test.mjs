@@ -196,6 +196,7 @@ test('shared-directory warnings are emitted only for explicit compatible agents'
   assert.match(warnings[0], /codex/);
   assert.match(warnings[0], /cursor/);
   assert.match(warnings[0], /\.agents\/skills/);
+  assert.match(warnings[0], /\.cursor\/skills/);
 });
 
 test('agent detection looks at project-level marker directories', (t) => {

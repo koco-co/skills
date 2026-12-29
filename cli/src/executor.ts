@@ -456,11 +456,12 @@ async function copyToTemp(
   });
 }
 
-async function performInstall(
+async function performReplace(
   item: PlanItem,
   manifest: SkillManifest,
   options: ExecuteOptions,
   emit: (event: ExecEvent) => void,
+  backupExisting: boolean,
 ): Promise<void> {
   const parent = path.dirname(item.targetPath);
   const base = path.basename(item.targetPath);
@@ -476,7 +477,7 @@ async function performInstall(
     await chmod(tempDir, 0o755).catch(() => undefined);
     await copyToTemp(item, manifest, tempDir, options, emit);
     ensureNotAborted(options.signal);
-    if (item.overwrite && existsSync(item.targetPath)) {
+    if (backupExisting) {
       backup = uniqueSibling(item.targetPath, 'bak');
       await renameWithRetry(item.targetPath, backup, renameImpl);
       registerBackup(item.targetPath, backup);
@@ -499,53 +500,6 @@ async function performInstall(
         unregisterBackup(backup);
       } catch {
         // Restore failed: keep the backup registered so interrupt cleanup can retry.
-      }
-    }
-    unregisterTempDir(tempDir);
-    await safeRemove(tempDir, removeImpl);
-    throw err;
-  }
-}
-
-async function performUpdate(
-  item: PlanItem,
-  manifest: SkillManifest,
-  options: ExecuteOptions,
-  emit: (event: ExecEvent) => void,
-): Promise<void> {
-  const parent = path.dirname(item.targetPath);
-  const base = path.basename(item.targetPath);
-  const removeImpl = options.removeTreeImpl;
-  const renameImpl = renameOptions(options);
-  await mkdir(parent, { recursive: true });
-  ensureNotAborted(options.signal);
-  const tempDir = await mkdtemp(path.join(parent, `.${base}.sk-tmp-`));
-  registerTempDir(tempDir);
-  let backup: string | null = null;
-  let movedOld = false;
-  try {
-    await chmod(tempDir, 0o755).catch(() => undefined);
-    await copyToTemp(item, manifest, tempDir, options, emit);
-    ensureNotAborted(options.signal);
-    backup = uniqueSibling(item.targetPath, 'bak');
-    await renameWithRetry(item.targetPath, backup, renameImpl);
-    registerBackup(item.targetPath, backup);
-    movedOld = true;
-    ensureNotAborted(options.signal);
-    await renameWithRetry(tempDir, item.targetPath, renameImpl);
-    unregisterTempDir(tempDir);
-    unregisterBackup(backup);
-    const oldBackup = backup;
-    backup = null;
-    await cleanupBackup(oldBackup, removeImpl);
-  } catch (err) {
-    if (movedOld && backup) {
-      try {
-        if (existsSync(item.targetPath)) await safeRemove(item.targetPath, removeImpl);
-        await renameWithRetry(backup, item.targetPath, renameImpl);
-        unregisterBackup(backup);
-      } catch {
-        // Keep backup registered for interrupt cleanup.
       }
     }
     unregisterTempDir(tempDir);
@@ -620,9 +574,9 @@ export async function executePlan(plan: Plan, options: ExecuteOptions): Promise<
           emit({ type: 'item-start', item, index: position + 1, total: actionable.length });
           const manifest = precheck.manifests.get(item.skill)!;
           if (item.action === 'install') {
-            await performInstall(item, manifest, options, emit);
+            await performReplace(item, manifest, options, emit, item.overwrite && existsSync(item.targetPath));
           } else if (item.action === 'update') {
-            await performUpdate(item, manifest, options, emit);
+            await performReplace(item, manifest, options, emit, true);
           } else {
             await performRemove(item, options);
           }

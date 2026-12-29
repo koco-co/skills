@@ -129,9 +129,10 @@ export function errorInfoFromUnknown(
   const fs = describeFsError(err);
   const raw = err instanceof Error ? err.message : '';
   const debug = process.env.SK_DEBUG === '1';
+  const baseMessage = fs.code === 'E_IO' && fallback.message ? `${fs.code}: ${fallback.message}` : fs.message;
   return {
     code: fs.code === 'E_IO' && fallback.code ? fallback.code : fs.code,
-    message: debug && raw ? `${fs.message}（${raw}）` : fs.message,
+    message: debug && raw ? `${baseMessage}（${raw}）` : baseMessage,
     skill: fallback.skill ?? null,
     path: fallback.path ?? null,
   };

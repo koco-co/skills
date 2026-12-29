@@ -250,15 +250,19 @@ export function agentScopedLocationKinds(agentIds: readonly AgentId[] | null): L
   return canonicalKinds(set);
 }
 
-/** Warning text for explicit compatible agents (they share `.agents/skills`). */
+/** Warning text for explicit compatible agents (they share `.agents/skills` and may also clean legacy dirs). */
 export function sharedDirWarnings(agentIds: readonly AgentId[] | null): string[] {
   if (!agentIds || agentIds.length === 0) return [];
   const compat = agentIds.filter(
     (id) => id === 'codex' || id === 'cursor' || id === 'gemini' || id === 'opencode',
   );
   if (compat.length === 0) return [];
+  const legacyDirs = compat
+    .filter((id) => id === 'cursor' || id === 'gemini' || id === 'opencode')
+    .map((id) => agentConfig(id).projectDir);
+  const legacyNote = legacyDirs.length > 0 ? `，并同步清理历史自有目录 ${legacyDirs.join('、')}` : '';
   return [
-    `指定 ${compat.join('、')} 会处理共享目录 .agents/skills，可能影响其他兼容 agent（codex、cursor、gemini、opencode）。`,
+    `指定 ${compat.join('、')} 会处理共享目录 .agents/skills，可能影响其他兼容 agent（codex、cursor、gemini、opencode）${legacyNote}。`,
   ];
 }
 
@@ -275,11 +279,6 @@ export function isAgentDetected(agentId: AgentId, env: ScopeEnv): boolean {
     if (existsSync(api.join(root, dir))) return true;
   }
   return existsSync(resolveAgentDir(agentId, env));
-}
-
-/** True when the agent writes its own directory in addition to (or instead of) `.agents`. */
-export function agentHasOwnWriteDir(agentId: AgentId): boolean {
-  return agentId === 'claude' || agentId === 'cursor' || agentId === 'gemini' || agentId === 'opencode';
 }
 
 /**
@@ -303,10 +302,6 @@ export function stripLastSegment(display: string): string {
   const normalized = display.replace(/\\/g, '/');
   const index = normalized.lastIndexOf('/');
   return index <= 0 ? normalized : normalized.slice(0, index);
-}
-
-export function benchmarkDisplayDir(kind: LocationKind, env: ScopeEnv): string {
-  return displayPath(resolveLocationDir(kind, env), env);
 }
 
 export function agentLabel(id: AgentId): string {

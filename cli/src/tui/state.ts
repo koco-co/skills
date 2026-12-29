@@ -58,7 +58,7 @@ export const LOCATION_LABELS: Readonly<Record<LocationKind, string>> = {
   claude: '.claude/skills',
   cursor: '.cursor/skills',
   gemini: '.gemini/skills',
-  opencode: 'opencode/skills',
+  opencode: '.opencode/skills',
 };
 
 export const SCOPE_LABELS: Readonly<Record<Scope, string>> = {

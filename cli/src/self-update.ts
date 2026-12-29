@@ -200,7 +200,7 @@ export function buildSelfReport(plan: SelfUpdatePlan, options: SelfUpdateRunOpti
 /** Human-readable text for `sk update --self[--dry-run]`. */
 export function formatSelfText(plan: SelfUpdatePlan, report: SelfUpdateReport): string {
   const lines: string[] = [];
-  lines.push(report.executed ? '自更新 CLI' : report.executed === false && report.exitCode !== null ? '自更新 CLI' : '自更新 CLI 计划');
+  lines.push(report.executed ? '自更新 CLI' : '自更新 CLI 计划');
   lines.push(`当前运行方式: ${describeKind(plan.kind)}${plan.manager ? `（${plan.manager}）` : ''}`);
   if (plan.command) lines.push(`${report.executed ? '执行命令' : '升级命令'}: ${plan.command}`);
   lines.push(plan.reason);
