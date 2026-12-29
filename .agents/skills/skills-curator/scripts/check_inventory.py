@@ -18,7 +18,7 @@ def read(rel):
 
 
 problems = []
-for rel in ("README.md", "scripts/smoke-cli.mjs"):
+for rel in ("README.md", "skills/README.md"):
     text = read(rel)
     for n in names:
         if not re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", text):

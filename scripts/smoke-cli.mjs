@@ -491,6 +491,8 @@ function main() {
   });
 
   const expectedNames = [...EXPECTED_SKILLS.keys()].sort();
+  const sampleSkill = expectedNames[0];
+  check(Boolean(sampleSkill), "快照中缺少可用于冒烟测试的 Skill");
 
   step("version 文案、--json 与三个 bin 别名", () => {
     const text = runCli("sk", ["version"], { cwd: projectBasic, status: 0 });
@@ -566,32 +568,32 @@ function main() {
     check(installedJson.results.every((row) => row.status === "same"), "list --installed 的行状态都应为 same");
   });
 
-  let originalKaf = null;
+  let originalSample = null;
   step("update：只刷新 differs 项，dry-run 不写入", () => {
-    const target = path.join(projectBasic, ".agents", "skills", "kaf-ebook", "SKILL.md");
-    originalKaf = readFileSync(target);
+    const target = path.join(projectBasic, ".agents", "skills", sampleSkill, "SKILL.md");
+    originalSample = readFileSync(target);
     appendFileSync(target, "\n<!-- smoke: 本地修改 -->\n");
 
     const listed = runCli("sk", ["list", "--json"], { cwd: projectBasic, status: 0 });
     const listedJson = parseJson(listed, "修改后 list --json");
-    const row = listedJson.results.find((item) => item.skill === "kaf-ebook" && item.path.endsWith(".agents/skills/kaf-ebook"));
-    check(row?.status === "differs", `本地修改后 kaf-ebook 状态应为 differs，实际 ${row?.status}`);
+    const row = listedJson.results.find((item) => item.skill === sampleSkill && item.path.endsWith(`.agents/skills/${sampleSkill}`));
+    check(row?.status === "differs", `本地修改后 ${sampleSkill} 状态应为 differs，实际 ${row?.status}`);
 
     const { run: dryRun, json: dry } = jsonRun(["update", "--dry-run", "--json"], { cwd: projectBasic, label: "update --dry-run --json" });
     check(dry.command === "update" && dry.ok === true && dry.dryRun === true && dry.scope === "project", `update dry-run JSON 基本字段不正确\n${describeRun(dryRun)}`);
-    check(dry.results.length === 1 && dry.results[0].skill === "kaf-ebook" && dry.results[0].action === "updated", "update dry-run 应只列出 kaf-ebook 且 action 为 updated");
+    check(dry.results.length === 1 && dry.results[0].skill === sampleSkill && dry.results[0].action === "updated", `update dry-run 应只列出 ${sampleSkill} 且 action 为 updated`);
     check(dry.errors.length === 0, "update dry-run 不应有 errors");
-    check(readFileSync(target).equals(Buffer.concat([originalKaf, Buffer.from("\n<!-- smoke: 本地修改 -->\n")])), "update --dry-run 不应改写文件");
+    check(readFileSync(target).equals(Buffer.concat([originalSample, Buffer.from("\n<!-- smoke: 本地修改 -->\n")])), "update --dry-run 不应改写文件");
 
     const { json: update } = jsonRun(["update", "--yes", "--json"], { cwd: projectBasic, label: "update --yes --json" });
     check(update.command === "update" && update.ok === true && update.dryRun === false && update.scope === "project", "update JSON 基本字段不正确");
-    check(update.results.length === 1 && update.results[0].skill === "kaf-ebook" && update.results[0].action === "updated", "update 应只更新 kaf-ebook 且 action 为 updated");
+    check(update.results.length === 1 && update.results[0].skill === sampleSkill && update.results[0].action === "updated", `update 应只更新 ${sampleSkill} 且 action 为 updated`);
     check(update.errors.length === 0, "update 不应有 errors");
-    check(readFileSync(target).equals(originalKaf), "update 后 kaf-ebook/SKILL.md 应与内置快照一致");
+    check(readFileSync(target).equals(originalSample), `update 后 ${sampleSkill}/SKILL.md 应与内置快照一致`);
   });
 
   step("冲突退出码 3、force 覆盖、卸载与安全约束", () => {
-    const target = path.join(projectBasic, ".agents", "skills", "kaf-ebook", "SKILL.md");
+    const target = path.join(projectBasic, ".agents", "skills", sampleSkill, "SKILL.md");
     appendFileSync(target, "\n<!-- smoke: 第二次本地修改 -->\n");
     const mutated = readFileSync(target);
 
@@ -601,28 +603,28 @@ function main() {
       label: "冲突 install --yes --json",
     });
     check(conflict.ok === false && conflict.command === "install" && conflict.dryRun === false, `冲突 JSON 基本字段不正确\n${describeRun(conflictRun)}`);
-    const conflictItem = conflict.results.find((item) => item.skill === "kaf-ebook");
-    check(conflictItem?.action === "conflict", `kaf-ebook 结果 action 应为 conflict，实际 ${conflictItem?.action}`);
-    check(conflict.errors.length === 1 && conflict.errors[0].skill === "kaf-ebook" && conflict.errors[0].code === "E_CONFLICT", "冲突 errors 应只包含 kaf-ebook 的 E_CONFLICT");
+    const conflictItem = conflict.results.find((item) => item.skill === sampleSkill);
+    check(conflictItem?.action === "conflict", `${sampleSkill} 结果 action 应为 conflict，实际 ${conflictItem?.action}`);
+    check(conflict.errors.length === 1 && conflict.errors[0].skill === sampleSkill && conflict.errors[0].code === "E_CONFLICT", `冲突 errors 应只包含 ${sampleSkill} 的 E_CONFLICT`);
     check(readFileSync(target).equals(mutated), "未加 --force 的冲突不应改写文件");
 
     const { json: forced } = jsonRun(["install", "--yes", "--force", "--json"], { cwd: projectBasic, label: "force 覆盖安装" });
     check(forced.ok === true && forced.dryRun === false && forced.errors.length === 0, "force 安装应成功且无 errors");
     check(forced.results.length === EXPECTED_COUNT, `force 安装应返回 ${EXPECTED_COUNT} 项结果`);
-    const forcedItem = forced.results.find((item) => item.skill === "kaf-ebook");
-    check(forcedItem?.action === "installed", `force 安装 kaf-ebook 的 action 应为 installed，实际 ${forcedItem?.action}`);
-    check(readFileSync(target).equals(originalKaf), "force 安装后 kaf-ebook/SKILL.md 应恢复为内置快照内容");
+    const forcedItem = forced.results.find((item) => item.skill === sampleSkill);
+    check(forcedItem?.action === "installed", `force 安装 ${sampleSkill} 的 action 应为 installed，实际 ${forcedItem?.action}`);
+    check(readFileSync(target).equals(originalSample), `force 安装后 ${sampleSkill}/SKILL.md 应恢复为内置快照内容`);
 
     const missingSkill = runCli("sk", ["uninstall", "--yes", "--json"], { cwd: projectBasic, status: 2 });
     const missingSkillJson = parseJson(missingSkill, "非交互 uninstall 缺少 --skill");
     check(missingSkillJson.ok === false && missingSkillJson.errors.some((error) => error.code === "E_USAGE"), "非交互卸载缺少 --skill 应返回 E_USAGE");
     check(installedSkillDirs(path.join(projectBasic, ".agents", "skills")).length === EXPECTED_COUNT, "缺少 --skill 的卸载不应删除任何 Skill");
 
-    const { json: removed } = jsonRun(["uninstall", "--skill", "kaf-ebook", "--yes", "--json"], { cwd: projectBasic, label: "uninstall --skill kaf-ebook" });
+    const { json: removed } = jsonRun(["uninstall", "--skill", sampleSkill, "--yes", "--json"], { cwd: projectBasic, label: `uninstall --skill ${sampleSkill}` });
     check(removed.command === "uninstall" && removed.ok === true && removed.dryRun === false && removed.scope === "project", "uninstall JSON 基本字段不正确");
-    check(removed.results.length === 1 && removed.results[0].skill === "kaf-ebook" && removed.results[0].action === "removed", "uninstall 应只删除 kaf-ebook 且 action 为 removed");
+    check(removed.results.length === 1 && removed.results[0].skill === sampleSkill && removed.results[0].action === "removed", `uninstall 应只删除 ${sampleSkill} 且 action 为 removed`);
     check(removed.errors.length === 0, "uninstall 不应有 errors");
-    check(!existsSync(path.join(projectBasic, ".agents", "skills", "kaf-ebook")), "卸载后 kaf-ebook 目录仍存在");
+    check(!existsSync(path.join(projectBasic, ".agents", "skills", sampleSkill)), `卸载后 ${sampleSkill} 目录仍存在`);
     check(installedSkillDirs(path.join(projectBasic, ".agents", "skills")).length === EXPECTED_COUNT - 1, `卸载后应剩余 ${EXPECTED_COUNT - 1} 个 Skill`);
   });
 
@@ -637,7 +639,7 @@ function main() {
     check(dryJson.command === "install" && dryJson.ok === true && dryJson.dryRun === true && dryJson.errors.length === 0, "install dry-run JSON 基本字段不正确");
     check(dryJson.results.length === EXPECTED_COUNT && dryJson.results.every((item) => item.action === "installed"), `install dry-run 应列出 ${EXPECTED_COUNT} 个将安装项`);
     check(!existsSync(path.join(projectDry, ".agents")), "install --dry-run 不应创建 .agents 目录");
-    check(!existsSync(path.join(homeDir, ".agents", "skills", "kaf-ebook")), "项目级 dry-run 不应写入 HOME");
+    check(!existsSync(path.join(homeDir, ".agents", "skills", sampleSkill)), "项目级 dry-run 不应写入 HOME");
   });
 
   step("claude agent 同时写 .agents/skills 与 .claude/skills", () => {
@@ -652,8 +654,8 @@ function main() {
     checkAllSkillFiles(agentsRoot, ".agents/skills", expectedNames);
     checkAllSkillFiles(claudeRoot, ".claude/skills", expectedNames);
     const paths = json.results.map((item) => item.path);
-    check(paths.some((value) => value.endsWith(".agents/skills/kaf-ebook")), "install claude 结果缺少 .agents 目标");
-    check(paths.some((value) => value.endsWith(".claude/skills/kaf-ebook")), "install claude 结果缺少 .claude 目标");
+    check(paths.some((value) => value.endsWith(`.agents/skills/${sampleSkill}`)), "install claude 结果缺少 .agents 目标");
+    check(paths.some((value) => value.endsWith(`.claude/skills/${sampleSkill}`)), "install claude 结果缺少 .claude 目标");
   });
 
   step("全局安装、全局 list 与全局卸载（临时 HOME）", () => {
@@ -670,10 +672,10 @@ function main() {
     check(listed.results.every((row) => row.status === "same"), "list -g --installed 的行状态都应为 same");
     check(listed.results.every((row) => row.path.endsWith(`.agents/skills/${row.skill}`)), "list -g 的 path 应指向临时 HOME 的 .agents/skills");
 
-    const { json: removed } = jsonRun(["uninstall", "-g", "--skill", "kaf-ebook", "--yes", "--json"], { cwd: projectGlobal, label: "uninstall -g --skill kaf-ebook" });
+    const { json: removed } = jsonRun(["uninstall", "-g", "--skill", sampleSkill, "--yes", "--json"], { cwd: projectGlobal, label: `uninstall -g --skill ${sampleSkill}` });
     check(removed.command === "uninstall" && removed.ok === true && removed.scope === "global" && removed.errors.length === 0, "uninstall -g JSON 基本字段不正确");
-    check(removed.results.length === 1 && removed.results[0].skill === "kaf-ebook" && removed.results[0].action === "removed", "uninstall -g 应只删除 kaf-ebook");
-    check(!existsSync(path.join(globalRoot, "kaf-ebook")), "全局卸载后 kaf-ebook 目录仍存在");
+    check(removed.results.length === 1 && removed.results[0].skill === sampleSkill && removed.results[0].action === "removed", `uninstall -g 应只删除 ${sampleSkill}`);
+    check(!existsSync(path.join(globalRoot, sampleSkill)), `全局卸载后 ${sampleSkill} 目录仍存在`);
     check(installedSkillDirs(globalRoot).length === EXPECTED_COUNT - 1, `全局卸载后应剩余 ${EXPECTED_COUNT - 1} 个 Skill`);
   });
 }
