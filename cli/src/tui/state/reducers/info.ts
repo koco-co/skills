@@ -6,9 +6,11 @@ import {
   enterMain,
   envForScope,
   exitIntent,
+  helpBodyLineCount,
   isSkillCompatible,
   otherScope,
   reduceFilterInput,
+  resultBodyLineCount,
   wrap,
 } from '../helpers.js';
 import { visibleListRows } from '../pickers.js';
@@ -103,14 +105,15 @@ export function reduceInfoFlow(state: InfoState, key: KeyEvent, ctx: TuiContext)
     }
 
     case 'help': {
+      const maxOffset = Math.max(0, helpBodyLineCount(ctx.columns) - 1);
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
         return { state: { ...state, cursor: Math.max(0, state.cursor - 1) } };
       }
       if (key.name === 'down' || (key.name === 'char' && key.ch === 'j')) {
-        return { state: { ...state, cursor: Math.min(2000, state.cursor + 1) } };
+        return { state: { ...state, cursor: Math.min(maxOffset, state.cursor + 1) } };
       }
       if (key.name === 'pageup') return { state: { ...state, cursor: Math.max(0, state.cursor - 10) } };
-      if (key.name === 'pagedown') return { state: { ...state, cursor: Math.min(2000, state.cursor + 10) } };
+      if (key.name === 'pagedown') return { state: { ...state, cursor: Math.min(maxOffset, state.cursor + 10) } };
       if (key.name === 'enter' || key.name === 'escape' || (key.name === 'char' && (key.ch === 'q' || key.ch === 'Q'))) {
         return enterMain();
       }
@@ -130,11 +133,12 @@ export function reduceInfoFlow(state: InfoState, key: KeyEvent, ctx: TuiContext)
     }
 
     case 'result': {
+      const maxOffset = Math.max(0, resultBodyLineCount(state.report) - 1);
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
         return { state: { ...state, cursor: Math.max(0, state.cursor - 1) } };
       }
       if (key.name === 'down' || (key.name === 'char' && key.ch === 'j')) {
-        return { state: { ...state, cursor: Math.min(400, state.cursor + 1) } };
+        return { state: { ...state, cursor: Math.min(maxOffset, state.cursor + 1) } };
       }
       if (key.name === 'enter') return enterMain();
       if (key.name === 'escape' || (key.name === 'char' && (key.ch === 'q' || key.ch === 'Q'))) {

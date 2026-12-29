@@ -123,14 +123,14 @@ export function describeFsError(err: unknown): FsErrorDescription {
 
 export function errorInfoFromUnknown(
   err: unknown,
-  fallback: { code?: string; message?: string; skill?: string | null; path?: string | null } = {},
+  fallback: { code?: string; message?: string; skill?: string | null; path?: string | null; debug?: boolean } = {},
 ): ErrorInfo {
   if (err instanceof AppError) {
     return err.toInfo();
   }
   const fs = describeFsError(err);
   const raw = err instanceof Error ? err.message : '';
-  const debug = process.env.SK_DEBUG === '1';
+  const debug = fallback.debug ?? process.env.SK_DEBUG === '1';
   const baseMessage = fs.code === 'E_IO' && fallback.message ? `${fs.code}: ${fallback.message}` : fs.message;
   return {
     code: fs.code === 'E_IO' && fallback.code ? fallback.code : fs.code,

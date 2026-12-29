@@ -3,6 +3,7 @@ import type { KeyEvent } from '../../keys.js';
 import {
   clamp,
   enterMain,
+  groupedPlanLineCount,
   isAgentLocked,
   moveScroll,
   noticeFromError,
@@ -176,7 +177,7 @@ export function reduceInstallFlow(state: InstallState, key: KeyEvent, ctx: TuiCo
         try {
           plan = installPreviewFor(ctx, state.scope, state.selectedSkills, state.claudeSelected);
         } catch (err) {
-          return { state: noticeFromError(err) };
+          return { state: noticeFromError(err, ctx.debug) };
         }
         return {
           state: {
@@ -199,7 +200,7 @@ export function reduceInstallFlow(state: InstallState, key: KeyEvent, ctx: TuiCo
     }
 
     case 'install-preview': {
-      const count = state.plan.items.length;
+      const count = state.verbose ? groupedPlanLineCount(state.plan) : state.plan.items.length;
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
         return { state: { ...state, cursor: moveScroll(state.cursor, -1, count) } };
       }
@@ -245,7 +246,7 @@ export function reduceInstallFlow(state: InstallState, key: KeyEvent, ctx: TuiCo
     case 'install-conflict': {
       const item = state.plan.items[state.conflictIndex];
       if (!item) return { state: state.back };
-      const options = conflictOptionsFor(item);
+      const options = conflictOptionsFor(item, Boolean(ctx.singleFlow));
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
         return { state: { ...state, cursor: wrap(state.cursor, -1, options.length) } };
       }

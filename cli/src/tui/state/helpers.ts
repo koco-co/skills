@@ -6,9 +6,12 @@ import {
   type ScopeEnv,
 } from '../../agents.js';
 import { errorInfoFromUnknown } from '../../errors.js';
+import type { ExecutionReport } from '../../executor.js';
+import { TUI_SHORTCUTS, rootHelp } from '../../help.js';
 import { diffSummaryText, invalidReasonText } from '../../status.js';
-import type { AgentId, Plan, Scope, SnapshotSkill } from '../../types.js';
+import type { AgentId, ErrorInfo, Plan, Scope, SnapshotSkill } from '../../types.js';
 import type { KeyEvent } from '../keys.js';
+import { wrapText } from '../text.js';
 import type { ProgressEntry, TuiContext, TuiState, TuiTransition } from './types.js';
 
 export function envForScope(ctx: TuiContext, scope: Scope): ScopeEnv {
@@ -116,9 +119,65 @@ export function noticeState(title: string, lines: string[], exitCode = 0): TuiSt
   return { kind: 'notice', title, lines, cursor: 0, exitCode };
 }
 
-export function noticeFromError(err: unknown): TuiState {
-  const info = errorInfoFromUnknown(err, { code: 'E_INTERNAL' });
+export function noticeFromError(err: unknown, debug?: boolean): TuiState {
+  const info = errorInfoFromUnknown(err, { code: 'E_INTERNAL', debug });
   return noticeState('Cannot continue', [`[failed] ${info.code}: ${info.message}`], 0);
+}
+
+/** Exact line count rendered by `groupedPlanLines` for install/update detailed previews. */
+export function groupedPlanLineCount(plan: Plan): number {
+  const groups = new Map<string, Set<string>>();
+  for (const item of plan.items) {
+    let skills = groups.get(item.group);
+    if (!skills) {
+      skills = new Set();
+      groups.set(item.group, skills);
+    }
+    skills.add(item.skill);
+  }
+  let lines = plan.items.length;
+  for (const skills of groups.values()) lines += 1 + skills.size;
+  return lines;
+}
+
+export function uninstallPreviewLineCount(plan: Plan): number {
+  return plan.items.filter((item) => item.action !== 'skip').length;
+}
+
+export function uninstallExtraLineCount(plan: Plan): number {
+  return plan.items.filter((item) => item.action === 'remove' && item.requiresExtraConfirm).length;
+}
+
+function errorKey(error: ErrorInfo): string {
+  return `${error.code}\u0000${error.skill ?? ''}\u0000${error.path ?? ''}\u0000${error.message}`;
+}
+
+/** Exact line count rendered by `resultBody` (used to bound scrolling without over-scrolling). */
+export function resultBodyLineCount(report: ExecutionReport): number {
+  let count = 0;
+  const seen = new Set<string>();
+  const dirs = new Set<string>();
+  for (const result of report.results) {
+    dirs.add(result.dirDisplay);
+    count += 1;
+    if (result.action === 'removed' && result.warning) count += 1;
+    if ((result.action === 'conflict' || result.action === 'failed') && result.error) {
+      seen.add(errorKey(result.error));
+    }
+  }
+  for (const error of report.errors) {
+    if (!seen.has(errorKey(error))) count += 1;
+  }
+  if (count === 0) count = 1;
+  return count + 2 + dirs.size;
+}
+
+/** Exact line count rendered by `helpBody` for the given terminal width. */
+export function helpBodyLineCount(columns: number): number {
+  const contentWidth = Math.max(16, Math.max(20, Math.floor(columns)) - 4);
+  const countLines = (lines: readonly string[]): number =>
+    lines.reduce((sum, raw) => sum + (raw.trim() === '' ? 1 : wrapText(raw, contentWidth).length), 0);
+  return countLines(rootHelp().split('\n')) + 1 + countLines(TUI_SHORTCUTS);
 }
 
 export function enterMain(): TuiTransition {

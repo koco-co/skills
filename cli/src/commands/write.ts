@@ -170,7 +170,7 @@ export async function runWriteCommand(options: ParsedOptions, runtime: Runtime):
 
   let report: ExecutionReport;
   try {
-    report = await executePlan(plan, { snapshot, env, dryRun });
+    report = await executePlan(plan, { snapshot, env, dryRun, debug: runtime.debug });
   } catch (err) {
     if (err instanceof InterruptedError || isInterrupted()) {
       runtime.stderr.write('Interrupted; cleaned up temporary files and restored state.\n');
@@ -403,7 +403,12 @@ async function runInteractiveWriteCommand(
     }
   }
 
-  const exitCode = await runTui(runtime, { initialState, singleFlow: true, snapshot });
+  const exitCode = await runTui(runtime, {
+    initialState,
+    singleFlow: true,
+    snapshot,
+    force: options.force,
+  });
   for (const w of warnings) runtime.stderr.write(`Warning: ${w}\n`);
   return exitCode;
 }

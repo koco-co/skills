@@ -8,6 +8,8 @@ import {
   orderedSelection,
   otherScope,
   reduceFilterInput,
+  uninstallExtraLineCount,
+  uninstallPreviewLineCount,
   wrap,
 } from '../helpers.js';
 import {
@@ -177,7 +179,7 @@ export function reduceUninstallFlow(state: UninstallState, key: KeyEvent, ctx: T
         try {
           plan = uninstallPreviewFor(ctx, state.scope, state.skillNames, chosen);
         } catch (err) {
-          return { state: noticeFromError(err) };
+          return { state: noticeFromError(err, ctx.debug) };
         }
         return {
           state: {
@@ -196,7 +198,7 @@ export function reduceUninstallFlow(state: UninstallState, key: KeyEvent, ctx: T
     }
 
     case 'uninstall-preview': {
-      const count = state.plan.items.length;
+      const count = uninstallPreviewLineCount(state.plan);
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
         return { state: { ...state, cursor: moveScroll(state.cursor, -1, count) } };
       }
@@ -237,7 +239,7 @@ export function reduceUninstallFlow(state: UninstallState, key: KeyEvent, ctx: T
     case 'uninstall-conflict': {
       const item = state.plan.items[state.conflictIndex];
       if (!item) return { state: state.back };
-      const options = uninstallConflictOptions();
+      const options = uninstallConflictOptions(Boolean(ctx.singleFlow));
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
         return { state: { ...state, cursor: wrap(state.cursor, -1, options.length) } };
       }
@@ -264,7 +266,7 @@ export function reduceUninstallFlow(state: UninstallState, key: KeyEvent, ctx: T
     }
 
     case 'uninstall-extra': {
-      const count = state.plan.items.length;
+      const count = uninstallExtraLineCount(state.plan);
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
         return { state: { ...state, cursor: moveScroll(state.cursor, -1, count) } };
       }

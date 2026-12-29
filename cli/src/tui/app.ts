@@ -47,6 +47,8 @@ export interface TuiRunOptions {
   singleFlow?: boolean;
   /** Preloaded snapshot to avoid reading disk twice. */
   snapshot?: Snapshot;
+  /** Whether `--force` was passed to the CLI command launching this TUI. */
+  force?: boolean;
 }
 
 const FLOW_RANKS: Readonly<Partial<Record<TuiState['kind'], number>>> = {
@@ -86,7 +88,7 @@ export async function runTui(runtime: Runtime, options: TuiRunOptions = {}): Pro
     try {
       snapshot = loadSnapshot(runtime.assetsDir);
     } catch (err) {
-      const info = errorInfoFromUnknown(err, { code: 'E_SNAPSHOT' });
+      const info = errorInfoFromUnknown(err, { code: 'E_SNAPSHOT', debug: runtime.debug });
       writeStderrLine(runtime, `[failed] ${info.code}: ${info.message}`);
       return err instanceof Error && 'exitCode' in err ? ((err as { exitCode?: number }).exitCode ?? EXIT.RUNTIME) : EXIT.RUNTIME;
     }
@@ -109,6 +111,8 @@ export async function runTui(runtime: Runtime, options: TuiRunOptions = {}): Pro
     columns: terminal.columns,
     rows: terminal.rows,
     singleFlow: options.singleFlow ?? false,
+    force: options.force ?? false,
+    debug: runtime.debug,
   };
 
   const singleFlow = options.singleFlow ?? false;
@@ -169,6 +173,7 @@ export async function runTui(runtime: Runtime, options: TuiRunOptions = {}): Pro
         snapshot: ctx.snapshot,
         env,
         dryRun: false,
+        debug: runtime.debug,
         signal: controller.signal,
         onEvent: (event) => {
           const entry = findEntry(event.item);
@@ -205,7 +210,7 @@ export async function runTui(runtime: Runtime, options: TuiRunOptions = {}): Pro
       return;
     }
     if (unexpected || !report) {
-      const info = errorInfoFromUnknown(unexpected, { code: 'E_INTERNAL' });
+      const info = errorInfoFromUnknown(unexpected, { code: 'E_INTERNAL', debug: runtime.debug });
       state = {
         kind: 'notice',
         title: 'Execution failed',

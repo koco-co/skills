@@ -195,14 +195,18 @@ async function checkInstallParent(item: PlanItem, env: ScopeEnv): Promise<ErrorI
 }
 
 /** Check that an existing target tree and its parent can be renamed/removed. */
-async function checkExistingTargetWritable(item: PlanItem, env: ScopeEnv): Promise<ErrorInfo | null> {
+async function checkExistingTargetWritable(
+  item: PlanItem,
+  env: ScopeEnv,
+  debug?: boolean,
+): Promise<ErrorInfo | null> {
   const parentError = await checkWritableDir(path.dirname(item.targetPath), item, env, 'Cannot write to parent directory');
   if (parentError) return parentError;
   let entries;
   try {
     entries = walkTreeSync(item.targetPath, { checkExec: false });
   } catch (err) {
-    return errorInfoFromUnknown(err, { skill: item.skill, path: item.displayPath });
+    return errorInfoFromUnknown(err, { skill: item.skill, path: item.displayPath, debug });
   }
   const dirs = [item.targetPath, ...entries.filter((entry) => entry.type === 'dir').map((entry) => entry.abs)];
   for (const dir of dirs) {
@@ -224,9 +228,9 @@ export interface PrecheckResult {
  */
 export async function precheckPlan(
   plan: Plan,
-  options: { snapshot: Snapshot; env: ScopeEnv },
+  options: { snapshot: Snapshot; env: ScopeEnv; debug?: boolean },
 ): Promise<PrecheckResult> {
-  const { snapshot, env } = options;
+  const { snapshot, env, debug } = options;
   const failures = new Map<PlanItem, ErrorInfo>();
   const manifests = new Map<string, SkillManifest>();
   for (const item of plan.items) {
@@ -238,7 +242,13 @@ export async function precheckPlan(
     } catch (err) {
       failures.set(
         item,
-        errorInfoFromUnknown(err, { skill: item.skill, path: item.displayPath, code: 'E_SNAPSHOT', message: 'Built-in snapshot asset unavailable' }),
+        errorInfoFromUnknown(err, {
+          skill: item.skill,
+          path: item.displayPath,
+          code: 'E_SNAPSHOT',
+          message: 'Built-in snapshot asset unavailable',
+          debug,
+        }),
       );
       continue;
     }
@@ -255,7 +265,7 @@ export async function precheckPlan(
           continue;
         }
         if (fresh.status !== 'missing') {
-          const error = await checkExistingTargetWritable(item, env);
+          const error = await checkExistingTargetWritable(item, env, debug);
           if (error) failures.set(item, error);
         } else {
           const error = await checkInstallParent(item, env);
@@ -293,7 +303,7 @@ export async function precheckPlan(
         });
         continue;
       }
-      const error = await checkExistingTargetWritable(item, env);
+      const error = await checkExistingTargetWritable(item, env, debug);
       if (error) failures.set(item, error);
     } else if (item.action === 'remove') {
       if (fresh.status === 'missing') {
@@ -314,7 +324,7 @@ export async function precheckPlan(
         });
         continue;
       }
-      const error = await checkExistingTargetWritable(item, env);
+      const error = await checkExistingTargetWritable(item, env, debug);
       if (error) failures.set(item, error);
     }
   }
@@ -337,6 +347,7 @@ export interface ExecuteOptions {
   snapshot: Snapshot;
   env: ScopeEnv;
   dryRun?: boolean;
+  debug?: boolean;
   signal?: AbortSignal;
   hooks?: ExecuteHooks;
   onEvent?: (event: ExecEvent) => void;
@@ -554,7 +565,7 @@ export async function executePlan(plan: Plan, options: ExecuteOptions): Promise<
 
   if (actionable.length > 0) {
     ensureNotAborted(options.signal);
-    const precheck = await precheckPlan(plan, { snapshot: options.snapshot, env: options.env });
+    const precheck = await precheckPlan(plan, { snapshot: options.snapshot, env: options.env, debug: options.debug });
     if (!precheck.ok || dryRun) {
       for (const { item, index } of actionable) {
         const failure = precheck.failures.get(item);
@@ -598,6 +609,7 @@ export async function executePlan(plan: Plan, options: ExecuteOptions): Promise<
             skill: item.skill,
             path: item.displayPath,
             code: 'E_IO',
+            debug: options.debug,
           });
           result = failedResult(item, error);
         }

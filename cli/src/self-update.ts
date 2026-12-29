@@ -77,7 +77,8 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
     underNodeModules &&
     (moduleDir.includes('/lib/node_modules/') ||
       moduleDir.includes('/appdata/roaming/npm/node_modules/') ||
-      moduleDir.includes('/npm/node_modules/') ||
+      moduleDir.includes('/npm-global/node_modules/') ||
+      moduleDir.includes('/program files/nodejs/node_modules/') ||
       moduleDir.includes('/prefix/lib/node_modules/') ||
       moduleDir.includes('/.npm-global/lib/node_modules/'));
 

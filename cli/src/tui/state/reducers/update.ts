@@ -2,6 +2,7 @@ import type { Plan } from '../../../types.js';
 import type { KeyEvent } from '../../keys.js';
 import {
   enterMain,
+  groupedPlanLineCount,
   moveScroll,
   noticeFromError,
   orderedSelection,
@@ -101,7 +102,7 @@ export function reduceUpdateFlow(state: UpdateState, key: KeyEvent, ctx: TuiCont
         try {
           plan = updatePreviewFor(ctx, state.scope, ordered);
         } catch (err) {
-          return { state: noticeFromError(err) };
+          return { state: noticeFromError(err, ctx.debug) };
         }
         return {
           state: {
@@ -120,7 +121,7 @@ export function reduceUpdateFlow(state: UpdateState, key: KeyEvent, ctx: TuiCont
     }
 
     case 'update-preview': {
-      const count = state.plan.items.length;
+      const count = state.verbose ? groupedPlanLineCount(state.plan) : state.plan.items.length;
       if (key.name === 'up' || (key.name === 'char' && key.ch === 'k')) {
         return { state: { ...state, cursor: moveScroll(state.cursor, -1, count) } };
       }

@@ -303,7 +303,9 @@ export function conflictScreen(
   const total = Math.max(1, conflictIndices.length);
   const title = `Resolve conflict (${position} / ${total})`;
   const item = plan.items[state.conflictIndex];
-  const options = isInstall ? conflictOptionsFor(item ?? ({} as PlanItem)) : uninstallConflictOptions();
+  const options = isInstall
+    ? conflictOptionsFor(item ?? ({} as PlanItem), Boolean(ctx.singleFlow))
+    : uninstallConflictOptions(Boolean(ctx.singleFlow));
   const info = item ? conflictInfo(item) : undefined;
   const top: string[] = [];
   if (info) {

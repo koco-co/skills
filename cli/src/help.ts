@@ -22,6 +22,28 @@ export const MENU_ITEMS = [
 export const HELP_TOPICS = ['install', 'uninstall', 'update', 'list', 'help', 'version'] as const;
 export type HelpTopic = (typeof HELP_TOPICS)[number];
 
+export const TUI_SHORTCUTS: readonly string[] = [
+  'Shortcuts:',
+  '  ↑/↓ or k/j     Move cursor (wraps around menus and lists)',
+  '  Space          Toggle item (group header toggles entire group; [*] is locked)',
+  '  a / n          Select all / none (locked items unchanged)',
+  '  d              Toggle full description drawer (skill lists)',
+  '  /              Filter list (letters do not trigger shortcuts; Esc clears)',
+  '  Enter          Confirm / next / install from list',
+  '  q / Esc        Go back (exits on main menu)',
+  '  Ctrl+C         Cancel and exit (code 130)',
+  '  Tab            Uninstall / update / list: switch project / global',
+  '  1-6 / 0        Jump directly to a main menu item',
+  '  Q              Quit from main menu or result screen',
+  'Install flow:   scope -> skills -> agents -> preview -> conflicts -> execute -> result',
+  'Uninstall flow: scope -> skills -> locations -> preview -> conflicts -> execute -> result',
+  'Update flow:    scope -> differing skills -> preview -> execute -> result',
+  'Note: non-interactive / --json writes require --yes or --dry-run.',
+  'Note: differing targets require --force non-interactively; invalid targets are never overwritten.',
+  'Note: running via npx prints upgrade commands only for `sk update --self`.',
+  'Note: Windows Terminal / PowerShell supported; set NO_COLOR=1 or --no-color to disable colors.',
+];
+
 export function rootHelp(): string {
   return [
     `${CLI_NAME} v${CLI_VERSION} — Offline installer and manager for Agent Skills`,

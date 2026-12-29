@@ -4,7 +4,11 @@ import { envForScope, orderedSelection, selectedAgentIds } from './helpers.js';
 import type { ConflictChoice, TuiContext } from './types.js';
 
 /** Options shown for a conflict item. Invalid targets are never overwritable. */
-export function conflictOptionsFor(item: PlanItem): Array<{ value: ConflictChoice; label: string }> {
+export function conflictOptionsFor(
+  item: PlanItem,
+  singleFlow = false,
+): Array<{ value: ConflictChoice; label: string }> {
+  const cancelLabel = singleFlow ? 'Cancel install' : 'Cancel and return to menu';
   const overwritable = item.status === 'differs' && item.conflictCode === 'E_CONFLICT';
   if (overwritable) {
     return [
@@ -12,21 +16,23 @@ export function conflictOptionsFor(item: PlanItem): Array<{ value: ConflictChoic
       { value: 'overwrite', label: 'Overwrite this item' },
       { value: 'overwrite-all', label: 'Overwrite all conflicts' },
       { value: 'skip-all', label: 'Skip all conflicts' },
-      { value: 'cancel', label: 'Cancel install' },
+      { value: 'cancel', label: cancelLabel },
     ];
   }
   return [
     { value: 'skip', label: 'Skip this item' },
     { value: 'skip-all', label: 'Skip all conflicts' },
-    { value: 'cancel', label: 'Cancel install' },
+    { value: 'cancel', label: cancelLabel },
   ];
 }
 
-export function uninstallConflictOptions(): Array<{ value: ConflictChoice; label: string }> {
+export function uninstallConflictOptions(
+  singleFlow = false,
+): Array<{ value: ConflictChoice; label: string }> {
   return [
     { value: 'skip', label: 'Skip this item' },
     { value: 'skip-all', label: 'Skip all conflicts' },
-    { value: 'cancel', label: 'Cancel uninstall' },
+    { value: 'cancel', label: singleFlow ? 'Cancel uninstall' : 'Cancel and return to menu' },
   ];
 }
 
@@ -87,6 +93,7 @@ export function installPreviewFor(
   return buildInstallPlan({
     snapshot: ctx.snapshot,
     env,
+    force: Boolean(ctx.force),
     interactive: true,
     agentIds: selectedAgentIds(claudeSelected),
     skillNames: orderedSelection(ctx, skillNames),
@@ -103,6 +110,7 @@ export function uninstallPreviewFor(
   return buildUninstallPlan({
     snapshot: ctx.snapshot,
     env,
+    force: Boolean(ctx.force),
     interactive: true,
     agentIds: null,
     skillNames: orderedSelection(ctx, skillNames),

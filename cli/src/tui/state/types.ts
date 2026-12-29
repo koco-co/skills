@@ -46,6 +46,10 @@ export interface TuiContext {
   columns: number;
   rows: number;
   singleFlow?: boolean;
+  /** Whether `--force` was passed on the command line for interactive flows. */
+  force?: boolean;
+  /** Whether debug details should be included in unexpected error messages. */
+  debug?: boolean;
   /** Initial screen kind when running in singleFlow mode (used to show Cancel instead of Back). */
   entryKind?: TuiState['kind'];
 }
