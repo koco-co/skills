@@ -21,14 +21,18 @@ export async function promptConfirm(
     output: runtime.stdout,
     terminal: runtime.isTTY,
   });
+  const controller = new AbortController();
   let aborted = false;
   const onSigint = (): void => {
     aborted = true;
+    controller.abort();
     rl.close();
   };
   rl.on('SIGINT', onSigint);
   try {
-    const answer = (await rl.question(`${message} ${hint} `)).trim().toLowerCase();
+    const answer = (
+      await rl.question(`${message} ${hint} `, { signal: controller.signal })
+    ).trim().toLowerCase();
     if (aborted) throw cancelledError();
     if (answer === '') return defaultValue;
     return answer === 'y' || answer === 'yes';
