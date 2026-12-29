@@ -57,6 +57,7 @@ jobs:
             .claude-plugin/plugin.json \
             .claude-plugin/marketplace.json
           node scripts/validate-repo.mjs
+          node scripts/sync-manifests.mjs --check
           find skills -type f -name '*.sh' -exec bash -n {} +
           python3 - <<'PY'
           import pathlib, re, sys

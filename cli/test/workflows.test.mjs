@@ -26,6 +26,7 @@ test('skill validation workflow is read-only and never publishes unreviewed cont
   assert.doesNotMatch(validate, /contents:\s*write/);
   assert.doesNotMatch(validate, /\bgit\s+push\b/);
   assert.doesNotMatch(validate, /publish-flat\.yml|workflow_call:|\bschedule:/);
+  assert.match(validate, /node scripts\/sync-manifests\.mjs --check/);
   assert.match(validate, /node scripts\/sync-skills\.mjs --check/);
 
   const publish = readWorkflow('publish-flat.yml');
