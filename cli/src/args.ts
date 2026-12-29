@@ -187,11 +187,9 @@ export function parseArgs(argv: readonly string[]): ParseResult {
     return { options, error: scanError };
   }
 
-  // Help/version flags short-circuit command-specific validation.
-  if (options.help || options.version) {
-    if (options.command === 'help' || options.command === 'version') {
-      // `sk help --help` / `sk version --help` are still help/version requests.
-    }
+  // Help/version flags short-circuit command-specific validation, except for the explicit
+  // help/version commands, which still validate their own applicability rules below.
+  if ((options.help || options.version) && options.command !== 'help' && options.command !== 'version') {
     return { options };
   }
 
@@ -249,6 +247,13 @@ export function parseArgs(argv: readonly string[]): ParseResult {
     if (options.positionals.length > 1) {
       return { options, error: usageError('help accepts at most one command name', 'Example: sk help install') };
     }
+    const bad = unsupportedReadOnlyOptions(options);
+    if (bad.length > 0) {
+      return {
+        options,
+        error: usageError(`help does not support: ${bad.join(', ')}`, 'Example: sk help [command] [--json]'),
+      };
+    }
     return { options };
   }
 
@@ -256,10 +261,31 @@ export function parseArgs(argv: readonly string[]): ParseResult {
     if (options.positionals.length > 0) {
       return { options, error: usageError('version does not accept positional arguments', 'Example: sk version') };
     }
+    const bad = unsupportedReadOnlyOptions(options);
+    if (bad.length > 0) {
+      return {
+        options,
+        error: usageError(`version does not support: ${bad.join(', ')}`, 'Example: sk version [--json]'),
+      };
+    }
     return { options };
   }
 
   return { options };
+}
+
+/** Options that only make sense for commands that read or mutate skill installations. */
+function unsupportedReadOnlyOptions(options: ParsedOptions): string[] {
+  const bad: string[] = [];
+  if (options.global) bad.push('--global');
+  if (options.installed) bad.push('--installed');
+  if (options.force) bad.push('--force');
+  if (options.yes) bad.push('--yes');
+  if (options.dryRun) bad.push('--dry-run');
+  if (options.self) bad.push('--self');
+  if (options.skillNames.length > 0) bad.push('--skill');
+  if (options.groups.length > 0) bad.push('--group');
+  return bad;
 }
 
 /** Build the equivalent non-interactive command for the given write action. */

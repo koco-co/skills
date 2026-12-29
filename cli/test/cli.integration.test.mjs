@@ -112,6 +112,49 @@ test('version, --version, -v and version --json', (t) => {
   assert.equal(payload.version.node, process.version);
 });
 
+test('help/version reject write-only options and keep JSON semantics consistent', (t) => {
+  const sb = createSandbox(t);
+
+  const versionJson = run(sb, ['version', '--json', '--no-color']);
+  assert.equal(versionJson.status, 0, versionJson.stderr);
+  const versionPayload = parseJson(versionJson);
+  assert.equal(versionPayload.ok, true);
+  assert.equal(versionPayload.dryRun, false);
+  assert.equal(versionPayload.scope, 'project');
+
+  const helpJson = run(sb, ['help', 'install', '--json', '--no-color']);
+  assert.equal(helpJson.status, 0, helpJson.stderr);
+  const helpPayload = parseJson(helpJson);
+  assert.equal(helpPayload.ok, true);
+  assert.equal(helpPayload.dryRun, false);
+  assert.equal(helpPayload.scope, 'project');
+  assert.equal(helpPayload.help.topic, 'install');
+
+  const versionRejected = run(sb, ['version', '--force', '--dry-run', '--global', '--json']);
+  assert.equal(versionRejected.status, 2);
+  const versionError = parseJson(versionRejected);
+  assert.equal(versionError.ok, false);
+  assert.equal(versionError.command, 'version');
+  assert.equal(versionError.dryRun, false);
+  assert.equal(versionError.scope, 'project');
+  assert.equal(versionError.errors[0].code, 'E_USAGE');
+  assert.match(versionError.errors[0].message, /version does not support: --global, --force, --dry-run/);
+
+  const helpRejected = run(sb, ['help', 'install', '--yes', '--group', 'plan']);
+  assert.equal(helpRejected.status, 2);
+  assert.equal(helpRejected.stdout.trim(), '');
+  assert.match(helpRejected.stderr, /help does not support: --yes, --group/);
+
+  const helpRejectedJson = run(sb, ['help', '--global', '--dry-run', '--json']);
+  assert.equal(helpRejectedJson.status, 2);
+  const helpError = parseJson(helpRejectedJson);
+  assert.equal(helpError.ok, false);
+  assert.equal(helpError.command, 'help');
+  assert.equal(helpError.dryRun, false);
+  assert.equal(helpError.scope, 'project');
+  assert.equal(helpError.errors[0].code, 'E_USAGE');
+});
+
 test('help topics, --help flags and non-TTY no-argument behavior', (t) => {
   const sb = createSandbox(t);
   const overview = run(sb, ['help']);

@@ -839,6 +839,9 @@ test('argument parser validates flags, commands and --self conflicts', () => {
   assert.equal(parseArgs(['update', '--self', '--yes']).error, undefined);
   assert.equal(parseArgs(['update', '--self', '--dry-run']).error, undefined);
   assert.equal(parseArgs(['version', '--json']).error, undefined);
+  assert.equal(parseArgs(['version', '--json', '--no-color']).error, undefined);
+  assert.equal(parseArgs(['help', 'install', '--json', '--no-color']).error, undefined);
+  assert.equal(parseArgs(['help', '--help', '--json']).error, undefined);
   assert.equal(parseArgs(['list', '-g', '--installed']).error, undefined);
   assert.equal(parseArgs(['help', 'install']).error, undefined);
 
@@ -854,6 +857,22 @@ test('argument parser validates flags, commands and --self conflicts', () => {
     ['list', '--installed', '--dry-run'],
     ['help', 'install', 'list'],
     ['version', 'extra'],
+    ['help', 'install', '--force'],
+    ['help', '--yes'],
+    ['help', '--dry-run'],
+    ['help', '--global'],
+    ['help', '--installed'],
+    ['help', '--group', 'plan'],
+    ['help', '--skill', 'alpha'],
+    ['help', '--self'],
+    ['version', '--force'],
+    ['version', '--yes'],
+    ['version', '--dry-run'],
+    ['version', '--global'],
+    ['version', '--installed'],
+    ['version', '--group', 'plan'],
+    ['version', '--skill', 'alpha'],
+    ['version', '--self'],
   ]) {
     const result = parseArgs(argv);
     assert.ok(result.error, `expected parse error for ${argv.join(' ')}`);

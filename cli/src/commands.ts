@@ -250,11 +250,13 @@ export async function runCli(
   const { options, error } = parseArgs(argv);
   configureColor({ noColor: options.noColor, env: runtime.env, stream: runtime.stdout });
 
-  const scope: Scope = options.global ? 'global' : 'project';
+  // `help` and `version` are informational and never have a write scope or dry-run mode.
+  const informationalCommand = options.command === 'help' || options.command === 'version';
+  const scope: Scope = !informationalCommand && options.global ? 'global' : 'project';
   const baseContext: FailureContext = {
     command: options.command,
     json: options.json,
-    dryRun: options.dryRun,
+    dryRun: informationalCommand ? false : options.dryRun,
     scope,
   };
 
