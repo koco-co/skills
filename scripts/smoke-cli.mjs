@@ -47,6 +47,7 @@ const EXPECTED_SKILLS = new Map([
   ["ui-styling", "ui-ux-pro-max-skill"],
   ["ui-ux-pro-max", "ui-ux-pro-max-skill"],
 ]);
+const EXPECTED_COUNT = EXPECTED_SKILLS.size;
 
 const REQUIRED_TARBALL_FILES = [
   "package.json",
@@ -466,7 +467,7 @@ function main() {
   step("version 文案、--json 与三个 bin 别名", () => {
     const text = runCli("sk", ["version"], { cwd: projectBasic, status: 0 });
     check(text.stdout.includes(`@koco-co/skills ${repoPackage.version}`), `version 文本缺少包名与版本:\n${text.stdout}`);
-    check(text.stdout.includes("Skills: 16"), `version 文本缺少 Skills: 16:\n${text.stdout}`);
+    check(text.stdout.includes(`Skills: ${EXPECTED_COUNT}`), `version 文本缺少 Skills: ${EXPECTED_COUNT}:\n${text.stdout}`);
 
     for (const alias of ["sk", "skill", "skills"]) {
       const { run, json } = runJson(alias, ["version", "--json"], projectBasic, 0, `${alias} version --json`);
@@ -475,7 +476,7 @@ function main() {
       check(json.results.length === 0 && json.errors.length === 0, `${alias}: version 不应有 results/errors`);
       check(json.version?.name === "@koco-co/skills", `${alias}: version.name 不正确`);
       check(json.version?.version === repoPackage.version, `${alias}: version.version 不正确`);
-      check(json.version?.snapshot?.skillCount === 16, `${alias}: snapshot.skillCount 应为 16`);
+      check(json.version?.snapshot?.skillCount === EXPECTED_COUNT, `${alias}: snapshot.skillCount 应为 ${EXPECTED_COUNT}`);
       check(json.version?.snapshot?.commit === snapshot.commit, `${alias}: snapshot.commit 不一致`);
     }
   });
@@ -485,7 +486,7 @@ function main() {
     check(json.command === "list" && json.ok === true && json.dryRun === false && json.scope === "project", `list JSON 基本字段不正确\n${describeRun(run)}`);
     check(json.errors.length === 0, "list 不应有 errors");
     const names = new Set(json.results.map((row) => row.skill));
-    check(names.size === 16 && expectedNames.every((name) => names.has(name)), "list 应覆盖全部 16 个 Skill");
+    check(names.size === EXPECTED_COUNT && expectedNames.every((name) => names.has(name)), `list 应覆盖全部 ${EXPECTED_COUNT} 个 Skill`);
     check(json.results.every((row) => row.status === "missing"), "全新项目的所有目标状态都应为 missing");
     check(json.results.every((row) => typeof row.agent === "string" && typeof row.path === "string" && typeof row.group === "string"), "list 行缺少 agent/path/group");
 
@@ -497,9 +498,9 @@ function main() {
   step("项目内 install --yes --json 与幂等重装", () => {
     const { run, json } = jsonRun(["install", "--yes", "--json"], { cwd: projectBasic, label: "首次安装" });
     check(json.command === "install" && json.ok === true && json.dryRun === false && json.scope === "project", `install JSON 基本字段不正确\n${describeRun(run)}`);
-    check(json.results.length === 16, `install 应返回 16 项结果，实际 ${json.results.length}`);
+    check(json.results.length === EXPECTED_COUNT, `install 应返回 ${EXPECTED_COUNT} 项结果，实际 ${json.results.length}`);
     check(json.results.every((item) => item.action === "installed"), "首次安装所有结果 action 应为 installed");
-    check(new Set(json.results.map((item) => item.skill)).size === 16, "install 结果应覆盖 16 个 Skill");
+    check(new Set(json.results.map((item) => item.skill)).size === EXPECTED_COUNT, `install 结果应覆盖 ${EXPECTED_COUNT} 个 Skill`);
     check(json.errors.length === 0, "首次安装不应有 errors");
 
     const agentsRoot = path.join(projectBasic, ".agents", "skills");
@@ -515,7 +516,7 @@ function main() {
     }
 
     const { json: again } = jsonRun(["install", "--yes", "--json"], { cwd: projectBasic, label: "幂等重装" });
-    check(again.ok === true && again.results.length === 16, "幂等重装应返回 16 项结果");
+    check(again.ok === true && again.results.length === EXPECTED_COUNT, `幂等重装应返回 ${EXPECTED_COUNT} 项结果`);
     check(again.results.every((item) => item.action === "skipped"), "幂等重装所有结果 action 应为 skipped");
     check(again.errors.length === 0, "幂等重装不应有 errors");
   });
@@ -523,7 +524,7 @@ function main() {
   step("list 反映已安装状态", () => {
     const { json } = jsonRun(["list", "--json"], { cwd: projectBasic, label: "已安装 list --json" });
     const present = json.results.filter((row) => row.status !== "missing");
-    check(present.length === 16, `应有 16 行已安装状态，实际 ${present.length}`);
+    check(present.length === EXPECTED_COUNT, `应有 ${EXPECTED_COUNT} 行已安装状态，实际 ${present.length}`);
     for (const name of expectedNames) {
       const row = present.find((item) => item.skill === name);
       check(row, `list 缺少已安装的 ${name}`);
@@ -533,7 +534,7 @@ function main() {
     }
     const installed = runCli("sk", ["list", "--installed", "--json"], { cwd: projectBasic, status: 0 });
     const installedJson = parseJson(installed, "已安装 list --installed --json");
-    check(installedJson.results.length === 16, `list --installed 应返回 16 行，实际 ${installedJson.results.length}`);
+    check(installedJson.results.length === EXPECTED_COUNT, `list --installed 应返回 ${EXPECTED_COUNT} 行，实际 ${installedJson.results.length}`);
     check(installedJson.results.every((row) => row.status === "same"), "list --installed 的行状态都应为 same");
   });
 
@@ -579,7 +580,7 @@ function main() {
 
     const { json: forced } = jsonRun(["install", "--yes", "--force", "--json"], { cwd: projectBasic, label: "force 覆盖安装" });
     check(forced.ok === true && forced.dryRun === false && forced.errors.length === 0, "force 安装应成功且无 errors");
-    check(forced.results.length === 16, "force 安装应返回 16 项结果");
+    check(forced.results.length === EXPECTED_COUNT, `force 安装应返回 ${EXPECTED_COUNT} 项结果`);
     const forcedItem = forced.results.find((item) => item.skill === "kaf-ebook");
     check(forcedItem?.action === "installed", `force 安装 kaf-ebook 的 action 应为 installed，实际 ${forcedItem?.action}`);
     check(readFileSync(target).equals(originalKaf), "force 安装后 kaf-ebook/SKILL.md 应恢复为内置快照内容");
@@ -587,14 +588,14 @@ function main() {
     const missingSkill = runCli("sk", ["uninstall", "--yes", "--json"], { cwd: projectBasic, status: 2 });
     const missingSkillJson = parseJson(missingSkill, "非交互 uninstall 缺少 --skill");
     check(missingSkillJson.ok === false && missingSkillJson.errors.some((error) => error.code === "E_USAGE"), "非交互卸载缺少 --skill 应返回 E_USAGE");
-    check(installedSkillDirs(path.join(projectBasic, ".agents", "skills")).length === 16, "缺少 --skill 的卸载不应删除任何 Skill");
+    check(installedSkillDirs(path.join(projectBasic, ".agents", "skills")).length === EXPECTED_COUNT, "缺少 --skill 的卸载不应删除任何 Skill");
 
     const { json: removed } = jsonRun(["uninstall", "--skill", "kaf-ebook", "--yes", "--json"], { cwd: projectBasic, label: "uninstall --skill kaf-ebook" });
     check(removed.command === "uninstall" && removed.ok === true && removed.dryRun === false && removed.scope === "project", "uninstall JSON 基本字段不正确");
     check(removed.results.length === 1 && removed.results[0].skill === "kaf-ebook" && removed.results[0].action === "removed", "uninstall 应只删除 kaf-ebook 且 action 为 removed");
     check(removed.errors.length === 0, "uninstall 不应有 errors");
     check(!existsSync(path.join(projectBasic, ".agents", "skills", "kaf-ebook")), "卸载后 kaf-ebook 目录仍存在");
-    check(installedSkillDirs(path.join(projectBasic, ".agents", "skills")).length === 15, "卸载后应剩余 15 个 Skill");
+    check(installedSkillDirs(path.join(projectBasic, ".agents", "skills")).length === EXPECTED_COUNT - 1, `卸载后应剩余 ${EXPECTED_COUNT - 1} 个 Skill`);
   });
 
   step("非交互/--json 安全约束与 dry-run 零写入", () => {
@@ -606,7 +607,7 @@ function main() {
     const dryRun = runCli("sk", ["install", "--dry-run", "--json"], { cwd: projectDry, status: 0 });
     const dryJson = parseJson(dryRun, "install --dry-run --json");
     check(dryJson.command === "install" && dryJson.ok === true && dryJson.dryRun === true && dryJson.errors.length === 0, "install dry-run JSON 基本字段不正确");
-    check(dryJson.results.length === 16 && dryJson.results.every((item) => item.action === "installed"), "install dry-run 应列出 16 个将安装项");
+    check(dryJson.results.length === EXPECTED_COUNT && dryJson.results.every((item) => item.action === "installed"), `install dry-run 应列出 ${EXPECTED_COUNT} 个将安装项`);
     check(!existsSync(path.join(projectDry, ".agents")), "install --dry-run 不应创建 .agents 目录");
     check(!existsSync(path.join(homeDir, ".agents", "skills", "kaf-ebook")), "项目级 dry-run 不应写入 HOME");
   });
@@ -614,7 +615,7 @@ function main() {
   step("claude agent 同时写 .agents/skills 与 .claude/skills", () => {
     const { json } = jsonRun(["install", "claude", "--yes", "--json"], { cwd: projectClaude, label: "install claude" });
     check(json.command === "install" && json.ok === true && json.scope === "project" && json.errors.length === 0, "install claude JSON 基本字段不正确");
-    check(json.results.length === 32, `install claude 应返回 32 项结果，实际 ${json.results.length}`);
+    check(json.results.length === EXPECTED_COUNT * 2, `install claude 应返回 ${EXPECTED_COUNT * 2} 项结果，实际 ${json.results.length}`);
     check(json.results.every((item) => item.action === "installed"), "install claude 所有结果 action 应为 installed");
     const agentsRoot = path.join(projectClaude, ".agents", "skills");
     const claudeRoot = path.join(projectClaude, ".claude", "skills");
@@ -630,14 +631,14 @@ function main() {
   step("全局安装、全局 list 与全局卸载（临时 HOME）", () => {
     const { json } = jsonRun(["install", "-g", "--yes", "--json"], { cwd: projectGlobal, label: "install -g" });
     check(json.command === "install" && json.ok === true && json.scope === "global" && json.dryRun === false && json.errors.length === 0, "install -g JSON 基本字段不正确");
-    check(json.results.length === 16 && json.results.every((item) => item.action === "installed"), "install -g 应安装 16 个 Skill");
+    check(json.results.length === EXPECTED_COUNT && json.results.every((item) => item.action === "installed"), `install -g 应安装 ${EXPECTED_COUNT} 个 Skill`);
     const globalRoot = path.join(homeDir, ".agents", "skills");
     requireDir(globalRoot, "全局 .agents/skills");
     checkAllSkillFiles(globalRoot, "全局安装", expectedNames);
     check(!existsSync(path.join(projectGlobal, ".agents")), "全局安装不应写入当前项目");
 
     const { json: listed } = jsonRun(["list", "-g", "--installed", "--json"], { cwd: projectGlobal, label: "list -g --installed" });
-    check(listed.scope === "global" && listed.results.length === 16, `list -g --installed 应返回 16 行，实际 ${listed.results.length}`);
+    check(listed.scope === "global" && listed.results.length === EXPECTED_COUNT, `list -g --installed 应返回 ${EXPECTED_COUNT} 行，实际 ${listed.results.length}`);
     check(listed.results.every((row) => row.status === "same"), "list -g --installed 的行状态都应为 same");
     check(listed.results.every((row) => row.path.endsWith(`.agents/skills/${row.skill}`)), "list -g 的 path 应指向临时 HOME 的 .agents/skills");
 
@@ -645,7 +646,7 @@ function main() {
     check(removed.command === "uninstall" && removed.ok === true && removed.scope === "global" && removed.errors.length === 0, "uninstall -g JSON 基本字段不正确");
     check(removed.results.length === 1 && removed.results[0].skill === "kaf-ebook" && removed.results[0].action === "removed", "uninstall -g 应只删除 kaf-ebook");
     check(!existsSync(path.join(globalRoot, "kaf-ebook")), "全局卸载后 kaf-ebook 目录仍存在");
-    check(installedSkillDirs(globalRoot).length === 15, "全局卸载后应剩余 15 个 Skill");
+    check(installedSkillDirs(globalRoot).length === EXPECTED_COUNT - 1, `全局卸载后应剩余 ${EXPECTED_COUNT - 1} 个 Skill`);
   });
 }
 
