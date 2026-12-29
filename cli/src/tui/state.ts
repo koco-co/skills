@@ -77,6 +77,8 @@ export interface TuiContext {
   columns: number;
   rows: number;
   singleFlow?: boolean;
+  /** Initial screen kind when running in singleFlow mode (used to show Cancel instead of Back). */
+  entryKind?: TuiState['kind'];
 }
 
 export type ConflictChoice = 'skip' | 'overwrite' | 'overwrite-all' | 'skip-all' | 'cancel';

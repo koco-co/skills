@@ -115,6 +115,7 @@ export async function runTui(runtime: Runtime, options: TuiRunOptions = {}): Pro
   const singleFlow = options.singleFlow ?? false;
   let state: TuiState = options.initialState ?? initialTuiState();
   const entryRank = flowRankOf(state.kind);
+  if (singleFlow) ctx.entryKind = state.kind;
   let finished = false;
   let executing = false;
   let pendingAbort = false;

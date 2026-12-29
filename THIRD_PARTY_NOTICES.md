@@ -22,7 +22,17 @@
 | `ui-styling` | `license: MIT` | `metadata.author: claudekit`，`version: 1.0.0` | 适用上游根 MIT License；另随附 `ui-styling/LICENSE.txt`（Apache License 2.0，原文未标注版权人），完整原文见 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) |
 | `ui-ux-pro-max` | 未声明 `license` | 无 `metadata` | 无单独许可声明，按上游根 MIT License 收录 |
 
-`ui-styling/canvas-fonts/` 随包分发 29 个字体家族、54 个 TTF 文件与 27 份 `*-OFL.txt`，均按 SIL Open Font License 1.1 授权；各 OFL 文件内的版权声明与字体文件原样保留，OFL 1.1 标准原文另存于 [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)。逐字体核对结果：27 个家族（48 个 TTF）在 `canvas-fonts/` 内有对应的 `*-OFL.txt` 与版权声明；**缺失 2 个家族（6 个 TTF）的 OFL 声明**——`IBMPlexSerif`（`IBMPlexSerif-Bold.ttf`、`IBMPlexSerif-BoldItalic.ttf`、`IBMPlexSerif-Italic.ttf`、`IBMPlexSerif-Regular.ttf`）与 `InstrumentSerif`（`InstrumentSerif-Italic.ttf`、`InstrumentSerif-Regular.ttf`）。缺失项如上所列，未擅自补写上游许可文件；使用这些字体前请自行核实其许可。
+`ui-styling/canvas-fonts/` 随包分发 29 个字体家族、54 个 TTF 文件与 27 份 `*-OFL.txt`，均按 SIL Open Font License 1.1 授权；各 OFL 文件内的版权声明与字体文件原样保留，OFL 1.1 标准原文另存于 [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)。
+
+逐字体核对结果：
+
+- 27 个家族（48 个 TTF）在 `canvas-fonts/` 内随附对应的 `*-OFL.txt` 与版权声明。
+- 以下 2 个家族（6 个 TTF）在上游 `nextlevelbuilder/ui-ux-pro-max-skill` 目录中缺少独立的 `*-OFL.txt` 随附文件（按仓库约定不修改上游镜像目录）；经直接读取 TTF 内嵌 `name` 表（`nameID 0 / 13 / 14`）核实，均明确采用 **SIL Open Font License 1.1**（完整原文见 [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)）：
+
+| 字体家族 | 文件 | TTF 内嵌版权声明 | 许可证 / 上游来源 |
+| --- | --- | --- | --- |
+| `IBM Plex Serif` | `IBMPlexSerif-Bold.ttf`、`IBMPlexSerif-BoldItalic.ttf`、`IBMPlexSerif-Italic.ttf`、`IBMPlexSerif-Regular.ttf` | `Copyright 2020 IBM Corp. All rights reserved.` | SIL Open Font License 1.1（`http://scripts.sil.org/OFL`）；上游仓库 https://github.com/IBM/plex |
+| `Instrument Serif` | `InstrumentSerif-Italic.ttf`、`InstrumentSerif-Regular.ttf` | `Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)` | SIL Open Font License 1.1（`https://scripts.sil.org/OFL`）；上游仓库 https://github.com/Instrument/instrument-serif |
 
 ## mattpocock/skills
 

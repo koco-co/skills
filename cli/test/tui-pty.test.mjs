@@ -493,7 +493,7 @@ test('PTY: single-flow `sk install claude` opens preview directly; q cancels (13
     t,
     sbCancel,
     ['install', 'claude', '--skill', skill.name],
-    [{ wait: '安装预览' }, { wait: '确认安装? [y/N]', send: 'q' }],
+    [{ wait: '安装预览' }, { wait: 'n/q/Esc 取消' }, { wait: '确认安装? [y/N]', send: 'q' }],
     { name: 'single-install-cancel', cwd: sbCancel.project },
   );
   if (!cancelRun) return;

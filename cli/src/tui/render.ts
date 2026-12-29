@@ -405,6 +405,10 @@ function uninstallPreviewLines(plan: Plan, colorEnabled: boolean, width: number)
   return lines;
 }
 
+function isSingleFlowEntry(state: TuiState, ctx: TuiContext): boolean {
+  return Boolean(ctx.singleFlow && ctx.entryKind === state.kind);
+}
+
 function planPreviewScreen(
   state: Extract<TuiState, { kind: 'install-preview' | 'uninstall-preview' | 'update-preview' }>,
   ctx: TuiContext,
@@ -442,13 +446,17 @@ function planPreviewScreen(
     const removable = plan.items.filter((item) => item.action === 'remove').length;
     confirmText = `将删除 ${removable} 个目录，不可恢复。确认? [y/N]`;
   }
-  const confirmHint = isUninstall ? '  (q 返回)' : '  (v 切换简略/详细, q 返回)';
+  const isEntry = isSingleFlowEntry(state, ctx);
+  const backLabel = isEntry ? '取消' : '返回上一步';
+  const confirmHint = isUninstall
+    ? `  (q ${isEntry ? '取消' : '返回'})`
+    : `  (v 切换简略/详细, q ${isEntry ? '取消' : '返回'})`;
   const bottom = [...summaryLines, '', `${INDENT}${theme.title(confirmText)}${theme.muted(confirmHint)}`];
   const footerParts = isInstall
-    ? ['↑↓/k/j 滚动', 'y 确认安装', 'n/q/Esc 返回上一步', 'v 切换简略/详细']
+    ? ['↑↓/k/j 滚动', 'y 确认安装', `n/q/Esc ${backLabel}`, 'v 切换简略/详细']
     : isUpdate
-      ? ['↑↓/k/j 滚动', 'y 确认更新', 'n/q/Esc 返回上一步', 'v 切换简略/详细']
-      : ['↑↓/k/j 滚动', 'y 确认删除', 'n/q/Esc 返回上一步'];
+      ? ['↑↓/k/j 滚动', 'y 确认更新', `n/q/Esc ${backLabel}`, 'v 切换简略/详细']
+      : ['↑↓/k/j 滚动', 'y 确认删除', `n/q/Esc ${backLabel}`];
   const offset = Math.min(Math.max(0, state.cursor), Math.max(0, bodyItems.length - 1));
   return renderLayout({ header, items: bodyItems, offset, bottom, footerParts }, ctx);
 }
@@ -683,7 +691,7 @@ function installSkillsScreen(
   }
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓/k/j 移动', 'Space 勾选', 'a 全选', 'n 清空', '/ 过滤', 'Enter 下一步', 'Esc 返回'];
+    : ['↑↓/k/j 移动', 'Space 勾选', 'a 全选', 'n 清空', '/ 过滤', 'Enter 下一步', isSingleFlowEntry(state, ctx) ? 'Esc 取消' : 'Esc 返回'];
   let skillOrdinal = 0;
   const rangeIndex = rows.map((row) => (row.kind === 'skill' ? ++skillOrdinal : null));
   return renderLayout({ header, top, items: body, cursor, bottom, footerParts, rangeIndex }, ctx);
@@ -739,7 +747,7 @@ function installAgentsScreen(
   ];
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓/k/j 移动', 'Space 切换', 'a 全选', 'n 清空', '/ 过滤', 'Enter 下一步', 'Esc 返回上一步'];
+    : ['↑↓/k/j 移动', 'Space 切换', 'a 全选', 'n 清空', '/ 过滤', 'Enter 下一步', isSingleFlowEntry(state, ctx) ? 'Esc 取消' : 'Esc 返回上一步'];
   return renderLayout({ header, top, items: body, cursor, bottom, footerParts }, ctx);
 }
 
@@ -795,7 +803,7 @@ function uninstallSkillsScreen(
   const bottom = [`${INDENT}${theme.muted(`已选 ${state.selected.length} / ${allChoices.length} 个 Skill${state.selected.length === 0 ? '（请至少选择 1 个）' : ''}`)}`];
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓/k/j 移动', 'Space 勾选', 'a 全选', 'n 清空', '/ 过滤', 'Tab 切换项目/全局', 'Enter 下一步', 'Esc 返回'];
+    : ['↑↓ 移动', 'Space 勾选', 'a/n 全选/清空', '/ 过滤', 'Tab 作用域', 'Enter 下一步', isSingleFlowEntry(state, ctx) ? 'Esc 取消' : 'Esc 返回'];
   return renderLayout({ header, top, items: body, cursor, bottom, footerParts }, ctx);
 }
 
@@ -838,7 +846,14 @@ function uninstallLocationsScreen(
     `${INDENT}${theme.muted('将删除所选位置中上述 Skill 的目录；安装时写入的位置默认全选。')}`,
     `${INDENT}${theme.muted(`已选 ${state.selectedKinds.length} / ${kinds.length} 个位置`)}`,
   ];
-  const footerParts = ['↑↓/k/j 移动', 'Space 勾选', 'a 全选', 'n 清空', 'Enter 下一步', 'Esc 返回上一步'];
+  const footerParts = [
+    '↑↓/k/j 移动',
+    'Space 勾选',
+    'a 全选',
+    'n 清空',
+    'Enter 下一步',
+    isSingleFlowEntry(state, ctx) ? 'Esc 取消' : 'Esc 返回上一步',
+  ];
   return renderLayout({ header, top, items: body, cursor, bottom, footerParts }, ctx);
 }
 
@@ -956,7 +971,7 @@ function updateSkillsScreen(
   bottom.push(`${INDENT}${theme.muted(`已选 ${state.selected.length} / ${allChoices.length} 个有差异的 Skill${state.selected.length === 0 ? '（请至少选择 1 个）' : ''}`)}`);
   const footerParts = state.filterActive
     ? FILTER_FOOTER
-    : ['↑↓/k/j 移动', 'Space 勾选', 'a 全选', 'n 清空', '/ 过滤', 'Tab 切换项目/全局', 'Enter 预览更新', 'Esc 返回'];
+    : ['↑↓ 移动', 'Space 勾选', 'a/n 全选/清空', '/ 过滤', 'Tab 作用域', 'Enter 预览', isSingleFlowEntry(state, ctx) ? 'Esc 取消' : 'Esc 返回'];
   return renderLayout({ header, top, items: body, cursor, bottom, footerParts }, ctx);
 }
 

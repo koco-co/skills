@@ -24,7 +24,7 @@
 
 - **外部 API 与联网**：`ui-ux-pro-max-skill/design` 的部分脚本会读取 `~/.claude/.env` 等文件中的 API Key 并调用第三方生成服务，使用前请先阅读对应 `SKILL.md`。同步、校验、CLI 与 CI 均不会执行任何 Skill 脚本，也不代为安装 Python/Node 等运行依赖。
 - **重名冲突**：`design`、`brand`、`slides` 等名称较通用，安装前可用 `sk install --dry-run` 预览。遇到内容不同的同名目录时，CLI 默认拒绝覆盖，需显式传入 `--force`。
-- **字体许可**：`ui-styling/canvas-fonts/` 中 `IBMPlexSerif` 与 `InstrumentSerif` 两个字体家族（共 6 个 TTF）缺少随附 OFL 声明文件，详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+- **字体许可**：`ui-styling/canvas-fonts/` 全部 54 个 TTF 均为 SIL OFL 1.1 授权；其中 `IBMPlexSerif` 与 `InstrumentSerif` 在上游目录中未随附独立 `*-OFL.txt`，已通过 TTF 内嵌元数据核实版权并补记于 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)（完整原文见 [`LICENSES/OFL-1.1.txt`](LICENSES/OFL-1.1.txt)）。
 
 ## 快速安装
 
