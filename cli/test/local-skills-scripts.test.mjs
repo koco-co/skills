@@ -63,6 +63,14 @@ with zipfile.ZipFile(sys.argv[1], 'w') as zf:
   assert.notEqual(polishBadFixes.status, 0);
   assert.match(polishBadFixes.stderr, /无法读取修正文件/);
 
+  const badFixItem = path.join(dir, 'bad-fix-item.json');
+  writeFileSync(badFixItem, JSON.stringify([{ find: 'foo' }]), 'utf8');
+  const polishBadItem = spawnSync('python3', [EBOOK_SCRIPT, 'polish', badEpub, '--fixes', badFixItem], {
+    encoding: 'utf8',
+  });
+  assert.notEqual(polishBadItem.status, 0);
+  assert.match(polishBadItem.stderr, /格式无效/);
+
   const polishMissingRoot = spawnSync('python3', [EBOOK_SCRIPT, 'polish', badEpub], {
     encoding: 'utf8',
   });
@@ -105,4 +113,61 @@ except SystemExit as e:
   );
   assert.equal(blocked.status, 1);
   assert.match(blocked.stderr, /缺少 markitdown 依赖/);
+});
+
+const BASH = process.platform !== 'win32' && spawnSync('bash', ['--version'], { encoding: 'utf8' }).status === 0;
+const ENSURE_GH_SCRIPT = path.join(REPO_ROOT, 'skills', 'develop', 'git-dev-workflow', 'scripts', 'ensure_gh.sh');
+const PREPARE_MEDIA_SCRIPT = path.join(REPO_ROOT, 'skills', 'develop', 'git-dev-workflow', 'scripts', 'prepare_media.sh');
+
+test('git-dev-workflow ensure_gh.sh validates gh version thresholds and DRY_RUN behavior', (t) => {
+  if (!BASH) {
+    t.skip('POSIX bash is required');
+    return;
+  }
+  const dir = tempDir(t, 'sk-ensure-gh-test-');
+  const fakeBinOk = path.join(dir, 'bin-ok');
+  const fakeBinOld = path.join(dir, 'bin-old');
+  mkdirSync(fakeBinOk, { recursive: true });
+  mkdirSync(fakeBinOld, { recursive: true });
+  writeFileSync(path.join(fakeBinOk, 'gh'), '#!/usr/bin/env bash\necho "gh version 2.99.0 (2026-01-01)"\n', { mode: 0o755 });
+  writeFileSync(path.join(fakeBinOld, 'gh'), '#!/usr/bin/env bash\necho "gh version 2.50.0 (2025-01-01)"\n', { mode: 0o755 });
+
+  const ok = spawnSync('bash', [ENSURE_GH_SCRIPT], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${fakeBinOk}:${process.env.PATH ?? ''}`, DRY_RUN: '1' },
+  });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /GH_VERSION=2\.99\.0/);
+  assert.match(ok.stdout, /ATTACH_SUPPORTED=1/);
+
+  const old = spawnSync('bash', [ENSURE_GH_SCRIPT], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${fakeBinOld}:${process.env.PATH ?? ''}`, DRY_RUN: '1' },
+  });
+  assert.equal(old.status, 1, old.stderr);
+  assert.match(old.stdout, /GH_VERSION=2\.50\.0/);
+  assert.match(old.stdout, /ATTACH_SUPPORTED=0/);
+});
+
+test('git-dev-workflow prepare_media.sh handles missing input, unsupported types and small image passthrough', (t) => {
+  if (!BASH) {
+    t.skip('POSIX bash is required');
+    return;
+  }
+  const dir = tempDir(t, 'sk-prepare-media-test-');
+  const missing = spawnSync('bash', [PREPARE_MEDIA_SCRIPT, path.join(dir, 'nope.png')], { encoding: 'utf8' });
+  assert.equal(missing.status, 2);
+
+  const unsupported = path.join(dir, 'notes.txt');
+  writeFileSync(unsupported, 'hello', 'utf8');
+  const badType = spawnSync('bash', [PREPARE_MEDIA_SCRIPT, unsupported], { encoding: 'utf8' });
+  assert.equal(badType.status, 3);
+
+  const smallPng = path.join(dir, 'tiny.png');
+  writeFileSync(smallPng, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const passthrough = spawnSync('bash', [PREPARE_MEDIA_SCRIPT, smallPng], { encoding: 'utf8' });
+  assert.equal(passthrough.status, 0, passthrough.stderr);
+  assert.equal(realpathSync(passthrough.stdout.trim()), realpathSync(smallPng));
 });

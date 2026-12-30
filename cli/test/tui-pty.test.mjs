@@ -395,7 +395,7 @@ test('PTY: narrow 50-column terminal shows the compact title without the banner 
   assert.equal(run.exitCode, 0);
   assert.ok(run.log.includes(`@koco-co/skills  v${CLI_VERSION}`), 'compact title rendered');
   assert.ok(!run.log.includes('/ ___|'), 'ASCII banner hidden below 60 columns');
-  assert.ok(!run.log.includes('15 built-in skills'), 'banner subtitle hidden below 60 columns');
+  assert.ok(!run.log.includes(`${TOTAL_SKILLS} built-in skills`), 'banner subtitle hidden below 60 columns');
 });
 
 test('PTY: arrow keys, j/k navigation and Esc/q return keys work in the real terminal loop', (t) => {

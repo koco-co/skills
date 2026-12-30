@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
@@ -25,7 +25,8 @@ import {
   uninstallConflictOptions,
   uninstallPreviewFor,
 } from '../dist/tui/state/plans.js';
-import { createFixtureSnapshot, createSandbox } from './helpers/cli.mjs';
+import { FALLBACK_VERSION } from '../dist/version.js';
+import { REPO_ROOT, createFixtureSnapshot, createSandbox } from './helpers/cli.mjs';
 
 function makeStreamRuntime(overrides = {}) {
   const stdin = overrides.stdin ?? new PassThrough();
@@ -250,4 +251,9 @@ test('tui helpers: force propagation, conflict cancel labels and exact scroll li
   assert.equal(conflictOptionsFor(conflictItem, true).at(-1).label, 'Cancel install');
   assert.equal(uninstallConflictOptions(false).at(-1).label, 'Cancel and return to menu');
   assert.equal(uninstallConflictOptions(true).at(-1).label, 'Cancel uninstall');
+});
+
+test('version: FALLBACK_VERSION stays in sync with package.json version', () => {
+  const pkg = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+  assert.equal(FALLBACK_VERSION, pkg.version);
 });
