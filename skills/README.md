@@ -52,5 +52,5 @@
 
 - `private/` 下仅 `.gitkeep` 受跟踪；其他文件仅存在于本机，禁止使用 `git add -f` 纳入版本控制。
 - 按组操作 CLI：`sk list --group develop`、`sk install --group plan --yes`、`sk uninstall --group ... --yes`（支持重复传入 `--group`，并与 `--skill` 取并集）。
-- 上游同步目录（`sources.json` 登记项）请勿手动修改；公开分组固定为 `develop`、`docs`、`plan`、`agent`，新增或调整规则见仓库根目录 [`AGENTS.md`](../AGENTS.md) 与 [`README.md`](../README.md)。
+- 上游同步目录（`sources.json` 登记项）请勿手动修改；当前公开分组为 `develop`、`docs`、`plan`、`agent`，分组动态扩展与调整规则见仓库根目录 [`AGENTS.md`](../AGENTS.md) 与 [`README.md`](../README.md)。
 - 本文件仅供仓库浏览使用，不打进 CLI 内置快照（`cli/assets/skills/`）或 `dist` 扁平产物。

@@ -28,6 +28,7 @@ export const TUI_SHORTCUTS: readonly string[] = [
   '  Space          Toggle item (group header toggles entire group; [*] is locked)',
   '  a / n          Select all / none (locked items unchanged)',
   '  d              Toggle full description drawer (skill lists)',
+  '  v              Toggle detailed view (install / update preview)',
   '  /              Filter list (letters do not trigger shortcuts; Esc clears)',
   '  Enter          Confirm / next / install from list',
   '  q / Esc        Go back (exits on main menu)',

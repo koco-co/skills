@@ -137,7 +137,7 @@ By default, commands target the **current working directory** (not the Git root)
 - **Updates**: `update` refreshes only `differs` items offline and does not remove skills dropped from the snapshot (`--force` is accepted for flag symmetry). `update --self` cannot be combined with agent names, `--skill`, or `-g`; under `npx` or unknown install methods it prints the upgrade command instead.
 - **Reliability & exit codes**: Preflights before writing, swaps via temp dir + backup, retries transient FS errors up to 3 times, and restores backups on interrupt. Exit codes: `0` success/no-op, `1` failure, `2` invalid arguments, `3` conflict, `130` interrupted.
 - **Non-interactive & JSON**: With `--json`, stdout contains a single JSON object and diagnostics go to stderr. Write commands require `--yes` or `--dry-run` in non-interactive or `--json` mode.
-- **TUI shortcuts**: `↑`/`↓` (`k`/`j`) move, `Space` toggle, `a` select all, `n` clear, `/` filter (`Esc` clears filter), `Enter` confirm (`y` to confirm preview, `v` to toggle detail), `q`/`Esc` back, `Ctrl+C` quit (`130`). Non-TTY `sk` with no args prints help and exits `2`. Widths under 60 columns hide the ASCII banner. Supports `--no-color` and `NO_COLOR`.
+- **TUI shortcuts**: `↑`/`↓` (`k`/`j`) move, `Space` toggle, `a` select all, `n` clear, `d` toggle full description drawer, `/` filter (`Esc` clears filter), `Enter` confirm (`y` to confirm preview, `v` to toggle detail), `q`/`Esc` back, `Ctrl+C` quit (`130`). Non-TTY `sk` with no args prints help and exits `2`. Widths under 60 columns hide the ASCII banner. Supports `--no-color` and `NO_COLOR`.
 
 </details>
 
