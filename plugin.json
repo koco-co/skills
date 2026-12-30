@@ -3,7 +3,7 @@
   "name": "agent-skills",
   "version": "0.7.0",
   "logo": "assets/icon.png",
-  "description": "由个人维护的 Agent Skills 合集，收录实用 Skill 并持续跟踪上游更新。",
+  "description": "A curated collection of Agent Skills with tracked upstream sync.",
   "author": {
     "name": "koco-co",
     "url": "https://github.com/koco-co"

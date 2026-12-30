@@ -1,18 +1,18 @@
-name: 功能建议 / Skill 收录
-description: 提出新功能、改进建议或申请收录新的 Skill
+name: Feature Request / Skill Submission
+description: Propose a new feature, improvement, or skill addition
 labels: ["enhancement"]
 body:
   - type: textarea
     id: goal
     attributes:
-      label: 需求背景与目标
-      description: 希望解决什么问题？如申请收录 Skill，请附上仓库地址与许可证信息。
+      label: Background & Goal
+      description: What problem does this solve? For skill submissions, include the upstream repository URL and license.
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: 验收标准
-      description: 如何判断该需求已完成？
+      label: Acceptance Criteria
+      description: How should we verify this request is complete?
     validations:
       required: true

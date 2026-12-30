@@ -1,16 +1,16 @@
-## 变更说明
+## Summary
 
-<!-- 简述本次 PR 解决的问题、改动范围及影响 -->
+<!-- Briefly describe the problem solved, scope of changes, and impact -->
 
-## 关联 Issue
+## Related Issue
 
-<!-- 例如：Closes #123 -->
+<!-- e.g. Closes #123 -->
 
-## 验证结果
+## Verification
 
-<!-- 列出已运行的校验命令及结果；未执行的项目请注明原因 -->
+<!-- List the verification commands you ran and their results; note any skipped checks and why -->
 
 - [ ] `node scripts/validate-repo.mjs`
 - [ ] `npm run typecheck`
 - [ ] `npm test`
-- [ ] 其他（如 `smoke-cli.mjs`、`build-flat` / `validate-flat`、`plugin validate`）
+- [ ] Other (e.g. `smoke-cli.mjs`, `build-flat` / `validate-flat`, `plugin validate`)
