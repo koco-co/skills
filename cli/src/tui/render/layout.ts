@@ -55,11 +55,11 @@ export function hr(width: number, ruleWidth?: number): string {
   return theme.muted(`${INDENT}${'─'.repeat(Math.max(8, Math.min(width - 4, target)))}`);
 }
 
-export function titleLine(text: string, width: number): string {
+function titleLine(text: string, width: number): string {
   return theme.accent(`${INDENT}${truncateText(text, Math.max(1, width - 4))}`);
 }
 
-export function metaLine(text: string, width: number): string {
+function metaLine(text: string, width: number): string {
   return theme.muted(`${INDENT}${truncateText(text, Math.max(1, width - 4))}`);
 }
 
@@ -95,7 +95,7 @@ export function detailDrawerLines(options: {
   ];
 }
 
-export function windowStart(total: number, cursor: number, capacity: number): number {
+function windowStart(total: number, cursor: number, capacity: number): number {
   if (total <= capacity) return 0;
   let start = Math.max(0, Math.min(cursor - Math.floor(capacity / 2), total - capacity));
   if (cursor < start) start = cursor;
@@ -112,7 +112,7 @@ export function footerLine(parts: readonly string[], width: number, range: strin
   return theme.muted(`${INDENT}${truncateText(chosen.join('  '), Math.max(1, width - 2))}`);
 }
 
-export interface Layout {
+interface Layout {
   header: string[];
   top?: string[];
   items: string[];

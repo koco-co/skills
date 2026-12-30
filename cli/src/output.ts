@@ -1,12 +1,11 @@
 import { ALL_LOCATION_KINDS } from './agents.js';
 import type { ScopeEnv } from './agents.js';
 import { summarizeResults } from './executor.js';
-import type { ExecutionReport, ResultSummary } from './executor.js';
+import type { ExecutionReport } from './executor.js';
 import { summarizePlan } from './plan.js';
 import type { PlanSummary } from './plan.js';
 import type { Plan, PlanItem } from './types.js';
-import { diffSummaryText, invalidReasonText, summarizeSkillStatus } from './status.js';
-import type { SkillStatusSummary } from './status.js';
+import { diffSummaryText, invalidReasonText } from './status.js';
 import type {
   CommandName,
   ErrorInfo,
@@ -25,20 +24,7 @@ export function scopeLabel(scope: Scope): string {
   return scope === 'project' ? 'project' : 'global';
 }
 
-export function statusLabel(status: TargetStatus): string {
-  switch (status) {
-    case 'missing':
-      return 'not installed';
-    case 'same':
-      return 'up to date';
-    case 'differs':
-      return 'differs';
-    case 'invalid':
-      return 'invalid';
-  }
-}
-
-export function listRowStatusText(row: ListRow): string {
+function listRowStatusText(row: ListRow): string {
   switch (row.status) {
     case 'missing':
       return 'not installed';
@@ -51,17 +37,6 @@ export function listRowStatusText(row: ListRow): string {
     case 'invalid':
       return `invalid (${invalidReasonText(row.reason)})`;
   }
-}
-
-export function summarizeResultsLabel(summary: ResultSummary): string {
-  const parts: string[] = [];
-  if (summary.installed > 0) parts.push(`installed ${summary.installed}`);
-  if (summary.updated > 0) parts.push(`updated ${summary.updated}`);
-  if (summary.removed > 0) parts.push(`removed ${summary.removed}`);
-  if (summary.skipped > 0) parts.push(`skipped ${summary.skipped}`);
-  if (summary.conflict > 0) parts.push(`conflict ${summary.conflict}`);
-  if (summary.failed > 0) parts.push(`failed ${summary.failed}`);
-  return parts.length > 0 ? parts.join(', ') : 'no changes';
 }
 
 /** Human-readable one-line error (skill/path/code/reason). */
@@ -161,41 +136,6 @@ function itemLine(item: PlanItem, result: ResultItem | undefined, dryRun: boolea
 
 function commandTitle(command: Plan['command']): string {
   return command === 'install' ? 'Install' : command === 'uninstall' ? 'Uninstall' : 'Update';
-}
-
-/** Render a plan preview (before execution / interactive confirmation). */
-export function formatPlanPreviewText(plan: Plan): string {
-  const lines: string[] = [];
-  const title = commandTitle(plan.command);
-  lines.push(`${title} plan`);
-  lines.push(`Scope: ${scopeLabel(plan.scope)}  (${plan.root})`);
-  lines.push('');
-  if (plan.items.length === 0) {
-    if (plan.command === 'update') lines.push('All installed skills match the built-in snapshot (or none installed).');
-    else if (plan.command === 'uninstall') lines.push('No skills to uninstall.');
-    else lines.push('Nothing to do.');
-    return lines.join('\n');
-  }
-  let currentGroup: string | null = null;
-  for (const item of plan.items) {
-    if (item.group !== currentGroup) {
-      currentGroup = item.group;
-      lines.push(`[${item.group}]`);
-    }
-    lines.push(itemLine(item, undefined, false));
-  }
-  const summary = summarizePlan(plan);
-  lines.push('');
-  if (plan.command === 'install') {
-    lines.push(
-      `Summary: ${summary.skillCount} skill(s), ${summary.actionableCount} write(s) (new ${summary.newCount}, overwrite ${summary.overwriteCount}), skipped ${summary.sameSkipCount}, conflict ${summary.conflictCount}`,
-    );
-  } else if (plan.command === 'uninstall') {
-    lines.push(`Summary: ${summary.removeCount} to remove, conflict ${summary.conflictCount}`);
-  } else {
-    lines.push(`Summary: ${summary.updateCount} to update`);
-  }
-  return lines.join('\n');
 }
 
 /** Render a human-readable text report for install/uninstall/update. */
@@ -301,7 +241,7 @@ export function formatListText(
   return lines.join('\n');
 }
 
-export interface ListJsonItem {
+interface ListJsonItem {
   skill: string;
   group: string;
   agent: string;
@@ -310,7 +250,7 @@ export interface ListJsonItem {
 }
 
 /** Build list JSON rows for the given locations (default: all known locations). */
-export function listRowsToJson(rows: readonly ListRow[]): ListJsonItem[] {
+function listRowsToJson(rows: readonly ListRow[]): ListJsonItem[] {
   return rows.map((row) => ({
     skill: row.skill,
     group: row.group,
@@ -395,11 +335,6 @@ export function buildSelfJson(report: SelfUpdateReport, options: { dryRun: boole
 /** Effective result status for a list row (for batch summaries). */
 export function installedRows(rows: readonly ListRow[]): ListRow[] {
   return rows.filter((row) => row.status !== 'missing');
-}
-
-/** Summarize a skill's status across locations. */
-export function skillStatusSummary(rows: readonly ListRow[]): SkillStatusSummary {
-  return summarizeSkillStatus(rows);
 }
 
 export { ALL_LOCATION_KINDS };

@@ -2,10 +2,9 @@ import {
   chmodSync,
   mkdirSync,
   readFileSync,
-  readlinkSync,
   statSync,
 } from 'node:fs';
-import { chmod, copyFile, mkdir, readFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import {
   IGNORED_METADATA_NAMES,
@@ -33,17 +32,7 @@ export {
 };
 export type { WalkEntry, WalkEntryType, WalkOptions };
 
-export function snapshotEntriesFromWalk(entries: WalkEntry[]): SnapshotEntry[] {
-  return entries.map((entry) => ({
-    rel: entry.rel,
-    type: entry.type === 'dir' ? 'dir' : 'file',
-    abs: entry.abs,
-    exec: entry.exec,
-    size: entry.size,
-  }));
-}
-
-export interface CompareResult {
+interface CompareResult {
   same: boolean;
   counts: DiffCounts;
 }
@@ -121,7 +110,7 @@ export function compareTrees(
   return { same, counts };
 }
 
-export interface CopyTreeOptions {
+interface CopyTreeOptions {
   checkExec?: boolean;
   onFile?: (rel: string, index: number, total: number) => void | Promise<void>;
   onDir?: (rel: string) => void | Promise<void>;
@@ -159,30 +148,6 @@ export async function copySnapshotEntries(
     await copyFile(entry.abs, target);
     await chmod(target, entry.exec ? 0o755 : 0o644);
     await options.onFile?.(entry.rel, index, files.length);
-  }
-}
-
-export function readFileOrNull(file: string): string | null {
-  try {
-    return readFileSync(file, 'utf8');
-  } catch {
-    return null;
-  }
-}
-
-export async function readFileTextOrNull(file: string): Promise<string | null> {
-  try {
-    return await readFile(file, 'utf8');
-  } catch {
-    return null;
-  }
-}
-
-export function symlinkTargetOf(target: string): string | null {
-  try {
-    return readlinkSync(target);
-  } catch {
-    return null;
   }
 }
 

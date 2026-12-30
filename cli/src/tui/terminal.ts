@@ -9,7 +9,7 @@ import { registerTerminalRestore } from '../interrupt.js';
 import { ansi } from '../style.js';
 import { KeyDecoder, type KeyEvent } from './keys.js';
 
-export interface TerminalOptions {
+interface TerminalOptions {
   stdin: NodeJS.ReadStream;
   stdout: NodeJS.WriteStream;
   /** Optional hook used by tests; defaults to the process-wide interrupt registry. */

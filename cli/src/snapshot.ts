@@ -11,7 +11,7 @@ const SNAPSHOT_HINT =
 
 const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
-export function defaultAssetsDir(): string {
+function defaultAssetsDir(): string {
   const here = path.dirname(fileURLToPath(import.meta.url));
   return path.resolve(here, '..', 'assets');
 }
@@ -169,7 +169,7 @@ export function loadSnapshot(assetsDir: string = defaultAssetsDir()): Snapshot {
 }
 
 /** Current OS key used to evaluate SnapshotSkill.platforms. */
-export function currentPlatform(): string {
+function currentPlatform(): string {
   return process.platform;
 }
 

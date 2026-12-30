@@ -40,7 +40,7 @@ function writeStderrLine(runtime: Runtime, text: string): void {
   }
 }
 
-export interface TuiRunOptions {
+interface TuiRunOptions {
   /** Override the initial screen (used by `sk install|uninstall|update` in TTY). */
   initialState?: TuiState;
   /** Exit immediately after completing or backing out of the initial flow instead of entering the main menu. */

@@ -6,7 +6,7 @@ export const CLI_NAME = '@koco-co/skills';
 export const FALLBACK_VERSION = '0.3.0';
 
 /** Read the CLI version from the package manifest that owns dist/cli.js (fallback to constant). */
-export function readCliVersion(): string {
+function readCliVersion(): string {
   try {
     const here = dirname(fileURLToPath(import.meta.url));
     const pkgPath = resolve(here, '../../package.json');

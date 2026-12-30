@@ -49,7 +49,7 @@ function isWide(cp: number): boolean {
   );
 }
 
-export function charWidth(codePoint: string): number {
+function charWidth(codePoint: string): number {
   const cp = codePoint.codePointAt(0) ?? 0;
   if (isZeroWidth(cp)) return 0;
   if (cp < 0x20 || (cp >= 0x7f && cp < 0xa0)) return 0;
@@ -68,20 +68,6 @@ export function displayWidth(text: string): number {
 export function padRight(text: string, width: number): string {
   const current = displayWidth(text);
   return current >= width ? text : text + ' '.repeat(width - current);
-}
-
-/** Pad on the left to `width` display columns (never truncates). */
-export function padLeft(text: string, width: number): string {
-  const current = displayWidth(text);
-  return current >= width ? text : ' '.repeat(width - current) + text;
-}
-
-/** Center within `width` display columns (never truncates). */
-export function center(text: string, width: number): string {
-  const current = displayWidth(text);
-  if (current >= width) return text;
-  const left = Math.floor((width - current) / 2);
-  return ' '.repeat(left) + text + ' '.repeat(width - current - left);
 }
 
 /** Truncate plain text to at most `maxWidth` display columns, appending `…`. */
@@ -235,7 +221,3 @@ export function wrapDisplayText(text: string, width: number): string[] {
   return lines.length > 0 ? lines : [''];
 }
 
-/** Compute a prompt-friendly ellipsis for command examples and paths. */
-export function shortHash(hash: string, length = 12): string {
-  return hash.length > length ? hash.slice(0, length) : hash;
-}

@@ -25,7 +25,7 @@ import type {
   WriteCommand,
 } from './types.js';
 
-export interface BasePlanOptions {
+interface BasePlanOptions {
   snapshot: Snapshot;
   env: ScopeEnv;
   force?: boolean;
@@ -83,7 +83,7 @@ function conflictMessageDiffers(inspection: TargetInspection, forceHint: string)
 }
 
 /** List distinct groups present in the snapshot in sorted order. */
-export function listSnapshotGroups(snapshot: Snapshot): string[] {
+function listSnapshotGroups(snapshot: Snapshot): string[] {
   return [...new Set(snapshot.skills.map((skill) => skill.group))].sort();
 }
 
@@ -212,7 +212,7 @@ function assertUniqueTargets(plan: Plan): void {
   }
 }
 
-export interface InstallPlanOptions extends BasePlanOptions {
+interface InstallPlanOptions extends BasePlanOptions {
   agentIds?: readonly AgentId[] | null;
   skillNames?: readonly string[] | null;
   groups?: readonly string[] | null;
@@ -269,7 +269,7 @@ export function buildInstallPlan(options: InstallPlanOptions): Plan {
   return plan;
 }
 
-export interface UninstallPlanOptions extends BasePlanOptions {
+interface UninstallPlanOptions extends BasePlanOptions {
   agentIds?: readonly AgentId[] | null;
   skillNames?: readonly string[] | null;
   groups?: readonly string[] | null;
@@ -337,7 +337,7 @@ export function buildUninstallPlan(options: UninstallPlanOptions): Plan {
   return plan;
 }
 
-export interface UpdatePlanOptions extends BasePlanOptions {
+interface UpdatePlanOptions extends BasePlanOptions {
   agentIds?: readonly AgentId[] | null;
   skillNames?: readonly string[] | null;
   groups?: readonly string[] | null;

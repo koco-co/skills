@@ -10,7 +10,7 @@ export function isColorEnabled(): boolean {
   return colorEnabled;
 }
 
-export interface ColorOptions {
+interface ColorOptions {
   noColor?: boolean;
   env?: NodeJS.ProcessEnv;
   stream?: { isTTY?: boolean };

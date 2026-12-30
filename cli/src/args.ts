@@ -2,7 +2,7 @@ import { AppError, EXIT } from './errors.js';
 
 export type CommandName = 'install' | 'uninstall' | 'update' | 'list' | 'help' | 'version';
 
-export const COMMAND_NAMES: readonly CommandName[] = [
+const COMMAND_NAMES: readonly CommandName[] = [
   'install',
   'uninstall',
   'update',
@@ -31,16 +31,16 @@ export interface ParsedOptions {
   positionals: string[];
 }
 
-export interface ParseResult {
+interface ParseResult {
   options: ParsedOptions;
   error?: AppError;
 }
 
-export function isCommandName(value: string): value is CommandName {
+function isCommandName(value: string): value is CommandName {
   return (COMMAND_NAMES as readonly string[]).includes(value);
 }
 
-export function createDefaultOptions(): ParsedOptions {
+function createDefaultOptions(): ParsedOptions {
   return {
     global: false,
     installed: false,

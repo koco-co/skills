@@ -18,7 +18,7 @@ export type InvalidReason =
   | 'invalid-skill-md'
   | 'unreadable';
 
-export type PlanAction = 'install' | 'update' | 'remove' | 'skip' | 'conflict';
+type PlanAction = 'install' | 'update' | 'remove' | 'skip' | 'conflict';
 
 export type WriteCommand = 'install' | 'uninstall' | 'update';
 

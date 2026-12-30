@@ -4,7 +4,7 @@
  * (Terminal.app, iTerm2, Windows Terminal, PowerShell, xterm).
  */
 
-export type KeyName =
+type KeyName =
   | 'up'
   | 'down'
   | 'left'

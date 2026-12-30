@@ -82,15 +82,6 @@ export function diffSummaryText(counts: { added: number; modified: number; remov
   return `~${counts.modified}  +${counts.added}  -${counts.removed}`;
 }
 
-export function listLocations(env: ScopeEnv, kinds: readonly LocationKind[] = ALL_LOCATION_KINDS) {
-  return kinds.map((kind) => ({
-    kind,
-    agent: locationAgent(kind),
-    absDir: locateSkill(kind, '', env).replace(/[\\/]+$/, ''),
-    displayDir: displayPath(locateSkill(kind, '', env), env),
-  }));
-}
-
 /** Build list rows for every snapshot skill across the given locations. */
 export function buildListRows(
   snapshot: Snapshot,

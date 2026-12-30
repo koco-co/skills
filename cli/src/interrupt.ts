@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, renameSync } from 'node:fs';
+import { existsSync, renameSync } from 'node:fs';
 import { AppError, EXIT } from './errors.js';
 import { safeRemoveTreeSync } from './fs-tree.js';
 
@@ -90,16 +90,3 @@ export function cleanupActiveOperationsSync(): void {
   }
 }
 
-/** Snapshot of the registry for tests. */
-export function activeOperationSnapshot(): { temps: string[]; backups: Array<[string, string]> } {
-  return { temps: [...temps], backups: [...backups.entries()] };
-}
-
-export function targetExists(target: string): boolean {
-  try {
-    lstatSync(target);
-    return true;
-  } catch {
-    return false;
-  }
-}

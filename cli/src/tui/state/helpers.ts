@@ -188,7 +188,7 @@ export function exitIntent(code: number): TuiTransition {
   return { state: { kind: 'main', cursor: 0 }, intent: { type: 'exit', code } };
 }
 
-export type FilterableState = { cursor: number; filterText: string; filterActive: boolean; hint?: string };
+type FilterableState = { cursor: number; filterText: string; filterActive: boolean; hint?: string };
 
 /**
  * Handle a key while the filter input is active. Only text editing keys act;

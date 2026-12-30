@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { AgentId, LocationKind, Scope } from './types.js';
 
-export interface AgentConfig {
+interface AgentConfig {
   id: AgentId;
   label: string;
   /** Agent's own skill directory (relative to project root). */
@@ -74,7 +74,7 @@ export const AGENTS: readonly AgentConfig[] = [
 
 export const AGENT_MAP: ReadonlyMap<AgentId, AgentConfig> = new Map(AGENTS.map((agent) => [agent.id, agent]));
 
-export interface LocationConfig {
+interface LocationConfig {
   kind: LocationKind;
   /** Agent used for reporting in JSON / text output. */
   agent: AgentId;
@@ -86,7 +86,7 @@ export interface LocationConfig {
   historyOnly: boolean;
 }
 
-export const LOCATIONS: readonly LocationConfig[] = [
+const LOCATIONS: readonly LocationConfig[] = [
   {
     kind: 'agents',
     agent: 'universal',
@@ -100,7 +100,7 @@ export const LOCATIONS: readonly LocationConfig[] = [
   { kind: 'opencode', agent: 'opencode', owner: 'opencode', impact: 'opencode (legacy dir)', historyOnly: true },
 ] as const;
 
-export const LOCATION_MAP: ReadonlyMap<LocationKind, LocationConfig> = new Map(
+const LOCATION_MAP: ReadonlyMap<LocationKind, LocationConfig> = new Map(
   LOCATIONS.map((location) => [location.kind, location]),
 );
 
@@ -116,7 +116,7 @@ export const AGENT_DISPLAY_ORDER: readonly AgentId[] = [
   'opencode',
 ];
 
-export type PathApi = Pick<
+type PathApi = Pick<
   typeof path.posix,
   'join' | 'resolve' | 'relative' | 'dirname' | 'basename' | 'normalize' | 'isAbsolute' | 'sep'
 >;
@@ -131,7 +131,7 @@ export interface ScopeEnv {
   pathApi?: PathApi;
 }
 
-export function pathApiOf(env: Pick<ScopeEnv, 'pathApi'>): PathApi {
+function pathApiOf(env: Pick<ScopeEnv, 'pathApi'>): PathApi {
   return env.pathApi ?? path;
 }
 
@@ -142,18 +142,14 @@ export function xdgConfigHomeOf(env: ScopeEnv): string {
   return api.join(env.home, '.config');
 }
 
-export function isAgentId(value: string): value is AgentId {
-  return AGENT_MAP.has(value as AgentId);
-}
-
-export function agentConfig(id: AgentId): AgentConfig {
+function agentConfig(id: AgentId): AgentConfig {
   const config = AGENT_MAP.get(id);
   if (!config) throw new Error(`Unknown agent: ${id}`);
   return config;
 }
 
 /** Expand a registry directory spec for the given scope. */
-export function expandDirSpec(spec: string, env: ScopeEnv): string {
+function expandDirSpec(spec: string, env: ScopeEnv): string {
   const api = pathApiOf(env);
   const segments = spec.split('/').filter((segment) => segment !== '');
   let base: string;
@@ -195,10 +191,6 @@ export function locationAgent(kind: LocationKind): AgentId {
 
 export function locationImpact(kind: LocationKind): string {
   return LOCATION_MAP.get(kind)!.impact;
-}
-
-export function locationConfig(kind: LocationKind): LocationConfig {
-  return LOCATION_MAP.get(kind)!;
 }
 
 /** Canonical directory ordering used for plans and tables. */
@@ -304,6 +296,3 @@ export function stripLastSegment(display: string): string {
   return index <= 0 ? normalized : normalized.slice(0, index);
 }
 
-export function agentLabel(id: AgentId): string {
-  return agentConfig(id).label;
-}

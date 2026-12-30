@@ -2,10 +2,10 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { SelfUpdateReport } from './types.js';
 
-export type SelfUpdateKind = 'npx' | 'global' | 'local' | 'unknown';
-export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
+type SelfUpdateKind = 'npx' | 'global' | 'local' | 'unknown';
+type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
 
-export interface SelfUpdateContext {
+interface SelfUpdateContext {
   /** Directory containing the installed CLI's dist folder. */
   moduleDir?: string;
   argv?: readonly string[];
@@ -28,7 +28,7 @@ export interface SelfUpdatePlan {
 
 const PACKAGE_SPEC = '@koco-co/skills@latest';
 
-export function defaultModuleDir(): string {
+function defaultModuleDir(): string {
   return dirname(fileURLToPath(import.meta.url));
 }
 
@@ -168,7 +168,7 @@ export function detectSelfUpdate(ctx: SelfUpdateContext = {}): SelfUpdatePlan {
   };
 }
 
-export interface SelfUpdateRunOptions {
+interface SelfUpdateRunOptions {
   dryRun: boolean;
   execute: boolean;
   /** Child process exit code; null when print-only or dry-run. */

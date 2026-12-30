@@ -20,7 +20,7 @@ export const MENU_ITEMS = [
 ] as const;
 
 export const HELP_TOPICS = ['install', 'uninstall', 'update', 'list', 'help', 'version'] as const;
-export type HelpTopic = (typeof HELP_TOPICS)[number];
+type HelpTopic = (typeof HELP_TOPICS)[number];
 
 export const TUI_SHORTCUTS: readonly string[] = [
   'Shortcuts:',

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { constants as fsConstants, existsSync, lstatSync } from 'node:fs';
+import { constants as fsConstants, existsSync } from 'node:fs';
 import { access, chmod, lstat, mkdir, mkdtemp, rename as fsRename } from 'node:fs/promises';
 import path from 'node:path';
 import { displayPath } from './agents.js';
@@ -49,7 +49,7 @@ export function isTransientFsError(err: unknown): boolean {
   return typeof code === 'string' && TRANSIENT_RENAME_CODES.has(code);
 }
 
-export function isConflictCode(code: string): boolean {
+function isConflictCode(code: string): boolean {
   return CONFLICT_CODES.has(code);
 }
 
@@ -68,7 +68,7 @@ export function exitCodeForErrors(errors: readonly ErrorInfo[]): number {
   return conflict ? EXIT.CONFLICT : EXIT.OK;
 }
 
-export interface RenameOptions {
+interface RenameOptions {
   retryDelaysMs?: readonly number[];
   rename?: (from: string, to: string) => Promise<void>;
 }
@@ -216,7 +216,7 @@ async function checkExistingTargetWritable(
   return null;
 }
 
-export interface PrecheckResult {
+interface PrecheckResult {
   ok: boolean;
   failures: Map<PlanItem, ErrorInfo>;
   manifests: Map<string, SkillManifest>;
@@ -226,7 +226,7 @@ export interface PrecheckResult {
  * Validate every actionable item before any write: fresh target status, snapshot assets,
  * conflicts and directory permissions. Never mutates the filesystem.
  */
-export async function precheckPlan(
+async function precheckPlan(
   plan: Plan,
   options: { snapshot: Snapshot; env: ScopeEnv; debug?: boolean },
 ): Promise<PrecheckResult> {
@@ -331,19 +331,19 @@ export async function precheckPlan(
   return { ok: failures.size === 0, failures, manifests };
 }
 
-export type ExecEvent =
+type ExecEvent =
   | { type: 'item-start'; item: PlanItem; index: number; total: number }
   | { type: 'copy'; item: PlanItem; rel: string; index: number; total: number }
   | { type: 'item-finish'; item: PlanItem; result: ResultItem };
 
-export interface ExecuteHooks {
+interface ExecuteHooks {
   /** Called before each actionable item is executed (after precheck). May throw to inject failures. */
   beforeItem?: (item: PlanItem, index: number, total: number) => void | Promise<void>;
   /** Called after a file has been copied to the temporary directory. May throw/abort. */
   beforeCopyFile?: (item: PlanItem, rel: string, index: number, total: number) => void | Promise<void>;
 }
 
-export interface ExecuteOptions {
+interface ExecuteOptions {
   snapshot: Snapshot;
   env: ScopeEnv;
   dryRun?: boolean;
@@ -644,7 +644,7 @@ export function cleanupOnInterruptSync(): void {
   cleanupActiveOperationsSync();
 }
 
-export interface ResultSummary {
+interface ResultSummary {
   installed: number;
   updated: number;
   removed: number;
@@ -677,14 +677,6 @@ export function summarizeResults(results: readonly ResultItem[]): ResultSummary 
     }
   }
   return summary;
-}
-
-export function isDirectoryEntry(target: string): boolean {
-  try {
-    return lstatSync(target).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 export type { DiffCounts };

@@ -28,7 +28,7 @@ export type AppErrorCode =
   | 'E_DUPLICATE_SKILL'
   | 'E_IO';
 
-export interface AppErrorOptions {
+interface AppErrorOptions {
   exitCode?: number;
   skill?: string | null;
   path?: string | null;
@@ -102,7 +102,7 @@ const FS_MESSAGES: Record<string, string> = {
   EINVAL: 'Invalid argument',
 };
 
-export interface FsErrorDescription {
+interface FsErrorDescription {
   code: string;
   message: string;
 }

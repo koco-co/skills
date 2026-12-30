@@ -21,7 +21,7 @@ export function loadSnapshotSafe(runtime: Runtime): SnapshotLookup {
   }
 }
 
-export interface VersionPayload {
+interface VersionPayload {
   name: string;
   version: string;
   node: string;
