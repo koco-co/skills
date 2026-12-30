@@ -269,6 +269,9 @@ def polish(a):
             sys.exit(f'无法读取修正文件 {a.fixes}：{e}')
         if not isinstance(fixes, list):
             sys.exit(f'修正文件 {a.fixes} 必须是 JSON 数组')
+        for idx, item in enumerate(fixes):
+            if not isinstance(item, dict) or not isinstance(item.get('find'), str) or not isinstance(item.get('replace'), str):
+                sys.exit(f'修正文件 {a.fixes} 第 {idx + 1} 项格式无效：须为包含字符串 find 和 replace 的对象')
     hits = [0] * len(fixes)
     stat = {'对话标红': 0, '标点修正': 0, '错字修正': 0, '转义裸&': 0}
     with zipfile.ZipFile(path) as zf:

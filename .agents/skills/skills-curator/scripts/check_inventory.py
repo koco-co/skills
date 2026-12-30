@@ -17,16 +17,24 @@ def read(rel):
     return (root / rel).read_text(encoding="utf-8")
 
 
+def read_json(rel):
+    try:
+        return json.loads(read(rel))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"无法解析 {rel}：{exc}", file=sys.stderr)
+        sys.exit(1)
+
+
 problems = []
-for rel in ("README.md", "skills/README.md"):
+for rel in ("README.md", "README.zh-CN.md", "skills/README.md"):
     text = read(rel)
     for n in names:
         if not re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", text):
             problems.append(f"{rel} 缺少 {n}")
 for rel in ("plugin.json", ".claude-plugin/plugin.json"):
-    keywords = set(json.loads(read(rel)).get("keywords", []))
+    keywords = set(read_json(rel).get("keywords", []))
     problems += [f"{rel} keywords 缺少 {n}" for n in names if n not in keywords]
-sources = json.loads(read("sources.json"))
+sources = read_json("sources.json")
 notices = read("THIRD_PARTY_NOTICES.md")
 for key, entry in sources.items():
     target = f"skills/{entry['group']}/{key}" if "group" in entry else f"skills/{key}"
