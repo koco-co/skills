@@ -11,7 +11,7 @@
 | Skill | 来源 | 说明 |
 | --- | --- | --- |
 | `git-dev-workflow` | 本地维护 | 通用 Git 端到端研发工作流（建单 → 编码 → 验证 → 提交推送 → 回写关单） |
-| `repo-health-check` | 本地维护 | 代码仓库系统性体检、分级治理与技术债清理 |
+| `repo-health-check` | 本地维护 | 代码仓库与 GitHub 项目的系统性体检、分级治理与技术债清理 |
 | `playwright-cli` | 上游同步（`microsoft/playwright-cli`） | 浏览器自动化与端到端测试 CLI |
 
 ### `docs/`（内容与文档的处理、呈现）

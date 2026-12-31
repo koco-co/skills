@@ -4,6 +4,8 @@ This repository maintains two independent version lines: the Agent Plugin (`agen
 
 ## Unreleased
 
+- `git-dev-workflow`: added Hook/signature non-bypass, stash and rebase fallbacks, PR-first/fork checks, attachment hosting restrictions, post-push CI checks and Flake Gate, verification and issue-closing keyword rules, issue exemption, `SKIP_GH_UPGRADE`, and worktree/submodule/LFS references.
+- `repo-health-check`: expanded to the GitHub project layer (new dimensions 15–18 and `github_scan.sh`); added checks for agent instruction files, secrets in history, Actions/supply chain, swallowed errors, excessive mocking, dead-code cleanup order, and batch isolation.
 - Rebuilt the primary English `README.md` and added `README.zh-CN.md`; aligned community files (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, Issue/PR templates) and plugin/npm manifest metadata in English.
 - Synced `.agents/skills/skills-curator/SKILL.md`, `skills/README.md`, `README.md`, `README.zh-CN.md`, and `cli/src/help.ts` (dynamic group wording, TUI `d`/`v` shortcuts, and `agy plugin validate .` note in `AGENTS.md`).
 - Streamlined `cli.yml`, added offline flat-artifact validation, `timeout-minutes`, and `concurrency` to GitHub Actions workflows, and added `.gitattributes` for consistent cross-platform line endings.
