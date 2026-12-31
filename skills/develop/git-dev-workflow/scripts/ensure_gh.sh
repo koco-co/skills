@@ -4,6 +4,7 @@
 # 用法：bash ensure_gh.sh
 # 环境变量：
 #   MIN_GH_VERSION   最低版本，默认 2.99.0
+#   SKIP_GH_UPGRADE=1  只检查版本，不安装、不升级
 #   DRY_RUN=1        只打印将要执行的升级命令，不真正执行（测试用）
 #
 # 输出约定：
@@ -129,6 +130,13 @@ if [ -n "$old" ] && ver_ge "$old" "$MIN"; then
 fi
 
 if [ -z "$old" ]; then log "未检测到 gh"; else log "gh $old 低于 ${MIN}，尝试升级"; fi
+
+if [ "${SKIP_GH_UPGRADE:-0}" = "1" ]; then
+  log "SKIP_GH_UPGRADE=1，跳过安装与升级"
+  echo "GH_VERSION=$old"; echo "ATTACH_SUPPORTED=0"; emit_host
+  if [ -z "$old" ]; then exit 2; fi
+  exit 1
+fi
 
 mgr="$(detect_manager)"
 attempt_upgrade "$mgr" "$old"
