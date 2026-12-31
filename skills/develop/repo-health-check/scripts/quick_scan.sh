@@ -77,6 +77,17 @@ scan() {
   return 0
 }
 
+# 只在指定路径内检索（scan 固定带 "."，无法用来限定范围）
+scan_in() {
+  local title="$1" pattern="$2"; shift 2
+  local out total
+  out=$(git grep -InE -e "$pattern" -- "$@" 2>/dev/null)
+  total=$(printf '%s' "$out" | grep -c . || true)
+  section "${title}（共 ${total} 处）"
+  [ "$total" -gt 0 ] && printf '%s\n' "$out" | head -n "$LIMIT" | trim_lines
+  return 0
+}
+
 # 仅在代码类文件中检索（排除 Markdown/纯文本说明，减少文档示例误报）
 scan_code() {
   local title="$1" pattern="$2"; shift 2
@@ -87,7 +98,7 @@ scan_code() {
 scan_masked() {
   local title="$1" pattern="$2"; shift 2
   local out total
-  out=$(git grep -InE -e "$pattern" -- . "$@" "${EXCL[@]}" "${DOC_EXCL[@]}" 2>/dev/null | cut -d: -f1,2)
+  out=$(git grep -InE -e "$pattern" -- . "$@" "${EXCL[@]}" 2>/dev/null | cut -d: -f1,2)
   total=$(printf '%s' "$out" | grep -c . || true)
   echo "[${title}] 共 ${total} 处"
   [ "$total" -gt 0 ] && printf '%s\n' "$out" | head -n "$LIMIT" | sed 's/^/    /'
@@ -177,6 +188,15 @@ fi
 
 # ---------------------------------------------------------------- 健壮性
 scan_code "空 catch / 吞错（单行形态；多行形态需人工补查）" 'catch[[:space:]]*(\([^)]*\))?[[:space:]]*\{[[:space:]]*\}|\.catch\([[:space:]]*(\([[:space:]]*[A-Za-z_]*[[:space:]]*\)|[A-Za-z_]+)[[:space:]]*=>[[:space:]]*\{[[:space:]]*\}[[:space:]]*\)|except[^:]*:[[:space:]]*pass[[:space:]]*$'
+scan_code "非空静默吞错（catch 直接返回空值；需核对是否有意降级）" '\.catch\([^)]*\)?[[:space:]]*=>[[:space:]]*(null|undefined|false|\[\]|\(\{\}\))[[:space:]]*\)|catch[[:space:]]*(\([^)]*\))?[[:space:]]*\{[[:space:]]*return([[:space:]]+(null|undefined|false|\[\]|\{\}))?;?[[:space:]]*\}|except[^:]*:[[:space:]]*(pass|return([[:space:]]+(None|False|\[\]|\{\}))?)[[:space:]]*$'
+
+section "Python 多行 except 后直接 pass / 返回空值"
+git ls-files -z -- ':(glob)**/*.py' "${EXCL[@]}" 2>/dev/null | xargs -0 awk '
+  FNR == 1 { pending = 0 }
+  pending { if ($0 ~ /^[[:space:]]*(pass|return([[:space:]]+(None|False|\[\]|\{\}))?)[[:space:]]*(#.*)?$/) printf "%s:%d\n", FILENAME, FNR; pending = 0 }
+  /^[[:space:]]*except[^:]*:[[:space:]]*(#.*)?$/ { pending = 1 }
+' 2>/dev/null | head -n "$LIMIT"
+
 scan_code "JSON.parse / json.loads 调用（逐一核对是否有保护）" 'JSON\.parse\(|json\.loads\('
 
 # ---------------------------------------------------------------- TODO
@@ -192,6 +212,23 @@ scan_masked "硬编码 key/secret/token/password 赋值" "([Aa][Pp][Ii][_-]?[Kk]
 scan_masked "带口令的连接串" '[a-zA-Z][a-zA-Z0-9+.-]*://[^/[:space:]:@]+:[^/[:space:]@]+@'
 
 scan "本机绝对路径" '/Users/[A-Za-z0-9._-]+/|/home/[a-z_][a-z0-9_-]*/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\'
+
+# ---------------------------------------------------------------- CI、指令文件与历史体积
+scan_in "Actions 注入线索（不受信上下文，核对是否进入 run/script）" '\$\{\{[[:space:]]*(github\.event\.|github\.head_ref)' ':(glob).github/workflows/**'
+scan_in "pull_request_target / workflow_run 触发器" '(^|[^A-Za-z_])(pull_request_target|workflow_run)([^A-Za-z_]|$)' ':(glob).github/workflows/**'
+scan_in "Action 未固定到完整 SHA" 'uses:[[:space:]]*[^./][^@[:space:]]*@([^0-9a-f]|[0-9a-f]{0,39}([^0-9a-f]|$))' ':(glob).github/**/*.yml' ':(glob).github/**/*.yaml'
+
+section "代理指令文件行数（超过 200 行标 !）"
+git ls-files | grep -Ei '(^|/)(AGENTS|CLAUDE|GEMINI)\.md$|copilot-instructions\.md$|\.instructions\.md$|(^|/)\.cursorrules$|(^|/)\.cursor/rules/' | while IFS= read -r f; do
+  [ -f "$f" ] || continue
+  n=$(($(wc -l < "$f")))
+  mark=" "; [ "$n" -gt 200 ] && mark="!"
+  printf '  %s %5d  %s\n' "$mark" "$n" "$f"
+done
+
+section "Git 对象库体积"
+git count-objects -vH | grep -E '^(size|size-pack):'
+[ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ] && echo "浅克隆：历史类结论无效"
 
 # ---------------------------------------------------------------- 补充
 scan_code "类型/Lint 压制" '@ts-ignore|@ts-nocheck|eslint-disable|#[[:space:]]*noqa|#[[:space:]]*type:[[:space:]]*ignore|#!?\[allow\('
