@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agent-skills",
+  "version": "0.7.0",
+  "logo": "assets/icon.png",
+  "description": "A curated collection of Agent Skills with tracked upstream sync.",
+  "author": {
+    "name": "koco-co",
+    "url": "https://github.com/koco-co"
+  },
+  "homepage": "https://github.com/koco-co/skills",
+  "repository": "https://github.com/koco-co/skills",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "archify",
+    "banner-design",
+    "brand",
+    "design",
+    "design-system",
+    "gemini-app",
+    "git-dev-workflow",
+    "grill-batch",
+    "grill-me",
+    "kaf-ebook",
+    "markitdown",
+    "playwright-cli",
+    "repo-health-check",
+    "skill-creator",
+    "slides",
+    "ui-styling",
+    "ui-ux-pro-max",
+    "curated",
+    "skills",
+    "cli"
+  ]
+}
